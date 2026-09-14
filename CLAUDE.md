@@ -47,6 +47,29 @@ Marketing assets such as store listings, feature graphics, icons and screenshots
 2. Private backup repo: `C:\Projects\pictures\CosmicRumble\` (local clone of the private
    `Eren-Ozcan/pictures` repo) — copy them there and commit+push in that repo.
 
+## Licensing
+
+This repo is proprietary: the root `LICENSE` is an all-rights-reserved notice
+(copyright Yilk Games), and GitHub therefore reports no open-source license.
+Never replace it with MIT or any other permissive licence, and never leave a
+scaffold's own LICENSE file (Unity's, Expo's, a template's) in the repo root —
+that would publish the game under someone else's terms.
+
+Third-party components are recorded in `THIRD-PARTY-NOTICES.md`. When adding a
+font, SDK, addon or asset pack:
+
+1. Keep the component's own licence text next to it (`Assets/Fonts/OFL_*.txt`
+   for SIL OFL fonts, a `LICENSE` file for MIT components).
+2. Add a row to `THIRD-PARTY-NOTICES.md`.
+3. For OFL fonts the licence text must reach the shipped build, not just the
+   repo — the OFL requires it to accompany every distribution of the font.
+
+`Assets/TextMesh Pro/Examples & Extras/` was removed: 136 unreferenced demo
+files (6.2 MB), whose `Resources/` subfolder forced assets into every build,
+including the one font in the package with no accompanying licence text
+(`Electronic Highway Sign`). Don't re-import it — if TextMesh Pro is ever
+reinstalled, delete that folder again.
+
 ## UI Design Kit
 
 All menu/panel/HUD visuals follow the CosmicRumble UI Kit design file. Colours, type
