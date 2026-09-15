@@ -184,12 +184,12 @@ public class ShopPanelUI : MonoBehaviour
         _rareChestBtn = BuildChestOffer(card, "btn_chest_rare",
             Loc.T("RARE CHEST"), string.Format(Loc.T("{0} Gold"), rareGold),
             BadgeGold, new Vector2(-215, -270),
-            () => ChestManager.Instance?.TryPurchaseChest(ChestType.Rare));
+            () => TryBuyChest(ChestType.Rare));
 
         _epicChestBtn = BuildChestOffer(card, "btn_chest_epic",
             Loc.T("EPIC CHEST"), string.Format(Loc.T("{0} Gem"), epicGem),
             GemColor, new Vector2(215, -270),
-            () => ChestManager.Instance?.TryPurchaseChest(ChestType.Epic));
+            () => TryBuyChest(ChestType.Epic));
     }
 
     Button BuildChestOffer(GameObject parent, string name, string title, string price,
@@ -227,19 +227,52 @@ public class ShopPanelUI : MonoBehaviour
         return btn;
     }
 
-    /// <summary>Bakiye yetmeyen teklifin butonunu pasifleştirir (yarım harcama zaten imkânsız, bu salt UX).</summary>
+    /// <summary>Bakiye yetmeyen teklifi soluklaştırır. Buton TIKLANABİLİR kalır: eskiden
+    /// interactable=false yapılıyordu ve görsel bir fark olmadığı için dokunuş sessizce
+    /// yutuluyordu — oyuncuya bozuk gibi görünüyordu. Artık dokununca fiyatı söyleyen bir
+    /// bildirim çıkar (bkz. TryBuyChest).</summary>
     void RefreshChestOffers()
     {
         var cur   = CurrencyManager.Instance;
         var chest = ChestManager.Instance;
         bool ready = cur != null && chest != null;
 
-        if (_rareChestBtn != null)
-            _rareChestBtn.interactable = ready
-                && cur.Get(CurrencyType.Gold) >= chest.GetChestGoldPrice(ChestType.Rare);
-        if (_epicChestBtn != null)
-            _epicChestBtn.interactable = ready
-                && cur.Get(CurrencyType.Gem) >= chest.GetChestGemPrice(ChestType.Epic);
+        SetOfferDimmed(_rareChestBtn, !(ready
+            && cur.Get(CurrencyType.Gold) >= chest.GetChestGoldPrice(ChestType.Rare)));
+        SetOfferDimmed(_epicChestBtn, !(ready
+            && cur.Get(CurrencyType.Gem) >= chest.GetChestGemPrice(ChestType.Epic)));
+    }
+
+    static void SetOfferDimmed(Button btn, bool dimmed)
+    {
+        if (btn == null) return;
+        var group = btn.GetComponent<CanvasGroup>();
+        if (group == null) group = btn.gameObject.AddComponent<CanvasGroup>();
+        group.alpha = dimmed ? 0.45f : 1f;
+    }
+
+    /// <summary>Sandık satın alma: bakiye yetmiyorsa ne kadar gerektiğini söyler.</summary>
+    void TryBuyChest(ChestType type)
+    {
+        var chest = ChestManager.Instance;
+        var cur   = CurrencyManager.Instance;
+        if (chest == null || cur == null) return;
+
+        long gold = chest.GetChestGoldPrice(type);
+        long gem  = chest.GetChestGemPrice(type);
+
+        if (gold > 0 && cur.Get(CurrencyType.Gold) < gold)
+        {
+            UiToast.Show(string.Format(Loc.T("{0} Gold needed"), gold));
+            return;
+        }
+        if (gem > 0 && cur.Get(CurrencyType.Gem) < gem)
+        {
+            UiToast.Show(string.Format(Loc.T("{0} Gem needed"), gem));
+            return;
+        }
+
+        if (chest.TryPurchaseChest(type)) RefreshChestOffers();
     }
 
     /// <summary>Tek paket kartı: gradyanlı zemin, gem dairesi, miktar, ad, fiyatlı SATIN AL.</summary>

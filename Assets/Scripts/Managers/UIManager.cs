@@ -253,7 +253,15 @@ public class UIManager : MonoBehaviour
     public void OnSkillIconTapped(int idx)
     {
         if (currentAb == null) return;
-        if (IsSlotLocked(idx)) return; // kilitli slot dokunmatikten de seçilemez
+        if (IsSlotLocked(idx))
+        {
+            // Kilitli slot seçilemez — ama sessizce yutulan dokunuş oyuna bozuk görüntüsü
+            // veriyordu; hangi seviyede açıldığını söyle.
+            int req = CosmicRumble.Economy.AbilitySlotCatalog.GetRequiredLevel(idx);
+            if (req > 0)
+                UiToast.Show(string.Format(CosmicRumble.Localization.Loc.T("Unlocks at Lv{0}"), req));
+            return;
+        }
 
         if (selectedIndex == idx)
             currentAb.ConfirmSkill(idx);
