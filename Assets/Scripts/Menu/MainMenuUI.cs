@@ -1223,10 +1223,18 @@ public class MainMenuUI : MonoBehaviour
             () => Application.OpenURL(LegalLinks.PrivacyPolicyUrl));
 
         // ── Sekme satiri — sag ust, aktif sekme altin plaka ─────────────────
+        // Mobilde tuş ataması yok (klavye ve Esc yok, "Press a key…" durumu çıkmaz sokak):
+        // CONTROLS sekmesi hiç kurulmaz, kalan üç sekme sağa kayar.
+#if UNITY_ANDROID || UNITY_IOS
+        _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 390), -SetTop, () => ShowSettingsTab(_audioTab));
+        _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + 200), -SetTop, () => ShowSettingsTab(_graphicsTab));
+        _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -(SetInset + 20),  -SetTop, () => ShowSettingsTab(_accountTab));
+#else
         _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 570), -SetTop, () => ShowSettingsTab(_audioTab));
         _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + 390), -SetTop, () => ShowSettingsTab(_graphicsTab));
         _tabControls = MakeTabBtn("tab_controls", Loc.T("CONTROLS"), -(SetInset + 200), -SetTop, () => ShowSettingsTab(_controlsTab));
         _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -(SetInset + 20),  -SetTop, () => ShowSettingsTab(_accountTab));
+#endif
 
         // Sekme icerigi tasarimdaki koyu lacivert bolum kartinin uzerinde durur.
         var card = new GameObject("ContentCard");
@@ -1250,7 +1258,9 @@ public class MainMenuUI : MonoBehaviour
 
         BuildAudioTab(_audioTab);
         BuildGraphicsTab(_graphicsTab);
+#if !UNITY_ANDROID && !UNITY_IOS
         BuildControlsTab(_controlsTab);
+#endif
         BuildAccountTab(_accountTab);
 
         // Back/OK butonları — yan yana, sekmelerin dışında, her zaman görünür. BACK hiçbir

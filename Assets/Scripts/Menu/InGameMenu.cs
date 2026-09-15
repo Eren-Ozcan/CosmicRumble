@@ -229,9 +229,15 @@ public class InGameMenu : MonoBehaviour
 
         MakeTitle(_settingsPanel, Loc.T("SETTINGS"));
 
+        // Mobilde tuş ataması yok (klavye/Esc yok): Controls sekmesi hiç gösterilmez.
+#if UNITY_ANDROID || UNITY_IOS
+        MakeTabBtn(_settingsPanel, Loc.T("Audio"),      -55, 200, () => ShowSettingsTab(_audioTab));
+        MakeTabBtn(_settingsPanel, Loc.T("Graphics"),    55, 200, () => ShowSettingsTab(_graphicsTab));
+#else
         MakeTabBtn(_settingsPanel, Loc.T("Audio"),     -110, 200, () => ShowSettingsTab(_audioTab));
         MakeTabBtn(_settingsPanel, Loc.T("Graphics"),     0, 200, () => ShowSettingsTab(_graphicsTab));
         MakeTabBtn(_settingsPanel, Loc.T("Controls"),   110, 200, () => ShowSettingsTab(_controlsTab));
+#endif
 
         _audioTab    = MakeRect(_settingsPanel, "AudioTab");
         _graphicsTab = MakeRect(_settingsPanel, "GraphicsTab");
@@ -242,7 +248,9 @@ public class InGameMenu : MonoBehaviour
 
         BuildAudioTab(_audioTab);
         BuildGraphicsTab(_graphicsTab);
+#if !UNITY_ANDROID && !UNITY_IOS
         BuildControlsTab(_controlsTab);
+#endif
 
         MakeBtn(_settingsPanel, Loc.T("← Back"), -240, () => {
             GameConfig.Instance?.Save();
