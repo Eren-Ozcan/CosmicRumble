@@ -32,6 +32,7 @@ public class ShopPanelUI : MonoBehaviour
 
     GameObject _panelRoot;
     TextMeshProUGUI[] _priceTexts;
+    TextMeshProUGUI[] _buyHints;
     Button[] _buyButtons;
     Button _rareChestBtn, _epicChestBtn;
 
@@ -93,6 +94,10 @@ public class ShopPanelUI : MonoBehaviour
             _priceTexts[i].text = ready ? price : Loc.T("Unavailable");
             if (i < _buyButtons.Length && _buyButtons[i] != null)
                 _buyButtons[i].interactable = ready;
+            // Fiyat yokken kartta "Kullanılamıyor" yazısının altında bir de "SATIN AL" ipucu
+            // duruyordu — aynı anda hem satılamaz hem satın al diyen bir kart.
+            if (i < _buyHints.Length && _buyHints[i] != null)
+                _buyHints[i].gameObject.SetActive(ready);
         }
     }
 
@@ -120,6 +125,7 @@ public class ShopPanelUI : MonoBehaviour
 
         var packs = IAPManager.GemPacks;
         _priceTexts = new TextMeshProUGUI[packs.Length];
+        _buyHints   = new TextMeshProUGUI[packs.Length];
         _buyButtons = new Button[packs.Length];
 
         // Kart: 5 paket yan yana rahat sığsın (yatay telefon ekranı)
@@ -370,9 +376,10 @@ public class ShopPanelUI : MonoBehaviour
         _priceTexts[index].fontStyle = FontStyles.Bold;
         StretchFull(_priceTexts[index].rectTransform);
 
-        MakeText(cardGO, "BuyHint", Loc.T("BUY"), 12,
-            new Vector2(0.5f, 0f), new Vector2(140, 20), TextSec)
-            .rectTransform.anchoredPosition = new Vector2(0, 16);
+        _buyHints[index] = MakeText(cardGO, "BuyHint", Loc.T("BUY"), 12,
+            new Vector2(0.5f, 0f), new Vector2(140, 20), TextSec);
+        _buyHints[index].rectTransform.anchoredPosition = new Vector2(0, 16);
+        _buyHints[index].gameObject.SetActive(false);   // fiyat gelene kadar gizli
     }
 
     // ════════════════════════════════════════════════════════════════════
