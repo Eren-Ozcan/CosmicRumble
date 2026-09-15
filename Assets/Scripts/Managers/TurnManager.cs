@@ -22,6 +22,10 @@ public partial class TurnManager : NetworkBehaviour
     /// eklenmediği için başlangıçtan itibaren 1'dir) bitmez — GameInitializer set eder.</summary>
     public bool isTrainingMode = false;
 
+    /// <summary>Tur döngüsünün çalışması için gereken en az karakter sayısı. Antrenmanda tek
+    /// karakter vardır (hedef botlar listeye girmez) ve tur kendi üzerine döner.</summary>
+    private int MinCharactersForTurnLoop => isTrainingMode ? 1 : 2;
+
     [Header("Tur Süresi Ayarları")]
     [Tooltip("Her karakterin tur süresi (saniye cinsinden)")]
     public float turnDuration = 15f;
@@ -339,7 +343,9 @@ public partial class TurnManager : NetworkBehaviour
         characters.RemoveAll(_isNull);
         if (CheckGameOver()) return;
 
-        if (characters.Count < 2) return;
+        // Antrenman modunda botlar characters'a hiç eklenmiyor: eşik 2 kalırsa tur hiç
+        // dönmez, sayaç işlemez ve tek atıştan sonra "turda bir yetenek" kilidi kalıcı olur.
+        if (characters.Count < MinCharactersForTurnLoop) return;
 
         // ── Manuel geçiş ─────────────────────────────────────────────────────
         if (Input.GetKeyDown(nextTurnKey))
@@ -388,7 +394,7 @@ public partial class TurnManager : NetworkBehaviour
 
         if (!IsSpawned)
         {
-            if (characters != null && characters.Count >= 2) EndTurnEarly();
+            if (characters != null && characters.Count >= MinCharactersForTurnLoop) EndTurnEarly();
             return;
         }
 
@@ -496,7 +502,7 @@ public partial class TurnManager : NetworkBehaviour
     {
         characters.RemoveAll(_isNull);
         if (CheckGameOver()) return;
-        if (characters.Count < 2) return;
+        if (characters.Count < MinCharactersForTurnLoop) return;
 
         // currentIndex sınır dışına çıkmış olabilir (ölüm sonrası)
         currentIndex = Mathf.Clamp(currentIndex, 0, characters.Count - 1);
