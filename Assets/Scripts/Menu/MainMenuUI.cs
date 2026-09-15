@@ -1212,7 +1212,7 @@ public class MainMenuUI : MonoBehaviour
         // sagda sekme satiri. Onceden baslik ortadaydi, sekmeler ortada, BACK/OK altta.
         MakeSettingsButton(_settingsPanel, "btn_back", "\u2190 " + Loc.T("BACK"),
             SettingsBtn, new Vector2(SetInset + 90, -SetTop), () => { Click(); ShowPanel(_mainPanel); },
-            new Vector2(180, 60), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f));
+            new Vector2(180, SettingsCtlH), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f));
 
         var hdr = MakeTxt(_settingsPanel, "hdr_settings", Loc.T("SETTINGS"), 34, FontStyles.Normal, Color.white,
             TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(420, 48),
@@ -1274,7 +1274,7 @@ public class MainMenuUI : MonoBehaviour
         // yazmıyor); OK == ApplyPendingSettings, tüm bekleyen değişiklikleri tek seferde uygular.
         MakeSettingsButton(_settingsPanel, "btn_ok", Loc.T("APPLY"),
             AccGold, new Vector2(-(SetInset + 20), 34), ApplyPendingSettings,
-            new Vector2(200, 60), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            new Vector2(200, SettingsCtlH), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
 
         ShowSettingsTab(_audioTab);
     }
@@ -1457,13 +1457,13 @@ public class MainMenuUI : MonoBehaviour
         // Bağlı sağlayıcılar listesi — Platform + Cosmic ID modeli
 #if UNITY_ANDROID
         (_googleStatusText, _googleLinkBtn) = MakeProviderRow(parent, "row_google", "GOOGLE",
-            new Vector2(0, 60), OnGoogleLinkClicked);
+            new Vector2(0, ProviderRowTop), OnGoogleLinkClicked);
 #endif
         (_cosmicStatusText, _cosmicLinkBtn) = MakeProviderRow(parent, "row_cosmic", "COSMIC ID",
-            new Vector2(0, -14), OnCosmicLinkClicked);
+            new Vector2(0, ProviderRowBot), OnCosmicLinkClicked);
 
         _logoutBtn = MakeSettingsButton(parent, "btn_logout", Loc.T("LOG OUT"), AccRed,
-            new Vector2(0, -110), OnLogoutClicked);
+            new Vector2(0, LogoutY), OnLogoutClicked);
 
         BuildLanguageRow(parent);
 
@@ -1560,7 +1560,7 @@ public class MainMenuUI : MonoBehaviour
         UiKit.Round(img, 1.2f);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(560, 64);
+        rt.sizeDelta = new Vector2(560, ProviderRowH);
         rt.anchoredPosition = pos;
 
         var nameTxt = MakeTxt(row, "Provider", providerLabel, 17, FontStyles.Bold, TextPrimary,
@@ -1571,7 +1571,7 @@ public class MainMenuUI : MonoBehaviour
             TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(240, 40), new Vector2(320, 0));
 
         var btnGO = MakeSettingsButton(row, "btn_link", Loc.T("LINK"), AccBlue, Vector2.zero, onLink,
-            new Vector2(130, 46));
+            new Vector2(130, SettingsCtlH));
         var btnRt = btnGO.GetComponent<RectTransform>();
         btnRt.anchorMin = btnRt.anchorMax = new Vector2(1f, 0.5f);
         btnRt.pivot = new Vector2(1f, 0.5f);
@@ -1699,7 +1699,7 @@ public class MainMenuUI : MonoBehaviour
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot     = new Vector2(1f, 0.5f);
-        rt.sizeDelta = new Vector2(176, 56);
+        rt.sizeDelta = new Vector2(176, Mathf.Max(56f, SettingsCtlH));
         rt.anchoredPosition = new Vector2(xOffset, yOffset);
 
         var txtGO = new GameObject("Label");
@@ -1743,11 +1743,22 @@ public class MainMenuUI : MonoBehaviour
     const float CyclerPrevX = -150f;
     const float CyclerNextX =  210f;
     static readonly Vector2 SettingsToggleSize = new Vector2(120f, UiTheme.MinTouchSize);
+    // Ayar panelindeki diğer dokunmatik hedefler de aynı asgari yüksekliğe çıkar.
+    const float SettingsCtlH   = UiTheme.MinTouchSize;   // sekme / BACK / APPLY / BAĞLA / gizlilik
+    const float ProviderRowH   = 88f;                    // BAĞLA butonu satıra sığsın
+    const float ProviderRowTop = 72f;
+    const float ProviderRowBot = -28f;
+    const float LogoutY        = -120f;
 #else
     static readonly Vector2 CyclerArrowSize = new Vector2(28f, 26f);
     const float CyclerPrevX = -95f;
     const float CyclerNextX = 135f;
     static readonly Vector2 SettingsToggleSize = new Vector2(48f, 26f);
+    const float SettingsCtlH   = 60f;
+    const float ProviderRowH   = 64f;
+    const float ProviderRowTop = 60f;
+    const float ProviderRowBot = -14f;
+    const float LogoutY        = -110f;
 #endif
 
     CyclerControl MakeCycler(GameObject parent, string name, float yOffset, string[] options, int startIndex, System.Action<int> onChanged)
@@ -2073,9 +2084,11 @@ public class MainMenuUI : MonoBehaviour
     /// tam bir buton plakası hak etmeyen yasal linkler için.</summary>
     TextMeshProUGUI MakeLinkText(GameObject parent, string name, string content, Vector2 pos, UnityEngine.Events.UnityAction onClick)
     {
+        // Yazı 12 punto kalır ama dokunma kutusu asgari hedefe çıkar — 170x20'lik bir bağlantı
+        // parmakla ıskalanıyordu.
         var txt = MakeTxt(parent, name, content, 12, FontStyles.Underline,
             new Color(1f, 1f, 1f, 0.65f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0f), new Vector2(170, 20), pos);
+            new Vector2(0.5f, 0f), new Vector2(170, Mathf.Max(20f, SettingsCtlH)), pos);
 
         var btn = txt.gameObject.AddComponent<Button>();
         btn.targetGraphic = txt;
