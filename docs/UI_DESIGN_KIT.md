@@ -44,6 +44,16 @@ so values serialised into `SampleScene` cannot drift away from the design.
 1080 — the smallest tappable element the kit uses (34–40px on a 960x540 artboard).
 Every interactive element must meet it on its short side; the audit below enforces it.
 
+## The reserved top-right corner
+
+`UiKit.CloseButton` deliberately overhangs its card by a quarter of its size — that is the
+kit's X, and it stays that way. The consequence is a rule for every panel: **the top-right
+corner of a card belongs to the close button.** Nothing else is placed within
+`UiKit.CloseButtonReserve` (96 design units) of the card's right edge on the title row.
+
+The leaderboard's REFRESH plate used to sit under the X; it is now positioned from that
+constant, so a change to the reserve moves it with the kit.
+
 ## Verifying that every button works (PC and mobile)
 
 ```

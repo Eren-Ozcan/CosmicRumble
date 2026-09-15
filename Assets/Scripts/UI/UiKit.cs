@@ -259,6 +259,13 @@ public static class UiKit
     /// Mobil oyun standardı kapatma butonu: kartın sağ-üst köşesinden hafif taşan kırmızı
     /// yuvarlatılmış kare, beyaz X. Kartın child'ı olarak eklenir.
     /// </summary>
+    /// <summary>
+    /// Kapatma butonunun kartın sağ-üst köşesinde kapladığı alan (buton ölçüsü + nefes payı).
+    /// Kit kararı: buton köşeden taşmaya devam eder, bunun yerine PANELLER o köşeyi boş bırakır —
+    /// kartın sağ kenarından bu kadar içeride kalan hiçbir öğe başlık hizasına konmaz.
+    /// </summary>
+    public const float CloseButtonReserve = 96f;
+
     public static void CloseButton(GameObject card, UnityEngine.Events.UnityAction onClose, float size = 76f)
     {
         var go = new GameObject("btn_close");
