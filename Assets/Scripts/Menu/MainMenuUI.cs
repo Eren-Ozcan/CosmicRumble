@@ -417,6 +417,15 @@ public class MainMenuUI : MonoBehaviour
             AvatarManager.Instance.OnAvatarChanged += OnAvatarChangedForTopBar;
         }
 
+        // Avatar ikonu yoksa plaka kuşanılı kostümün önizlemesini gösteriyor (bkz.
+        // ApplyAvatarVisuals) — o yüzden gardıropta KUŞAN'a basmak da bu daireyi değiştirmeli.
+        // Eskiden yalnızca menü sahnesi yeniden kurulunca güncelleniyordu.
+        if (CostumeManager.Instance != null)
+        {
+            CostumeManager.Instance.OnCostumeEquipped -= OnCostumeEquippedForTopBar;
+            CostumeManager.Instance.OnCostumeEquipped += OnCostumeEquippedForTopBar;
+        }
+
         // Avatar köşesinde küçük "düzenle" rozeti — kendi Button/raycast hedefi, plakanın geri
         // kalanı (Sıralama açan tıklama) etkilenmez, yalnızca bu küçük alan avatar seçiciyi açar.
         var editBadgeGO = new GameObject("btn_edit_avatar");
@@ -679,11 +688,17 @@ public class MainMenuUI : MonoBehaviour
             CurrencyManager.Instance.OnCurrencyChanged -= OnCurrencyChangedForTopBar;
         if (AvatarManager.Instance != null)
             AvatarManager.Instance.OnAvatarChanged -= OnAvatarChangedForTopBar;
+        if (CostumeManager.Instance != null)
+            CostumeManager.Instance.OnCostumeEquipped -= OnCostumeEquippedForTopBar;
     }
 
     /// <summary>Avatar seçici içindeyken bile üst bardaki daireyi canlı günceller — panel yeniden
     /// kurulmadan (menü sahnesi reload olmadan) seçim anında yansır.</summary>
     void OnAvatarChangedForTopBar(AvatarDefinition def) => ApplyAvatarVisuals(def, PlayerIdentity.Get());
+
+    /// <summary>Gardıropta kostüm kuşanılınca üst bardaki avatar anında yenilenir.</summary>
+    void OnCostumeEquippedForTopBar(CostumeDefinition _)
+        => ApplyAvatarVisuals(AvatarManager.Instance?.GetSelected(), PlayerIdentity.Get());
 
     void ApplyAvatarVisuals(AvatarDefinition def, string fallbackName)
     {
