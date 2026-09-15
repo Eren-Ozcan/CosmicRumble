@@ -41,7 +41,12 @@ public class UiInteractionAuditor : MonoBehaviour
     static void Add(string screen, string path, string problem)
     {
         if (!s_seen.Add(path + "|" + problem)) return;
-        Add(screen, path, problem);
+        Findings.Add(new Finding
+        {
+            Screen  = string.IsNullOrEmpty(ResolutionLabel) ? screen : ResolutionLabel + " " + screen,
+            Path    = path,
+            Problem = problem,
+        });
     }
     public static int AuditedButtons;
     public static bool Finished;
@@ -260,7 +265,7 @@ public class UiInteractionAuditor : MonoBehaviour
             // böylece denetim Game view çözünürlüğünden ve ekran oranından bağımsız aynı kalır.
             float minSide = UiTheme.MinTouchSize * (refShortSide / 1080f);
             if (size.x < minSide || size.y < minSide)
-                Findings.Add(new Finding { Screen = screen, Path = path, Problem = $"dokunmatik hedef küçük ({size.x:0}x{size.y:0} tasarım birimi, en az {minSide:0} olmalı)" });
+                Add(screen, path, $"dokunmatik hedef küçük ({size.x:0}x{size.y:0} tasarım birimi, en az {minSide:0} olmalı)");
         }
     }
 
