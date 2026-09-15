@@ -312,6 +312,11 @@ namespace CosmicRumble.Localization
             ["Enter an ID."]     = new[] { "Bir ID gir.", "请输入ID。", "Introduce un ID.", "IDを入力してください。", "ID를 입력하세요.", "Gib eine ID ein." },
             ["No player found with this ID."] = new[] { "Bu ID ile bir oyuncu bulunamadı.", "未找到该ID对应的玩家。", "No se encontró ningún jugador con este ID.", "このIDのプレイヤーが見つかりません。", "이 ID를 가진 플레이어를 찾을 수 없습니다.", "Kein Spieler mit dieser ID gefunden." },
             ["This player is already your friend or a request was already sent."] = new[] { "Bu oyuncu zaten arkadaşın veya istek zaten gönderilmiş.", "该玩家已是你的好友，或请求已发送。", "Este jugador ya es tu amigo o ya se envió una solicitud.", "このプレイヤーはすでにフレンドか、リクエストが送信済みです。", "이 플레이어는 이미 친구이거나 요청이 이미 전송되었습니다.", "Dieser Spieler ist bereits dein Freund oder eine Anfrage wurde bereits gesendet." },
+            ["You can't add yourself."] = new[] { "Kendini ekleyemezsin.", "不能添加你自己。", "No puedes añadirte a ti mismo.", "自分自身は追加できません。", "자기 자신은 추가할 수 없습니다.", "Du kannst dich nicht selbst hinzufügen." },
+            ["This player is blocked."] = new[] { "Bu oyuncu engellenmiş.", "该玩家已被屏蔽。", "Este jugador está bloqueado.", "このプレイヤーはブロックされています。", "이 플레이어는 차단되었습니다.", "Dieser Spieler ist blockiert." },
+            ["That ID doesn't look right."] = new[] { "Bu ID geçerli görünmüyor.", "该ID格式不正确。", "Ese ID no parece correcto.", "そのIDは正しくないようです。", "해당 ID가 올바르지 않습니다.", "Diese ID sieht nicht richtig aus." },
+            ["No connection — check your internet."] = new[] { "Bağlantı yok — internetini kontrol et.", "无连接 — 请检查网络。", "Sin conexión — comprueba tu internet.", "接続がありません — インターネットを確認してください。", "연결 없음 — 인터넷을 확인하세요.", "Keine Verbindung — prüfe dein Internet." },
+            ["Couldn't complete that — please try again."] = new[] { "İşlem tamamlanamadı — lütfen tekrar dene.", "操作未能完成 — 请重试。", "No se pudo completar — inténtalo de nuevo.", "完了できませんでした — もう一度お試しください。", "완료하지 못했습니다 — 다시 시도해 주세요.", "Konnte nicht abgeschlossen werden — bitte erneut versuchen." },
             ["Action failed: {0}"] = new[] { "İşlem başarısız: {0}", "操作失败：{0}", "Acción fallida: {0}", "操作に失敗しました: {0}", "작업 실패: {0}", "Aktion fehlgeschlagen: {0}" },
 
             // ── Language selector ────────────────────────────────────────────

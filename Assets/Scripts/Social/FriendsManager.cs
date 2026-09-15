@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Unity.Services.Authentication;
 using Unity.Services.Friends;
+using Unity.Services.Friends.Exceptions;
 using Unity.Services.Friends.Models;
 using Unity.Services.Friends.Notifications;
 using CosmicRumble.Localization;
@@ -308,18 +309,59 @@ namespace CosmicRumble.Social
             }
         }
 
+        /// <summary>
+        /// UGS hatasını oyuncuya gösterilebilir bir cümleye çevirir. Ham SDK metni (ve kodu)
+        /// yalnızca log'a gider: ekranda "Action failed: RelationshipAlreadyExists (24012)"
+        /// gibi bir satır görmek oyuncuya hiçbir şey anlatmıyordu. Tanınmayan her durum tek bir
+        /// genel mesaja düşer.
+        /// </summary>
         static string FriendlyError(Exception e)
         {
-            // UNITY_EDITOR dışında (standalone -logFile) da görünsün diye şartsız log —
-            // "Action failed: {0}" mesajı tek başına gerçek UGS hata kodunu göstermiyor.
+            // UNITY_EDITOR dışında (standalone -logFile) da görünsün diye şartsız log.
             Debug.LogWarning($"[FriendsManager] Action failed: {e.GetType().Name}: {e.Message}" +
+                              (e is FriendsServiceException fse ? $" | code={fse.ErrorCode} ({(int)fse.ErrorCode}) status={(int)fse.StatusCode}" : "") +
                               (e.InnerException != null ? $" | inner={e.InnerException.GetType().Name}: {e.InnerException.Message}" : ""));
-            string m = e.Message ?? "";
-            if (m.Contains("not found") || m.Contains("NotFound"))
+
+            if (e is RelationshipNotFoundException)
                 return Loc.T("No player found with this ID.");
-            if (m.Contains("already"))
-                return Loc.T("This player is already your friend or a request was already sent.");
-            return string.Format(Loc.T("Action failed: {0}"), m);
+
+            if (e is FriendsServiceException ex)
+            {
+                switch (ex.ErrorCode)
+                {
+                    case FriendsErrorCode.RelationshipAlreadyExists:
+                    case FriendsErrorCode.FriendshipAlreadyExists:
+                        return Loc.T("This player is already your friend or a request was already sent.");
+
+                    case FriendsErrorCode.UserTargetingSelf:
+                    case FriendsErrorCode.InvalidCreateTarget:
+                        return Loc.T("You can't add yourself.");
+
+                    case FriendsErrorCode.ActionUnauthorizedWhenBlocked:
+                        return Loc.T("This player is blocked.");
+
+                    case FriendsErrorCode.FriendshipDoesNotExist:
+                    case FriendsErrorCode.RelationshipNotFound:
+                        return Loc.T("No player found with this ID.");
+
+                    case FriendsErrorCode.GetTargetUserFormat:
+                    case FriendsErrorCode.BadRequest:
+                    case FriendsErrorCode.SwaggerValidation:
+                        return Loc.T("That ID doesn't look right.");
+
+                    case FriendsErrorCode.NetworkError:
+                    case FriendsErrorCode.NotificationConnectionError:
+                        return Loc.T("No connection — check your internet.");
+
+                    case FriendsErrorCode.ProjectNotEnabled:
+                        return Loc.T("Friends system is currently unavailable.");
+                }
+
+                if (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    return Loc.T("No player found with this ID.");
+            }
+
+            return Loc.T("Couldn't complete that — please try again.");
         }
     }
 }
