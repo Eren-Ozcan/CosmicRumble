@@ -54,7 +54,9 @@ public class BotBrain : MonoBehaviour
     GravityBody        _body;
     CharacterAbilities _abilities;
     Coroutine          _turnRoutine;
+    Coroutine          _endRoutine;
     bool               _wasActive;
+    bool               _firedThisTurn;
 
     void Awake()
     {
@@ -78,7 +80,14 @@ public class BotBrain : MonoBehaviour
 
         bool active = _body.isActive.Value && HasAuthority;
 
-        if (active && !_wasActive && _turnRoutine == null)
+        // Tur gerçekten başkasına geçtiyse "bu turda ateş ettim" kilidini aç. Mermi uçarken de
+        // isActive false oluyor ama TurnManager'ın sıradaki karakteri hâlâ bu bot — o pencerede
+        // kilit açılmamalı, yoksa bot aynı turda ikinci kez ateş ediyor.
+        var tm = TurnManager.Instance;
+        if (_firedThisTurn && (tm == null || tm.CurrentCharacter != _body))
+            _firedThisTurn = false;
+
+        if (active && !_wasActive && _turnRoutine == null && !_firedThisTurn)
         {
             _turnRoutine = StartCoroutine(PlayTurn());
         }
@@ -156,7 +165,35 @@ public class BotBrain : MonoBehaviour
             yield break;
         }
 
-        _turnRoutine = null;
+        _firedThisTurn = true;
+        _turnRoutine   = null;
+
+        // Mermi patlayınca TurnManager kontrolü atıcıya geri veriyor (insan oyuncu kalan 5 sn'de
+        // konumlanabilsin diye). Bot için bu, turun yeniden başlaması demekti; artık atıştan sonra
+        // turu kendisi kapatıyor. Bu bekleyiş ayrı bir coroutine: _turnRoutine, tur elden giderse
+        // durduruluyor ve mermi uçarken isActive zaten false.
+        if (_endRoutine != null) StopCoroutine(_endRoutine);
+        _endRoutine = StartCoroutine(EndTurnAfterShot());
+    }
+
+    /// <summary>Ateşten sonra mermi çözülene kadar bekler, sonra turu kapatır.</summary>
+    IEnumerator EndTurnAfterShot()
+    {
+        // Mermi Start() içinde kaydoluyor — birkaç kare tanınma payı bırak.
+        float launchDeadline = Time.time + 1f;
+        while (Time.time < launchDeadline &&
+               (TurnManager.Instance == null || !TurnManager.Instance.ProjectileInFlight))
+            yield return null;
+
+        while (TurnManager.Instance != null && TurnManager.Instance.ProjectileInFlight)
+            yield return null;
+
+        _endRoutine        = null;
+        _body.botMoveInput = 0f;
+
+        var tm = TurnManager.Instance;
+        if (tm != null && tm.CurrentCharacter == _body)
+            tm.RequestEndTurn();
     }
 
     void EndTurn()
