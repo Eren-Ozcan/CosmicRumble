@@ -100,9 +100,52 @@ public class UiInteractionAuditor : MonoBehaviour
         yield return AuditScreen("AvatarPicker",
             () => AvatarPickerUI.Instance?.Show(),     () => AvatarPickerUI.Instance?.Hide());
 
+        yield return AuditSettings();
+
         if (includeGameScene) yield return AuditGameScene();
 
         Finished = true;
+    }
+
+    /// <summary>
+    /// Ayarlar paneli ve sekmeleri. Panelin Show()/Hide() API'si yok — menü çekmecesindeki
+    /// gerçek butonlara basılarak açılır. CONTROLS sekmesi mobil derlemede hiç kurulmaz,
+    /// bulunamaması bu yüzden bulgu değildir.
+    /// </summary>
+    static IEnumerator AuditSettings()
+    {
+        HideAllPanels();
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        var menuBtn = FindActiveButton("MenuBtn");
+        if (menuBtn == null)
+        {
+            Add("Settings", "(open)", "MenuBtn bulunamadı — ayarlar paneli açılamadı");
+            yield break;
+        }
+        menuBtn.onClick.Invoke();
+        yield return new WaitForSecondsRealtime(0.8f);
+
+        var settingsItem = FindActiveButton("dw_settings");
+        if (settingsItem == null)
+        {
+            Add("Settings", "(open)", "dw_settings bulunamadı — çekmece açılmadı");
+            yield break;
+        }
+        settingsItem.onClick.Invoke();
+        yield return new WaitForSecondsRealtime(1.2f);
+
+        foreach (var tab in new[] { "tab_audio", "tab_graphics", "tab_controls", "tab_account" })
+        {
+            var btn = FindActiveButton(tab);
+            if (btn == null) continue;
+            btn.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.8f);
+            AuditActiveButtons("Settings/" + tab.Substring(4));
+        }
+
+        FindActiveButton("btn_back")?.onClick.Invoke();
+        yield return new WaitForSecondsRealtime(0.4f);
     }
 
     /// <summary>
