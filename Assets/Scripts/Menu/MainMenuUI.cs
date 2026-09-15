@@ -1734,6 +1734,22 @@ public class MainMenuUI : MonoBehaviour
         if (lbl != null) lbl.color = active ? PlateInk : TextPrimary;
     }
 
+    // Ayar satırlarının dokunmatik ölçüleri. Mobilde ok ve toggle parmakla basılacak kadar
+    // büyük olmalı (UiTheme.MinTouchSize = 72 tasarım birimi ≈ 48dp); masaüstünde fare için
+    // kitin küçük plakaları korunur. Oklar büyüyünce değer yazısıyla çakışmasınlar diye
+    // yatay konumları da platforma göre ayrılır.
+#if UNITY_ANDROID || UNITY_IOS
+    static readonly Vector2 CyclerArrowSize = new Vector2(UiTheme.MinTouchSize, UiTheme.MinTouchSize);
+    const float CyclerPrevX = -150f;
+    const float CyclerNextX =  210f;
+    static readonly Vector2 SettingsToggleSize = new Vector2(120f, UiTheme.MinTouchSize);
+#else
+    static readonly Vector2 CyclerArrowSize = new Vector2(28f, 26f);
+    const float CyclerPrevX = -95f;
+    const float CyclerNextX = 135f;
+    static readonly Vector2 SettingsToggleSize = new Vector2(48f, 26f);
+#endif
+
     CyclerControl MakeCycler(GameObject parent, string name, float yOffset, string[] options, int startIndex, System.Action<int> onChanged)
     {
         var labelGO = new GameObject(name + "_Value");
@@ -1750,8 +1766,8 @@ public class MainMenuUI : MonoBehaviour
         var cycler = new CyclerControl { Options = options, Label = label, OnChanged = onChanged };
 
         // "<" ">" — ◀▶ glifleri ne Titan One'da ne LiberationSans'ta var (□ görünüyordu)
-        MakeArrowBtn(parent, name + "_Prev", "<", new Vector2(-95, yOffset), () => cycler.Step(-1));
-        MakeArrowBtn(parent, name + "_Next", ">", new Vector2(135, yOffset), () => cycler.Step(1));
+        MakeArrowBtn(parent, name + "_Prev", "<", new Vector2(CyclerPrevX, yOffset), () => cycler.Step(-1));
+        MakeArrowBtn(parent, name + "_Next", ">", new Vector2(CyclerNextX, yOffset), () => cycler.Step(1));
 
         cycler.Set(startIndex);
         return cycler;
@@ -1769,14 +1785,14 @@ public class MainMenuUI : MonoBehaviour
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(28, 26);
+        rt.sizeDelta = CyclerArrowSize;
         rt.anchoredPosition = pos;
 
         var txtGO = new GameObject("Glyph");
         txtGO.transform.SetParent(go.transform, false);
         var txt = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = glyph;
-        txt.fontSize  = 15;
+        txt.fontSize  = CyclerArrowSize.y * 0.55f;
         txt.alignment = TextAlignmentOptions.Center;
         txt.color     = TextPrimary;
         var trt = txt.rectTransform;
@@ -2164,8 +2180,8 @@ public class MainMenuUI : MonoBehaviour
         var toggle = go.AddComponent<Toggle>();
         var rt     = go.GetComponent<RectTransform>();
         rt.anchorMin        = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta        = new Vector2(48, 26);
-        rt.anchoredPosition = new Vector2(110, yOffset);
+        rt.sizeDelta        = SettingsToggleSize;
+        rt.anchoredPosition = new Vector2(110 + (SettingsToggleSize.x - 48f) * 0.5f, yOffset);
 
         var bgGO  = new GameObject("Bg"); bgGO.transform.SetParent(go.transform, false);
         var bgImg = bgGO.AddComponent<Image>(); bgImg.color = new Color(0.20f, 0.20f, 0.32f);
