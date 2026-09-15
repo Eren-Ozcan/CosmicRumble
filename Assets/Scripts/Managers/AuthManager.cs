@@ -34,6 +34,7 @@ public class AuthManager : MonoBehaviour
     public const string ProviderGooglePlayGames  = "google-play-games";
 
     const string LastUsernamePrefsKey = "cr_last_username";
+    const string GuestChoicePrefsKey  = "cr_guest_choice";
 
     public bool          IsLoggedIn      { get; private set; }
     public bool          IsGuest         { get; private set; }
@@ -42,6 +43,20 @@ public class AuthManager : MonoBehaviour
 
     /// <summary>Adlı (misafir olmayan) bir hesap aktif mi — giriş kapısının tek sorusu.</summary>
     public bool HasNamedAccount => IsLoggedIn && !IsGuest;
+
+    /// <summary>Oyuncu daha önce bilerek "misafir olarak devam" dedi mi — kalıcı tercih.
+    /// Misafir oturumu her açılışta session token'dan geri yüklenir ama HasNamedAccount hep
+    /// false kaldığı için giriş kapısı her sahne yüklemesinde (her maç dönüşünde) yeniden
+    /// çıkıyordu; kapı artık bu tercihe de bakar.</summary>
+    public static bool GuestChoiceRemembered => PlayerPrefs.GetInt(GuestChoicePrefsKey, 0) == 1;
+
+    /// <summary>Misafir tercihini kalıcılaştırır ya da (adlı hesaba geçince) siler.</summary>
+    static void RememberGuestChoice(bool on)
+    {
+        if (on) PlayerPrefs.SetInt(GuestChoicePrefsKey, 1);
+        else    PlayerPrefs.DeleteKey(GuestChoicePrefsKey);
+        PlayerPrefs.Save();
+    }
 
     /// <summary>Yerel dosya adları için güvenli kullanıcı anahtarı (profiles/, achievements_*.json).
     /// Cosmic ID → kullanıcı adı (mevcut dosyalarla geriye uyumlu); platform → "gpg_" + PlayerId
@@ -227,6 +242,8 @@ public class AuthManager : MonoBehaviour
 
         if (HasNamedAccount)
         {
+            // Adlı hesaba geçildiyse misafir tercihi artık geçersiz.
+            RememberGuestChoice(false);
             LoadProfile();
             AchievementManager.Instance?.LoadForUser(UserFileKey);
         }
@@ -405,6 +422,7 @@ public class AuthManager : MonoBehaviour
 
         IsLoggedIn      = true;
         IsGuest         = true;
+        RememberGuestChoice(true);
         CurrentUsername = "Guest";
         UserFileKey     = null;
         CurrentProfile  = null;
@@ -421,6 +439,7 @@ public class AuthManager : MonoBehaviour
         if (AuthenticationService.Instance.IsSignedIn)
             AuthenticationService.Instance.SignOut(clearCredentials: true);
 
+        RememberGuestChoice(false);
         IsLoggedIn      = false;
         IsGuest         = false;
         CurrentUsername = null;

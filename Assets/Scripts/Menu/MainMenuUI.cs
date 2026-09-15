@@ -165,7 +165,13 @@ public class MainMenuUI : MonoBehaviour
         // 2) Giriş kapısı: adlı/platform hesabı yoksa TAM EKRAN giriş ekranı (popup değil).
         //    Cihazda atlanamaz; Editor'da "MİSAFİR OLARAK DEVAM (TEST)" butonu var.
         bool named = AuthManager.Instance != null && AuthManager.Instance.HasNamedAccount;
-        if (!named && LoginScreenUI.Instance != null)
+        // Misafir olarak devam etmeyi bir kez seçtiyse kapı bir daha çıkmaz: oturum gerçekten
+        // geri yüklendiği sürece (IsLoggedIn) sessizce misafir olarak devam edilir. Aksi halde
+        // kapı her sahne yüklemesinde — maç dönüşünde, dil değişiminde — yeniden çıkıyordu.
+        bool guestSession = AuthManager.Instance != null
+                         && AuthManager.Instance.IsLoggedIn
+                         && AuthManager.GuestChoiceRemembered;
+        if (!named && !guestSession && LoginScreenUI.Instance != null)
         {
             LoadingScreenUI.Instance?.Hide();
             var waitTask = LoginScreenUI.Instance.ShowAndWaitAsync();
