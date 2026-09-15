@@ -723,8 +723,14 @@ public class PartyLobbyPanelUI : MonoBehaviour
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
 
+        // Davet listesi roster'ın ÜSTÜNE biner: zemin tam opak ve kartla aynı köşe yarıçapında
+        // olmalı. UiTheme.Card 0.98 alfa taşıdığı için arkadaki slotlar ve START/LEAVE butonları
+        // hayalet gibi görünüyordu; raycastTarget de açık bırakılıyor ki o butonlar liste
+        // açıkken yanlışlıkla tıklanamasın.
         var bg = _inviteListRoot.AddComponent<Image>();
-        bg.color = BgColor;
+        bg.color = new Color(UiTheme.Card.r, UiTheme.Card.g, UiTheme.Card.b, 1f);
+        bg.raycastTarget = true;
+        UiKit.Round(bg);
 
         var title = MakeText(_inviteListRoot, "Title", Loc.T("INVITE FRIENDS"), 26,
             new Vector2(0.5f, 0.90f), new Vector2(500, 40), AccGold);
