@@ -605,17 +605,29 @@ public class PartyLobbyPanelUI : MonoBehaviour
             (GameModeType.Team2v2v2v2, "2v2v2v2"),
         };
 
-        int cols = 4;
+        // Izgara PİKSEL hesaplanır. Eskiden sütunlar yüzde anchor'la (0.115 adım) diziliyordu:
+        // 1080 genişliğindeki kartta bu 124 px'e denk geliyor, oysa hücre 220 px — pill'ler
+        // birbirinin üstüne biniyordu. Artık tek anchor (kart merkezi) + anchoredPosition.
+        const int   cols     = 4;
+        const float colGap   = 24f;
+        const float rowGap   = 18f;
+        const float gridTopY = 192f;   // kart merkezine göre ilk satırın y'si
         Vector2 cellSize = new Vector2(220, 76);
-        float startX = 0.5f - (cols - 1) * 0.115f;
+
         for (int i = 0; i < modes.Length; i++)
         {
-            int col = i % cols;
             int row = i / cols;
-            var anchor = new Vector2(startX + col * 0.115f, 0.74f - row * 0.10f);
+            int col = i % cols;
+            // Son satır eksik kalıyorsa ortalanır (6 mod = 4 + 2).
+            int inRow = Mathf.Min(cols, modes.Length - row * cols);
+            float rowWidth = inRow * cellSize.x + (inRow - 1) * colGap;
+            float x = -rowWidth * 0.5f + cellSize.x * 0.5f + col * (cellSize.x + colGap);
+            float y = gridTopY - row * (cellSize.y + rowGap);
+
             var (type, label) = modes[i];
-            var go = MakeButton(_modeSelectRoot, "mode_" + type, label, ModeIdle, anchor, cellSize,
-                () => SelectMode(type));
+            var go = MakeButton(_modeSelectRoot, "mode_" + type, label, ModeIdle,
+                new Vector2(0.5f, 0.5f), cellSize, () => SelectMode(type));
+            go.GetComponent<RectTransform>().anchoredPosition = new Vector2(x, y);
             _modeButtons[type] = go.GetComponent<Image>();
         }
 
