@@ -165,12 +165,24 @@ public class LobbyPanelUI : MonoBehaviour
         // Image'ti — koseleri kare kaliyor ve yuvarlak kosenin disina tasiyordu.
         UiKit.Stroke(mapCard, AccentColor);
 
-        // Renk dolgu (sprite gelince değiştirilir)
+        // Harita onizlemesi: mac sahnesindeki gezegenin kendisi (Resources/Maps/cosmic_arena,
+        // Art/Sprites/Planet/planet.png'den kuculterek uretildi). Sprite bulunamazsa eski duz
+        // renk dolguya duser — lobinin acilmasi bir asset'e bagli kalmasin.
         var mapVisual = new GameObject("MapVisual");
         mapVisual.transform.SetParent(mapCard.transform, false);
         var mv = mapVisual.AddComponent<Image>();
-        mv.color = UiTheme.Slot;
-        UiKit.Round(mv, 1.4f);
+        var mapSprite = Resources.Load<Sprite>("Maps/cosmic_arena");
+        if (mapSprite != null)
+        {
+            mv.sprite            = mapSprite;
+            mv.color             = Color.white;
+            mv.preserveAspect    = true;
+        }
+        else
+        {
+            mv.color = UiTheme.Slot;
+            UiKit.Round(mv, 1.4f);
+        }
         var mvRt = mv.rectTransform;
         mvRt.anchorMin = new Vector2(0.05f, 0.30f);
         mvRt.anchorMax = new Vector2(0.95f, 0.95f);
