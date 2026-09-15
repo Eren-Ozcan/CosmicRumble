@@ -1288,7 +1288,7 @@ public class MainMenuUI : MonoBehaviour
             cfg.MusicVolume     = _pendingMusic;
             cfg.SfxVolume       = _pendingSfx;
             cfg.Fullscreen      = _pendingFullscreen;
-            cfg.ResolutionIndex = _pendingResolutionIndex;
+            if (_resolutionCycler != null) cfg.ResolutionIndex = _pendingResolutionIndex;
             cfg.QualityLevel    = _pendingQualityIndex;
             cfg.VSync           = _pendingVSync;
             cfg.MoveLeftKey     = _pendingMoveLeftKey;
@@ -1368,6 +1368,11 @@ public class MainMenuUI : MonoBehaviour
     {
         MakeSectionTitle(parent, Loc.T("GRAPHICS"), 300);
 
+        var cfg = GameConfig.Instance;
+
+        // Çözünürlük satırı yalnızca masaüstünde: mobilde pencere yok, tek seçenek cihazın
+        // portre ölçüsü ve onu uygulamak yatay oyunun çerçevesini bozuyor.
+#if !UNITY_ANDROID && !UNITY_IOS
         MakeTxt(parent, "lbl_res", Loc.T("Resolution"), 17, FontStyles.Normal, TextPrimary,
             TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, 100));
 
@@ -1377,21 +1382,25 @@ public class MainMenuUI : MonoBehaviour
             resOptions[i] = $"{resolutions[i].width} x {resolutions[i].height}";
         if (resOptions.Length == 0) resOptions = new[] { $"{Screen.width} x {Screen.height}" };
 
-        var cfg = GameConfig.Instance;
         int startRes = cfg != null
             ? Mathf.Clamp(cfg.ResolutionIndex, 0, resOptions.Length - 1)
             : Mathf.Max(0, resOptions.Length - 1);
         _resolutionCycler = MakeCycler(parent, "res", 100, resOptions, startRes,
             idx => _pendingResolutionIndex = idx);
 
+        const float QualityRowY = 40f;
+#else
+        const float QualityRowY = 100f; // çözünürlük satırı yokken boşluk kalmasın
+#endif
+
         MakeTxt(parent, "lbl_quality", Loc.T("Quality"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, 40));
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, QualityRowY));
 
         var qualityOptions = QualitySettings.names;
         int startQuality = cfg != null
             ? Mathf.Clamp(cfg.QualityLevel, 0, Mathf.Max(0, qualityOptions.Length - 1))
             : QualitySettings.GetQualityLevel();
-        _qualityCycler = MakeCycler(parent, "quality", 40, qualityOptions, startQuality,
+        _qualityCycler = MakeCycler(parent, "quality", QualityRowY, qualityOptions, startQuality,
             idx => _pendingQualityIndex = idx);
 
         MakeTxt(parent, "lbl_vsync", "VSync", 18, FontStyles.Normal, TextPrimary,

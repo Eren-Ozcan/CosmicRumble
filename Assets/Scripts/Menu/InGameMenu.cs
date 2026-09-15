@@ -268,6 +268,10 @@ public class InGameMenu : MonoBehaviour
 
     void BuildGraphicsTab(GameObject parent)
     {
+        var cfg = GameConfig.Instance;
+
+        // Mobilde çözünürlük satırı yok — bkz. GameConfig.ApplyGraphics.
+#if !UNITY_ANDROID && !UNITY_IOS
         MakeTxt(parent, Loc.T("Resolution"), 110, 15, TextAlignmentOptions.Center, Color.white);
 
         var resolutions = Screen.resolutions;
@@ -276,12 +280,12 @@ public class InGameMenu : MonoBehaviour
             resOptions[i] = $"{resolutions[i].width} x {resolutions[i].height}";
         if (resOptions.Length == 0) resOptions = new[] { $"{Screen.width} x {Screen.height}" };
 
-        var cfg = GameConfig.Instance;
         int startRes = cfg != null
             ? Mathf.Clamp(cfg.ResolutionIndex, 0, resOptions.Length - 1)
             : Mathf.Max(0, resOptions.Length - 1);
         _resolutionCycler = MakeCycler(parent, "res", 80, resOptions, startRes,
             idx => { if (GameConfig.Instance != null) GameConfig.Instance.ResolutionIndex = idx; });
+#endif
 
         MakeTxt(parent, Loc.T("Quality"), 20, 15, TextAlignmentOptions.Center, Color.white);
 

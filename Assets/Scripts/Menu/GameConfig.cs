@@ -48,6 +48,10 @@ public class GameConfig : MonoBehaviour
         PlayerCount     = PlayerPrefs.GetInt  ("PlayerCount",  2);
         Fullscreen      = PlayerPrefs.GetInt  ("Fullscreen",   1) == 1;
         ResolutionIndex = PlayerPrefs.GetInt  ("ResolutionIndex", -1);
+#if UNITY_ANDROID || UNITY_IOS
+        // Ayar mobilde hiç sunulmuyor; daha önce kaydedilmiş bozuk bir değer varsa temizlenir.
+        ResolutionIndex = -1;
+#endif
         QualityLevel    = PlayerPrefs.GetInt  ("QualityLevel",    QualitySettings.GetQualityLevel());
         VSync           = PlayerPrefs.GetInt  ("VSync", 1) == 1;
         TargetFps       = PlayerPrefs.GetInt  ("TargetFps", 60);
@@ -102,12 +106,17 @@ public class GameConfig : MonoBehaviour
         Application.targetFrameRate = VSync ? -1 : TargetFps;
 #endif
 
+        // Mobilde çözünürlük seçimi yok: Screen.resolutions cihazın portre ölçülerini
+        // (ör. 1080x2340) döndürüyor, bunu yatay kilitli oyuna uygulamak çerçeveyi
+        // portreye çeviriyor ve tüm menüyü bozuyordu.
+#if !UNITY_ANDROID && !UNITY_IOS
         var resolutions = Screen.resolutions;
         if (ResolutionIndex >= 0 && ResolutionIndex < resolutions.Length)
         {
             var r = resolutions[ResolutionIndex];
             Screen.SetResolution(r.width, r.height, Fullscreen);
         }
+#endif
     }
 
     /// <summary>Ekranin tazeleme hizi (Hz), okunamazsa 60.</summary>
