@@ -1,4 +1,4 @@
-using Unity.Netcode;
+﻿using Unity.Netcode;
 using UnityEngine;
 using CosmicRumble.Achievements;
 
@@ -27,14 +27,16 @@ public class ShieldSkill : AbilityBase
             spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (characterHealth != null)
             characterHealth.OnShieldedChanged += OnShieldedChanged;
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (characterHealth != null)
             characterHealth.OnShieldedChanged -= OnShieldedChanged;
     }

@@ -1,4 +1,4 @@
-using Unity.Netcode;
+﻿using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -226,10 +226,6 @@ public abstract class AbilityBase : NetworkBehaviour, IAbilitySelectable, ICoold
             {
                 Confirm();
             }
-            else if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                charAbilities?.DeselectAll();
-            }
             return;
         }
 
@@ -238,6 +234,19 @@ public abstract class AbilityBase : NetworkBehaviour, IAbilitySelectable, ICoold
 
         // 8. Alt sınıfın nişan/ateş mantığı
         OnFireUpdate();
+    }
+
+    // ── Back / ESC ──────────────────────────────────────────────
+    // Nişan onayı beklerken Back yalnız atışı iptal eder; duraklatma menüsünü açmaz.
+    // Tuş okuma BackButtonRouter'da tek yerde (bkz. BackButtonRouter).
+    protected virtual void OnEnable()  => BackButtonRouter.Register(HandleBack, BackButtonRouter.PriorityAim);
+    protected virtual void OnDisable() => BackButtonRouter.Unregister(HandleBack);
+
+    bool HandleBack()
+    {
+        if (!isSelected || !awaitingConfirmation) return false;
+        charAbilities?.DeselectAll();
+        return true;
     }
 
     // ── Alt sınıfın implement etmesi gerekenler ─────────────────

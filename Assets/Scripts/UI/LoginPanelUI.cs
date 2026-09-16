@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
@@ -404,11 +404,24 @@ public class LoginPanelUI : MonoBehaviour
     }
 }
 
-/// <summary>ESC tuşunu dinleyen yardımcı bileşen.</summary>
+/// <summary>
+/// ESC / donanım Back tuşunu dinleyen yardımcı bileşen. Kendi Update'inde tuşu okumaz —
+/// BackButtonRouter'a panel önceliğiyle kaydolur, böylece iki panel açıkken tek basış yalnız
+/// üsttekini kapatır (eskiden ikisi birden kapanıyordu).
+/// </summary>
 public class EscapeListener : MonoBehaviour
 {
     public System.Action OnEscape;
-    void Update() { if (Input.GetKeyDown(KeyCode.Escape)) OnEscape?.Invoke(); }
+
+    void OnEnable()  => BackButtonRouter.Register(Handle, BackButtonRouter.PriorityPanel);
+    void OnDisable() => BackButtonRouter.Unregister(Handle);
+
+    bool Handle()
+    {
+        if (OnEscape == null) return false;
+        OnEscape.Invoke();
+        return true;
+    }
 }
 
 /// <summary>Tab tuşuyla input alanları arasında gezinme.</summary>

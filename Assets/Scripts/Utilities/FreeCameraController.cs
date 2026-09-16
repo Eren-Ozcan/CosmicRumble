@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// Attach to any GameObject in SampleScene.
@@ -40,12 +40,14 @@ public class FreeCameraController : MonoBehaviour
         IsActive = true;
         if (cam == null) cam = Camera.main;
         _dragging = false;
+        BackButtonRouter.Register(HandleBack, BackButtonRouter.PriorityAim + 100);
     }
 
     void OnDisable()
     {
         IsActive = false;
         _dragging = false;
+        BackButtonRouter.Unregister(HandleBack);
     }
 
     // ── Per-frame ────────────────────────────────────────────────
@@ -54,7 +56,6 @@ public class FreeCameraController : MonoBehaviour
     {
         HandlePan();
         HandleZoom();
-        HandleExit();
     }
 
     // ── Pan ──────────────────────────────────────────────────────
@@ -103,9 +104,11 @@ public class FreeCameraController : MonoBehaviour
 
     // ── Exit ─────────────────────────────────────────────────────
 
-    void HandleExit()
+    /// <summary>Serbest kameradayken Back her şeyden önce kameradan çıkar.</summary>
+    bool HandleBack()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
-            UIManager.Instance?.ExitFreeCamera();
+        if (!IsActive) return false;
+        UIManager.Instance?.ExitFreeCamera();
+        return true;
     }
 }
