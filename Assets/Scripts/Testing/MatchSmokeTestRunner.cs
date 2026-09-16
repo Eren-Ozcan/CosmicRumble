@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
+using CosmicRumble.Economy;
 using CosmicRumble.Localization;
 
 /// <summary>
@@ -301,51 +302,58 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return null;
         Pass("Pistol secildi ve onaylandi");
 
-        if (Mouse.current == null) { Fail("Mouse cihazi yok - pointer suruklemesi taklit edilemiyor"); yield break; }
-
-        var cam = Camera.main;
-        Vector3 origin = shooter.transform.position;
-        // Slingshot: pull = dragStart - pointer, yani atis yonu suruklemenin tersi.
-        // Gezegenden disari (karakterin "yukari"si) dogru guclu bir cekis.
-        Vector2 downPos = cam.WorldToScreenPoint(origin + shooter.transform.up * 2.5f);
-        Vector2 dragPos = cam.WorldToScreenPoint(origin + shooter.transform.up * 0.5f);
-
-        yield return Pointer(downPos, true);                               // basis
-
-        // Surukleme birakilana kadar surer: okumanin gorunmesi bir kare gecikebildigi icin
-        // tek bir bakis yerine kisa bir pencere boyunca beklenir (yoksa test titrer).
-        GameObject aimGO = null;
-        float aimDeadline = Time.realtimeSinceStartup + 2f;
-        while (Time.realtimeSinceStartup < aimDeadline)
+        // Batchmode'da klavye/fare cihazi yok: surukleme taklit edilemez. Bu adim atlanir ama
+        // kosu DEVAM eder — sonraki adimlar (tur devri, mac sonu) pointer'a bagli degil.
+        bool canDrag = Mouse.current != null;
+        if (!canDrag) Fail("Mouse cihazi yok - pointer suruklemesi taklit edilemiyor");
+        if (canDrag)
         {
-            yield return Pointer(dragPos, true);
-            aimGO = FindGameObject("AimReadout");
-            if (aimGO != null && aimGO.activeInHierarchy) break;
-        }
 
-        var aimText = FindText("Text");
-        Check(aimGO != null && aimGO.activeInHierarchy,
-              "nisan okumasi suruklerken gorunur oldu " + ActiveChain(aimGO));
-        if (aimText != null)
-            Check(Regex.IsMatch(aimText.text, @"\d+%.*-?\d+"),
-                  "okuma bicimi dogru: \"" + aimText.text + "\"");
-        else
-            Fail("AimReadout metni bulunamadi");
+            var cam = Camera.main;
+            Vector3 origin = shooter.transform.position;
+            // Slingshot: pull = dragStart - pointer, yani atis yonu suruklemenin tersi.
+            // Gezegenden disari (karakterin "yukari"si) dogru guclu bir cekis.
+            Vector2 downPos = cam.WorldToScreenPoint(origin + shooter.transform.up * 2.5f);
+            Vector2 dragPos = cam.WorldToScreenPoint(origin + shooter.transform.up * 0.5f);
 
-        yield return Pointer(dragPos, false);      // birakis = ates
+            yield return Pointer(downPos, true);                               // basis
 
-        // Mermi cok kisa yasayabilir (carpma/menzil) — tek bir gecikmeli bakis kacirir.
-        bool sawProjectile = false;
-        float watchUntil = Time.realtimeSinceStartup + 3f;
-        while (Time.realtimeSinceStartup < watchUntil && !sawProjectile)
-        {
-            sawProjectile = FindFirstObjectByType<ProjectileBase>() != null
-                         || TurnManager.Instance.ProjectileInFlight;
-            yield return null;
-        }
-        Check(aimGO == null || !aimGO.activeInHierarchy, "ates sonrasi nisan okumasi gizlendi");
-        Check(sawProjectile, "mermi sahneye cikti (yetenek kullanildi=" +
-              abilities.HasUsedSkillThisTurn + ")");
+            // Surukleme birakilana kadar surer: okumanin gorunmesi bir kare gecikebildigi icin
+            // tek bir bakis yerine kisa bir pencere boyunca beklenir (yoksa test titrer).
+            GameObject aimGO = null;
+            float aimDeadline = Time.realtimeSinceStartup + 2f;
+            while (Time.realtimeSinceStartup < aimDeadline)
+            {
+                yield return Pointer(dragPos, true);
+                aimGO = FindGameObject("AimReadout");
+                if (aimGO != null && aimGO.activeInHierarchy) break;
+            }
+
+            var aimText = FindText("Text");
+            Check(aimGO != null && aimGO.activeInHierarchy,
+                  "nisan okumasi suruklerken gorunur oldu " + ActiveChain(aimGO));
+            if (aimText != null)
+                Check(Regex.IsMatch(aimText.text, @"\d+%.*-?\d+"),
+                      "okuma bicimi dogru: \"" + aimText.text + "\"");
+            else
+                Fail("AimReadout metni bulunamadi");
+
+            yield return Pointer(dragPos, false);      // birakis = ates
+
+            // Mermi cok kisa yasayabilir (carpma/menzil) — tek bir gecikmeli bakis kacirir.
+            bool sawProjectile = false;
+            float watchUntil = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < watchUntil && !sawProjectile)
+            {
+                sawProjectile = FindFirstObjectByType<ProjectileBase>() != null
+                             || TurnManager.Instance.ProjectileInFlight;
+                yield return null;
+            }
+            Check(aimGO == null || !aimGO.activeInHierarchy, "ates sonrasi nisan okumasi gizlendi");
+            Check(sawProjectile, "mermi sahneye cikti (yetenek kullanildi=" +
+                  abilities.HasUsedSkillThisTurn + ")");
+
+        }   // canDrag
 
         // -- 4. Tur devri ---------------------------------------------------
         Step("Tur devri");
@@ -362,6 +370,91 @@ public class MatchSmokeTestRunner : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.5f);
             Check(!string.IsNullOrEmpty(turnName.text),
                   "yeni tur icin band guncellendi: \"" + turnLabel.text + " / " + turnName.text + "\"");
+        }
+
+        yield return MatchEnd();
+    }
+
+    /// <summary>
+    /// Mac sonu: son rakip olunce game-over ekrani cikiyor mu, kazananin adini yaziyor mu ve
+    /// XP/Gold odulu gercekten hesaba geciyor mu. Cihazda bunu gormek icin biri olene kadar
+    /// oynamak gerekiyordu; burada kalan rakipler dogrudan oldurulerek ayni kod yolu kosulur
+    /// (TurnManager.CheckGameOver -> TriggerGameOver -> FinishMatchLocally).
+    /// </summary>
+    IEnumerator MatchEnd()
+    {
+        Step("Mac sonu: game-over ekrani ve odul");
+
+        var tm = TurnManager.Instance;
+        var ui = UIManager.Instance;
+        if (tm == null || ui == null) { Fail("TurnManager ya da UIManager yok - mac sonu denenemedi"); yield break; }
+        if (ui.gameOverPanel == null) { Fail("UIManager.gameOverPanel atanmamis - mac sonu ekrani hic acilamaz"); yield break; }
+
+        Check(!ui.gameOverPanel.activeInHierarchy, "mac surerken game-over ekrani kapali (on kosul)");
+
+        long xpBefore   = CurrencyManager.Instance != null ? CurrencyManager.Instance.Get(CurrencyType.XP)   : 0;
+        long goldBefore = CurrencyManager.Instance != null ? CurrencyManager.Instance.Get(CurrencyType.Gold) : 0;
+
+        // Insan oyuncuyu ayakta birak, kalan herkesi oldur: kazanan belirli olsun.
+        var survivor = tm.characters.Find(gb => gb != null && !gb.isBot);
+        if (survivor == null) { Fail("insan karakter bulunamadi"); yield break; }
+
+        int killed = 0;
+        foreach (var gb in new List<GravityBody>(tm.characters))
+        {
+            if (gb == null || gb == survivor) continue;
+            var hp = gb.GetComponent<CharacterHealth>();
+            if (hp == null) continue;
+            hp.TakeDamage(99999f);
+            killed++;
+        }
+        Check(killed > 0, "kalan rakipler olduruldu (" + killed + ")");
+
+        bool over = false;
+        float deadline = Time.realtimeSinceStartup + 15f;
+        while (Time.realtimeSinceStartup < deadline)
+        {
+            if (ui.gameOverPanel.activeInHierarchy) { over = true; break; }
+            yield return new WaitForSecondsRealtime(0.25f);
+        }
+        Check(over, "son rakip olunce game-over ekrani acildi");
+        if (!over) yield break;
+
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        if (ui.winnerText == null) Fail("winnerText atanmamis - kazanan adi hic yazilamaz");
+        else Check(ui.winnerText.text.Contains(survivor.gameObject.name),
+                   "kazanan adi ekranda: \"" + ui.winnerText.text + "\"");
+
+        if (ui.xpEarnedText != null)
+            Check(Regex.IsMatch(ui.xpEarnedText.text, @"\d"), "XP satiri dolu: \"" + ui.xpEarnedText.text + "\"");
+        if (ui.goldEarnedText != null)
+            Check(Regex.IsMatch(ui.goldEarnedText.text, @"\d"), "Gold satiri dolu: \"" + ui.goldEarnedText.text + "\"");
+
+        if (CurrencyManager.Instance != null)
+        {
+            long xpAfter   = CurrencyManager.Instance.Get(CurrencyType.XP);
+            long goldAfter = CurrencyManager.Instance.Get(CurrencyType.Gold);
+            Check(xpAfter   > xpBefore,   "XP hesaba gecti ("   + xpBefore   + " -> " + xpAfter   + ")");
+            Check(goldAfter > goldBefore, "Gold hesaba gecti (" + goldBefore + " -> " + goldAfter + ")");
+        }
+
+        // OK -> maç sonu menüsü: oyuncunun menuye donebildigi tek yol bu.
+        var okBtn = FindButton("btn_ok") ?? FindButton("OKButton");
+        if (okBtn != null)
+        {
+            okBtn.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Check(!ui.gameOverPanel.activeInHierarchy, "OK sonucu kapatti");
+            if (ui.endGameMenuPanel != null)
+                Check(ui.endGameMenuPanel.activeInHierarchy, "mac sonu menusu acildi");
+        }
+        else if (ui.endGameMenuPanel != null)
+        {
+            // Buton adi bulunamadiysa da akis dogrulanabilir: UIManager'in kendi giris noktasi.
+            ui.OnOKButtonClicked();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Check(ui.endGameMenuPanel.activeInHierarchy, "mac sonu menusu acildi (OnOKButtonClicked)");
         }
     }
 
