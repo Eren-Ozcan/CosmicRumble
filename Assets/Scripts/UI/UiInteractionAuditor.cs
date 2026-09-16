@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -360,6 +360,23 @@ public class UiInteractionAuditor : MonoBehaviour
         float minY = Mathf.Min(view[0].y, view[2].y), maxY = Mathf.Max(view[0].y, view[2].y);
         Vector3 c = (corners[0] + corners[2]) * 0.5f;
         return c.x < minX || c.x > maxX || c.y < minY || c.y > maxY;
+    }
+
+    /// <summary>
+    /// Bir öğe şu anda gerçekten tıklanabilir mi — merkezine atılan EventSystem raycast'i ona
+    /// ulaşıyor mu? Denetimin dışındaki testler de (ör. davet listesi bindirmesi) aynı yolu
+    /// kullansın diye açık.
+    /// </summary>
+    public static bool IsReachable(GameObject target, out string blocker)
+    {
+        blocker = "(EventSystem yok)";
+        var es = EventSystem.current;
+        if (es == null || target == null) return false;
+
+        var rt = target.transform as RectTransform;
+        if (rt == null) return false;
+
+        return ReachableAt(es, target, ScreenCenterOf(rt, target.GetComponentInParent<Canvas>()), out blocker);
     }
 
     static bool ReachableAt(EventSystem es, GameObject target, Vector2 screenPos, out string blocker)
