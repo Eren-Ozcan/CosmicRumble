@@ -296,19 +296,40 @@ public class MatchSmokeTestRunner : MonoBehaviour
         Step("HUD: POWER % - derece okumasi ve atis");
         var abilities = shooter.GetComponent<CharacterAbilities>();
         if (abilities == null) { Fail("aktif karakterde CharacterAbilities yok"); yield break; }
+
+        // Bot turu adimi sirayi yalnizca BIR karakter ilerletir; iki bot varken sira hala
+        // botlardadir. Sirasi olmayan karakter nisan alamaz (TurnManager onayi), o yuzden
+        // once atici tekrar sira sahibi olana kadar beklenir — eskiden burada botun turunda
+        // suruklenip "nisan okumasi cikmadi" diye hatali bulgu uretiliyordu.
+        bool ourTurn = false;
+        float turnWait = Time.realtimeSinceStartup + 90f;
+        while (Time.realtimeSinceStartup < turnWait)
+        {
+            if (TurnManager.Instance.CurrentCharacter == shooter) { ourTurn = true; break; }
+            yield return new WaitForSecondsRealtime(0.25f);
+        }
+        Check(ourTurn, "sira tekrar aticiya geldi: " + shooter.gameObject.name);
+        if (!ourTurn) yield break;
+
         abilities.SelectSkill(0);                 // Pistol
         yield return null;
         abilities.ConfirmSkill(0);
         yield return null;
         Pass("Pistol secildi ve onaylandi");
 
-        // Batchmode'da klavye/fare cihazi yok: surukleme taklit edilemez. Bu adim atlanir ama
-        // kosu DEVAM eder — sonraki adimlar (tur devri, mac sonu) pointer'a bagli degil.
-        bool canDrag = Mouse.current != null;
-        if (!canDrag) Fail("Mouse cihazi yok - pointer suruklemesi taklit edilemiyor");
+        // Surukleme ile nisan alma yalniz GERCEK bir pointer'la denenebilir: batchmode'da
+        // odaklanmis bir Game view olmadigi icin Input System kuyruga atilan fare olaylarini
+        // cihaza hic islemiyor (pozisyon (0,0)'da, press hic basilmiyor kaliyor) — sanal cihaz
+        // eklemek de bunu degistirmiyor. Bu yuzden headless kosuda adim ATLANIR (hata degil);
+        // Tools > UI > Run Match Smoke Test ile editorden kosuldugunda gercekten denenir.
+        if (Application.isBatchMode)
+            s_lines.Add("  --   nisan suruklemesi atlandi: batchmode'da pointer olaylari islenmiyor " +
+                        "(editorden kosuldugunda denenir)");
+
+        bool canDrag = !Application.isBatchMode && Mouse.current != null;
+        if (!canDrag && !Application.isBatchMode) Fail("Mouse cihazi yok - pointer suruklemesi taklit edilemiyor");
         if (canDrag)
         {
-
             var cam = Camera.main;
             Vector3 origin = shooter.transform.position;
             // Slingshot: pull = dragStart - pointer, yani atis yonu suruklemenin tersi.
@@ -500,6 +521,10 @@ public class MatchSmokeTestRunner : MonoBehaviour
     {
         var state = new MouseState { position = screenPos };
         InputSystem.QueueStateEvent(Mouse.current, state.WithButton(MouseButton.Left, pressed));
+        // Batchmode'da pencere hic odaklanmaz; kuyruk kendiliginden islenmeyebilir, bu yuzden
+        // olay burada acikca islenir (yoksa basis hicbir zaman wasPressedThisFrame olmuyor ve
+        // nisan suruklemesi sessizce hicbir sey yapmiyordu).
+        InputSystem.Update();
         yield return null;
     }
 
