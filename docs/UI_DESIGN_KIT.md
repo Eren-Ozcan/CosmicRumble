@@ -32,6 +32,7 @@ The UI is built procedurally (there are no UI prefabs), so the design lives in c
 | Main menu, drawer, settings | `Assets/Scripts/Menu/MainMenuUI.cs` |
 | Panels (shop, wardrobe, quests, …) | `Assets/Scripts/UI/*PanelUI.cs` |
 | In-match extras (turn banner, aim readout, pause button, slot numbers) | `Assets/Scripts/UI/MatchHudUI.cs` |
+| Pause menu and in-match settings | `Assets/Scripts/Menu/InGameMenu.cs` |
 | Weapon tray slot states | `Assets/Scripts/Managers/UIManager.cs` |
 
 **Rule: no screen defines its own colour.** Every panel reads `UiTheme`, so a design
@@ -86,8 +87,8 @@ It exits 1 when there are findings. Run it at more than one phone aspect
 (1920x1080, 2400x1080, 1600x720) — an element that fits 16:9 can still fall outside a
 20:9 screen, and only the raycast check at that resolution will catch it.
 
-Last full run: 857 buttons across four phone aspects (menu, match HUD, pause menu) — no
-findings.
+Last full run: 388 buttons across four phone aspects (menu, settings tabs, match HUD,
+pause menu) — no findings.
 
 ## Verifying that the match HUD actually works
 
