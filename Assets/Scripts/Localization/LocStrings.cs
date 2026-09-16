@@ -45,7 +45,7 @@ namespace CosmicRumble.Localization
             ["LEADERBOARD"]      = new[] { "SIRALAMA", "排行榜", "CLASIFICACIÓN", "ランキング", "리더보드", "RANGLISTE" },
             ["ACHIEVEMENTS"]     = new[] { "BAŞARIMLAR", "成就", "LOGROS", "実績", "업적", "ERFOLGE" },
             ["ACCOUNT"]          = new[] { "HESAP", "账户", "CUENTA", "アカウント", "계정", "KONTO" },
-            ["BOT MATCH (DEV)"]  = new[] { "BOT MAÇI (DEV)", "机器人对战（开发）", "PARTIDA BOT (DEV)", "BOT対戦（開発用）", "봇 대전 (개발용)", "BOT-MATCH (DEV)" },
+            ["BOT MATCH"]        = new[] { "BOT MAÇI", "机器人对战", "PARTIDA BOT", "BOT対戦", "봇 대전", "BOT-MATCH" },
             ["QUICK MATCH"]      = new[] { "HIZLI EŞLEŞME", "快速匹配", "PARTIDA RÁPIDA", "クイックマッチ", "빠른 대전", "SCHNELLES SPIEL" },
             ["Ranked  •  Win +30 Trophies"] = new[] { "Dereceli  •  Galibiyet +30 kupa", "排位  •  胜利 +30 奖杯", "Clasificatoria  •  Victoria +30 trofeos", "ランク戦  •  勝利で+30トロフィー", "랭크전  •  승리 시 +30 트로피", "Gewertet  •  Sieg +30 Pokale" },
             ["PLAY"]             = new[] { "OYNA", "开始", "JUGAR", "プレイ", "플레이", "SPIELEN" },

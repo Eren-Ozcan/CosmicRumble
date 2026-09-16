@@ -1006,9 +1006,10 @@ public class MainMenuUI : MonoBehaviour
         Item("dw_party",        Loc.T("PARTY"),         new Color(0.95f, 0.45f, 0.65f, 1f), "P",
             () => PartyLobbyPanelUI.Instance?.ShowModeSelect());
         // Yerel/bot maçı menüden kaldırılmıştı (arkadaş davetli özel lobi yerini almıştı),
-        // ardından test amaçlı geri eklendi — hot-seat kontrol edilebilir botlarla gerçek
-        // build'lerde de test yapılabilsin diye Editor kısıtı kaldırıldı.
-        Item("dw_botmatch",     Loc.T("BOT MATCH (DEV)"), AccBlue, "B",
+        // ardından geri eklendi. Tamamen çevrimdışı bir mod (LobbyPanelUI netcode'a hiç
+        // dokunmaz, doğrudan Game sahnesini yükler) — geliştirici kısayolu değil, oyuncuya
+        // açık bir mod, o yüzden etiketinde artık (DEV) yok.
+        Item("dw_botmatch",     Loc.T("BOT MATCH"), AccBlue, "B",
             () => LobbyPanelUI.Instance?.Show());
         // baslik (70) + ogeler + surum satiri (48)
         _drawerCol.sizeDelta = new Vector2(340, 70 + itemCount * 82 + 48);
