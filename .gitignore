@@ -92,3 +92,6 @@ ui-shot.png
 
 # Canli mac dumani testi raporu (Tools > UI > Run Match Smoke Test)
 match-smoke-report.txt
+
+# Davet listesi / Back tusu testi raporu (Tools > UI > Run Party Invite Test)
+party-invite-report.txt
