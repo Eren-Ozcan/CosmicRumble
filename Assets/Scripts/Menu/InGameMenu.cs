@@ -20,6 +20,7 @@ public class InGameMenu : MonoBehaviour
     GameObject _settingsPanel;
 
     GameObject _audioTab, _graphicsTab, _controlsTab;
+    Image      _tabAudioBtn, _tabGraphicsBtn, _tabControlsBtn;
 
     Slider  _masterSlider, _musicSlider, _sfxSlider;
     Toggle  _fsToggle;
@@ -54,12 +55,41 @@ public class InGameMenu : MonoBehaviour
         }
     }
 
-    // ── Renkler ───────────────────────────────────────────────────
-    readonly Color _overlayColor  = new Color(0f, 0f, 0f, 0.65f);
-    readonly Color _panelColor    = new Color(0.06f, 0.06f, 0.15f, 0.97f);
-    readonly Color _btnColor      = UiTheme.Blue;
-    readonly Color _btnDanger     = UiTheme.Danger;
-    readonly Color _btnResume     = UiTheme.Green;
+    // ── Kit renkleri ve ölçüleri ──────────────────────────────────
+    // Hiçbir renk burada tanımlanmaz; hepsi UiTheme'den gelir (bkz. docs/UI_DESIGN_KIT.md).
+    static readonly Color OverlayColor = UiTheme.Backdrop;
+    static readonly Color PanelColor   = UiTheme.Card;
+    static readonly Color BtnColor     = UiTheme.Blue;
+    static readonly Color BtnDanger    = UiTheme.Danger;
+    static readonly Color BtnResume    = UiTheme.Green;
+    static readonly Color TabIdle      = UiTheme.Plate;
+    static readonly Color TabActive    = UiTheme.Gold;
+
+    // Dokunmatik ölçüler: mobilde her hedef UiTheme.MinTouchSize'ı (72 birim ≈ 48dp) geçer,
+    // masaüstünde fareye uygun küçük plakalar korunur.
+#if UNITY_ANDROID || UNITY_IOS
+    const float BtnW = 420f, BtnH = 92f, BtnGap = 112f;
+    const float TabW = 210f, TabH = UiTheme.MinTouchSize;
+    const float RowW = 520f, SliderH = 26f, HandleSize = 52f;
+    const float ArrowSide = UiTheme.MinTouchSize, ArrowX = 210f;
+    static readonly Vector2 ToggleSize = new Vector2(120f, UiTheme.MinTouchSize);
+    const float MainPanelW = 560f, MainPanelH = 480f;
+    const float SetPanelW  = 720f, SetPanelH  = 700f;
+    const float RebindW = 240f, RebindH = UiTheme.MinTouchSize;
+    const float RowGap = 116f;
+    const int   QualityRowIndex = 0;   // mobilde çözünürlük satırı yok
+#else
+    const float BtnW = 320f, BtnH = 76f, BtnGap = 92f;
+    const float TabW = 160f, TabH = 52f;
+    const float RowW = 420f, SliderH = 20f, HandleSize = 28f;
+    const float ArrowSide = 34f, ArrowX = 160f;
+    static readonly Vector2 ToggleSize = new Vector2(56f, 30f);
+    const float MainPanelW = 460f, MainPanelH = 420f;
+    const float SetPanelW  = 560f, SetPanelH  = 600f;
+    const float RebindW = 180f, RebindH = 44f;
+    const float RowGap = 96f;
+    const int   QualityRowIndex = 1;   // masaüstünde çözünürlük satırından sonra gelir
+#endif
 
     // ═════════════════════════════════════════════════════════════
     //  AWAKE — UI inşa et, kapalı başla
@@ -162,7 +192,26 @@ public class InGameMenu : MonoBehaviour
         _audioTab.SetActive(tab == _audioTab);
         _graphicsTab.SetActive(tab == _graphicsTab);
         _controlsTab.SetActive(tab == _controlsTab);
+
+        // Aktif sekme altın plaka (ana menünün ayar panelindeki desen) — eskiden hangi sekmede
+        // olduğun hiçbir yerde görünmüyordu.
+        PaintTab(_tabAudioBtn,    tab == _audioTab);
+        PaintTab(_tabGraphicsBtn, tab == _graphicsTab);
+        PaintTab(_tabControlsBtn, tab == _controlsTab);
+
         if (tab == _controlsTab) RefreshControlsLabels();
+    }
+
+    static void PaintTab(Image plate, bool active)
+    {
+        if (plate == null) return;
+        var color = active ? TabActive : TabIdle;
+        plate.color = color;
+        var btn = plate.GetComponent<Button>();
+        if (btn != null) btn.colors = UiKit.ButtonColors(color);
+
+        var label = plate.GetComponentInChildren<TextMeshProUGUI>();
+        if (label != null) label.color = active ? UiTheme.BgDeep : UiTheme.TextPrimary;
     }
 
     // ═════════════════════════════════════════════════════════════
@@ -211,32 +260,34 @@ public class InGameMenu : MonoBehaviour
         // Yarı saydam overlay (tıklamayı bloklasın ama görüntü geçsin)
         var overlay = MakeRect(_root, "Overlay");
         var overlayImg = overlay.AddComponent<Image>();
-        overlayImg.color = _overlayColor;
+        overlayImg.color = OverlayColor;
         StretchFull(overlayImg.rectTransform);
 
         // ── Ana Menü Paneli ──────────────────────────────────────
-        _mainPanel = MakeCenteredPanel("MainPanel", 420, 430);
+        _mainPanel = MakeCenteredPanel("MainPanel", MainPanelW, MainPanelH);
         _mainPanel.transform.SetParent(_root.transform, false);
 
         MakeTitle(_mainPanel, Loc.T("GAME MENU"));
-        MakeBtn(_mainPanel, Loc.T("Resume"),            -20,   OnResume,     _btnResume);
-        MakeBtn(_mainPanel, Loc.T("Settings"),         -108,  ShowSettings, _btnColor);
-        MakeBtn(_mainPanel, Loc.T("Return to Main Menu"), -196, OnQuitToMenu, _btnDanger);
+        MakeBtn(_mainPanel, Loc.T("Resume"),               BtnGap,  OnResume,     BtnResume);
+        MakeBtn(_mainPanel, Loc.T("Settings"),             0f,      ShowSettings, BtnColor);
+        MakeBtn(_mainPanel, Loc.T("Return to Main Menu"), -BtnGap,  OnQuitToMenu, BtnDanger);
 
         // ── Settings Panel ───────────────────────────────────────
-        _settingsPanel = MakeCenteredPanel("SettingsPanel", 420, 560);
+        _settingsPanel = MakeCenteredPanel("SettingsPanel", SetPanelW, SetPanelH);
         _settingsPanel.transform.SetParent(_root.transform, false);
 
         MakeTitle(_settingsPanel, Loc.T("SETTINGS"));
 
+        // Sekme satırı başlığın altında; içerik sekmeleri ile alt BACK butonu arasında kalır.
+        float tabY = SetPanelH * 0.5f - 130f;
         // Mobilde tuş ataması yok (klavye/Esc yok): Controls sekmesi hiç gösterilmez.
 #if UNITY_ANDROID || UNITY_IOS
-        MakeTabBtn(_settingsPanel, Loc.T("Audio"),      -55, 200, () => ShowSettingsTab(_audioTab));
-        MakeTabBtn(_settingsPanel, Loc.T("Graphics"),    55, 200, () => ShowSettingsTab(_graphicsTab));
+        _tabAudioBtn    = MakeTabBtn(_settingsPanel, Loc.T("Audio"),    -(TabW * 0.55f), tabY, () => ShowSettingsTab(_audioTab));
+        _tabGraphicsBtn = MakeTabBtn(_settingsPanel, Loc.T("Graphics"),  (TabW * 0.55f), tabY, () => ShowSettingsTab(_graphicsTab));
 #else
-        MakeTabBtn(_settingsPanel, Loc.T("Audio"),     -110, 200, () => ShowSettingsTab(_audioTab));
-        MakeTabBtn(_settingsPanel, Loc.T("Graphics"),     0, 200, () => ShowSettingsTab(_graphicsTab));
-        MakeTabBtn(_settingsPanel, Loc.T("Controls"),   110, 200, () => ShowSettingsTab(_controlsTab));
+        _tabAudioBtn    = MakeTabBtn(_settingsPanel, Loc.T("Audio"),    -(TabW + 12f), tabY, () => ShowSettingsTab(_audioTab));
+        _tabGraphicsBtn = MakeTabBtn(_settingsPanel, Loc.T("Graphics"),  0f,           tabY, () => ShowSettingsTab(_graphicsTab));
+        _tabControlsBtn = MakeTabBtn(_settingsPanel, Loc.T("Controls"),  (TabW + 12f), tabY, () => ShowSettingsTab(_controlsTab));
 #endif
 
         _audioTab    = MakeRect(_settingsPanel, "AudioTab");
@@ -252,19 +303,22 @@ public class InGameMenu : MonoBehaviour
         BuildControlsTab(_controlsTab);
 #endif
 
-        MakeBtn(_settingsPanel, Loc.T("← Back"), -240, () => {
+        // BACK kartın İÇİNDE durur: eski sabit -240 ofseti buton gövdesini ve alt kalınlık
+        // şeridini panelin dışına taşırıyordu.
+        MakeBtn(_settingsPanel, "← " + Loc.T("Back"), -(SetPanelH * 0.5f - BtnH * 0.5f - 26f), () => {
             GameConfig.Instance?.Save();
             ShowMain();
-        }, _btnColor);
+        }, BtnColor);
 
         ShowSettingsTab(_audioTab);
     }
 
     void BuildAudioTab(GameObject parent)
     {
-        _masterSlider = MakeLabeledSlider(parent, Loc.T("Master Volume"), 0f, 1f, 0.8f, 110);
-        _musicSlider  = MakeLabeledSlider(parent, Loc.T("Music"),         0f, 1f, 0.7f,  40);
-        _sfxSlider    = MakeLabeledSlider(parent, Loc.T("SFX"),           0f, 1f, 1f,   -30);
+        // Satırlar sekme şeridinin altından başlar ve BACK butonunun üstünde biter.
+        _masterSlider = MakeLabeledSlider(parent, Loc.T("Master Volume"), 0f, 1f, 0.8f, RowY(0));
+        _musicSlider  = MakeLabeledSlider(parent, Loc.T("Music"),         0f, 1f, 0.7f, RowY(1));
+        _sfxSlider    = MakeLabeledSlider(parent, Loc.T("SFX"),           0f, 1f, 1f,   RowY(2));
 
         _masterSlider.onValueChanged.AddListener(v => {
             if (GameConfig.Instance != null) GameConfig.Instance.MasterVolume = v; });
@@ -274,13 +328,19 @@ public class InGameMenu : MonoBehaviour
             if (GameConfig.Instance != null) GameConfig.Instance.SfxVolume    = v; });
     }
 
+    /// <summary>Ayar sekmelerindeki i. satırın panel merkezine göre y'si.</summary>
+    static float RowY(int index) => SetPanelH * 0.5f - 230f - index * RowGap;
+
+    /// <summary>Kalite satırı: mobilde ilk satır, masaüstünde çözünürlüğün altındaki satır.</summary>
+    static float QualityRow => RowY(QualityRowIndex);
+
     void BuildGraphicsTab(GameObject parent)
     {
         var cfg = GameConfig.Instance;
 
         // Mobilde çözünürlük satırı yok — bkz. GameConfig.ApplyGraphics.
 #if !UNITY_ANDROID && !UNITY_IOS
-        MakeTxt(parent, Loc.T("Resolution"), 110, 15, TextAlignmentOptions.Center, Color.white);
+        MakeTxt(parent, Loc.T("Resolution"), RowY(0) + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
 
         var resolutions = Screen.resolutions;
         var resOptions  = new string[resolutions.Length];
@@ -291,43 +351,43 @@ public class InGameMenu : MonoBehaviour
         int startRes = cfg != null
             ? Mathf.Clamp(cfg.ResolutionIndex, 0, resOptions.Length - 1)
             : Mathf.Max(0, resOptions.Length - 1);
-        _resolutionCycler = MakeCycler(parent, "res", 80, resOptions, startRes,
+        _resolutionCycler = MakeCycler(parent, "res", RowY(0), resOptions, startRes,
             idx => { if (GameConfig.Instance != null) GameConfig.Instance.ResolutionIndex = idx; });
 #endif
 
-        MakeTxt(parent, Loc.T("Quality"), 20, 15, TextAlignmentOptions.Center, Color.white);
+        MakeTxt(parent, Loc.T("Quality"), QualityRow + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
 
         var qualityOptions = QualitySettings.names;
         int startQuality = cfg != null
             ? Mathf.Clamp(cfg.QualityLevel, 0, Mathf.Max(0, qualityOptions.Length - 1))
             : QualitySettings.GetQualityLevel();
-        _qualityCycler = MakeCycler(parent, "quality", -10, qualityOptions, startQuality,
+        _qualityCycler = MakeCycler(parent, "quality", QualityRow, qualityOptions, startQuality,
             idx => { if (GameConfig.Instance != null) GameConfig.Instance.QualityLevel = idx; });
 
-        MakeTxt(parent, "VSync", -70, 15, TextAlignmentOptions.Center, Color.white);
-        _vsyncToggle = MakeToggle(parent, -95);
+        MakeTxt(parent, "VSync", QualityRow - RowGap + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
+        _vsyncToggle = MakeToggle(parent, QualityRow - RowGap);
         _vsyncToggle.isOn = cfg == null || cfg.VSync;
         _vsyncToggle.onValueChanged.AddListener(v => { if (GameConfig.Instance != null) GameConfig.Instance.VSync = v; });
 
-        MakeBtn(parent, Loc.T("Apply"), -150, () => {
+        MakeBtn(parent, Loc.T("Apply"), QualityRow - RowGap * 2f, () => {
             GameConfig.Instance?.ApplyGraphics();
             GameConfig.Instance?.Save();
-        }, _btnResume);
+        }, BtnResume);
     }
 
     void BuildControlsTab(GameObject parent)
     {
-        MakeTxt(parent, Loc.T("Move Left"), 110, 15, TextAlignmentOptions.Center, Color.white);
-        _btnMoveLeftLabel = MakeRebindBtn(parent, 80, () => BeginRebind("MoveLeft"));
+        MakeTxt(parent, Loc.T("Move Left"), RowY(0) + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
+        _btnMoveLeftLabel = MakeRebindBtn(parent, RowY(0), () => BeginRebind("MoveLeft"));
 
-        MakeTxt(parent, Loc.T("Move Right"), 20, 15, TextAlignmentOptions.Center, Color.white);
-        _btnMoveRightLabel = MakeRebindBtn(parent, -10, () => BeginRebind("MoveRight"));
+        MakeTxt(parent, Loc.T("Move Right"), RowY(1) + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
+        _btnMoveRightLabel = MakeRebindBtn(parent, RowY(1), () => BeginRebind("MoveRight"));
 
-        MakeTxt(parent, Loc.T("Jump"), -70, 15, TextAlignmentOptions.Center, Color.white);
-        _btnJumpLabel = MakeRebindBtn(parent, -100, () => BeginRebind("Jump"));
+        MakeTxt(parent, Loc.T("Jump"), RowY(2) + 46f, UiTheme.FontBody, TextAlignmentOptions.Center, UiTheme.TextPrimary);
+        _btnJumpLabel = MakeRebindBtn(parent, RowY(2), () => BeginRebind("Jump"));
 
-        MakeTxt(parent, Loc.T("Click a button, then press the new key (Esc to cancel)"), -160, 12,
-            TextAlignmentOptions.Center, new Color(0.75f, 0.78f, 0.88f));
+        MakeTxt(parent, Loc.T("Click a button, then press the new key (Esc to cancel)"), RowY(3),
+            UiTheme.FontHelper, TextAlignmentOptions.Center, UiTheme.TextDim);
 
         RefreshControlsLabels();
     }
@@ -378,7 +438,7 @@ public class InGameMenu : MonoBehaviour
     {
         var go  = new GameObject(name);
         var img = go.AddComponent<Image>();
-        img.color = _panelColor;
+        img.color = PanelColor;
         // Kit karti: yuvarlak kose + golge + ince kontur. Onceden duz keskin bir kutuydu.
         UiKit.Round(img);
         UiKit.Shadow(go, 8f, 0.55f);
@@ -396,15 +456,16 @@ public class InGameMenu : MonoBehaviour
         go.transform.SetParent(parent.transform, false);
         var txt = go.AddComponent<TextMeshProUGUI>();
         txt.text      = text;
-        txt.fontSize  = 26;
+        txt.fontSize  = UiTheme.FontPanelTitle;
         txt.alignment = TextAlignmentOptions.Center;
-        txt.color     = Color.white;
+        txt.color     = UiTheme.Gold;
+        UiKit.BrawlText(txt);
         var rt = txt.rectTransform;
         rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1);
         rt.pivot     = new Vector2(0.5f, 1f);
         rt.offsetMin = new Vector2(0, 0); rt.offsetMax = new Vector2(0, 0);
-        rt.anchoredPosition = new Vector2(0, -20);
-        rt.sizeDelta = new Vector2(0, 40);
+        rt.anchoredPosition = new Vector2(0, -34);
+        rt.sizeDelta = new Vector2(0, 48);
     }
 
     void MakeBtn(GameObject parent, string label, float yOff,
@@ -424,14 +485,14 @@ public class InGameMenu : MonoBehaviour
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(280, 76);
+        rt.sizeDelta = new Vector2(BtnW, BtnH);
         rt.anchoredPosition = new Vector2(0, yOff);
 
         var tGO = new GameObject("Label"); tGO.transform.SetParent(go.transform, false);
         var txt = tGO.AddComponent<TextMeshProUGUI>();
-        txt.text = label; txt.fontSize = 19;
+        txt.text = label; txt.fontSize = UiTheme.FontButton;
         txt.alignment = TextAlignmentOptions.Center;
-        txt.color = Color.white;
+        txt.color = UiTheme.TextPrimary;
         UiKit.BrawlText(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
@@ -440,18 +501,33 @@ public class InGameMenu : MonoBehaviour
 
     Slider MakeLabeledSlider(GameObject parent, string label, float min, float max, float val, float yOff)
     {
-        // Etiket
+        // Etiket SOLDA, yüzde değeri SAĞDA, ikisi de rayın ÜSTÜNDE: eski düzende etiket
+        // slider'ın üstüne biniyordu ve okunan bir değer hiç yoktu.
         var lGO = new GameObject("Lbl_" + label); lGO.transform.SetParent(parent.transform, false);
         var ltxt = lGO.AddComponent<TextMeshProUGUI>();
-        ltxt.text = label; ltxt.fontSize = 16; ltxt.color = Color.white;
+        ltxt.text = label;
+        ltxt.fontSize = UiTheme.FontBody;
+        ltxt.color = UiTheme.TextPrimary;
         ltxt.alignment = TextAlignmentOptions.Left;
         var lrt = ltxt.rectTransform;
         lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-        lrt.sizeDelta = new Vector2(260, 24);
-        lrt.anchoredPosition = new Vector2(0, yOff + 18);
+        lrt.sizeDelta = new Vector2(RowW * 0.6f, 28);
+        lrt.anchoredPosition = new Vector2(-RowW * 0.2f, yOff + 46f);
 
-        // Slider
-        return MakeSlider(parent, "Sl_" + label, min, max, val, yOff);
+        var vGO = new GameObject("Val_" + label); vGO.transform.SetParent(parent.transform, false);
+        var vtxt = vGO.AddComponent<TextMeshProUGUI>();
+        vtxt.fontSize = UiTheme.FontBody;
+        vtxt.color = UiTheme.Gold;
+        vtxt.alignment = TextAlignmentOptions.Right;
+        var vrt = vtxt.rectTransform;
+        vrt.anchorMin = vrt.anchorMax = new Vector2(0.5f, 0.5f);
+        vrt.sizeDelta = new Vector2(RowW * 0.35f, 28);
+        vrt.anchoredPosition = new Vector2(RowW * 0.32f, yOff + 46f);
+
+        var slider = MakeSlider(parent, "Sl_" + label, min, max, val, yOff);
+        slider.onValueChanged.AddListener(v => vtxt.text = Mathf.RoundToInt(v * 100f) + "%");
+        vtxt.text = Mathf.RoundToInt(slider.value * 100f) + "%";
+        return slider;
     }
 
     Slider MakeSlider(GameObject parent, string name, float min, float max, float val, float yOff)
@@ -461,32 +537,47 @@ public class InGameMenu : MonoBehaviour
         sl.minValue = min; sl.maxValue = max; sl.value = val;
         var rt = go.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(260, 18);
+        rt.sizeDelta = new Vector2(RowW, HandleSize);   // tutamak yüksekliği = satır yüksekliği
         rt.anchoredPosition = new Vector2(0, yOff);
 
         var bgGO = new GameObject("Bg"); bgGO.transform.SetParent(go.transform, false);
-        var bgImg = bgGO.AddComponent<Image>(); bgImg.color = new Color(0.25f, 0.25f, 0.25f);
+        var bgImg = bgGO.AddComponent<Image>();
+        bgImg.color = UiTheme.SliderTrack;
+        UiKit.Round(bgImg, UiTheme.CornerChip);
         var bgRt = bgImg.rectTransform;
-        bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one; bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
+        bgRt.anchorMin = new Vector2(0f, 0.5f); bgRt.anchorMax = new Vector2(1f, 0.5f);
+        bgRt.sizeDelta = new Vector2(0f, SliderH);
+        bgRt.anchoredPosition = Vector2.zero;
 
         var fa = new GameObject("FillArea"); fa.transform.SetParent(go.transform, false);
         var faRt = fa.AddComponent<RectTransform>();
-        faRt.anchorMin = new Vector2(0, 0.25f); faRt.anchorMax = new Vector2(1, 0.75f);
-        faRt.offsetMin = new Vector2(5, 0); faRt.offsetMax = new Vector2(-5, 0);
+        faRt.anchorMin = new Vector2(0f, 0.5f); faRt.anchorMax = new Vector2(1f, 0.5f);
+        faRt.sizeDelta = new Vector2(-HandleSize, SliderH);
+        faRt.anchoredPosition = Vector2.zero;
 
         var fill = new GameObject("Fill"); fill.transform.SetParent(fa.transform, false);
-        var fillImg = fill.AddComponent<Image>(); fillImg.color = _btnColor;
+        var fillImg = fill.AddComponent<Image>();
+        fillImg.color = UiTheme.Gold;
+        UiKit.Round(fillImg, UiTheme.CornerChip);
         var fillRt = fillImg.rectTransform;
-        fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(1, 1); fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
+        fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = Vector2.one;
+        fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
 
         var ha = new GameObject("HandleArea"); ha.transform.SetParent(go.transform, false);
         var haRt = ha.AddComponent<RectTransform>();
         haRt.anchorMin = Vector2.zero; haRt.anchorMax = Vector2.one;
-        haRt.offsetMin = new Vector2(10, 0); haRt.offsetMax = new Vector2(-10, 0);
+        haRt.offsetMin = new Vector2(HandleSize * 0.5f, 0f);
+        haRt.offsetMax = new Vector2(-HandleSize * 0.5f, 0f);
 
         var handle = new GameObject("Handle"); handle.transform.SetParent(ha.transform, false);
-        var handleImg = handle.AddComponent<Image>(); handleImg.color = Color.white;
-        var handleRt = handleImg.rectTransform; handleRt.sizeDelta = new Vector2(18, 18);
+        var handleImg = handle.AddComponent<Image>();
+        handleImg.sprite = UiKit.CircleSprite;
+        handleImg.color  = Color.white;
+        var handleRt = handleImg.rectTransform;
+        // Slider.UpdateVisuals tutamağın DİKEY anchor'larını her karede 0..1'e sıfırlar, yani
+        // sizeDelta.y alanın yüksekliğine EKLENİR — sabit bir yükseklik verince tutamak dikey
+        // bir yumurtaya dönüşüp üstteki etiketi örtüyordu. Yükseklik alandan gelsin diye 0.
+        handleRt.sizeDelta = new Vector2(HandleSize, 0f);
 
         sl.fillRect = fillRt; sl.handleRect = handleRt; sl.targetGraphic = handleImg;
         return sl;
@@ -506,31 +597,39 @@ public class InGameMenu : MonoBehaviour
 
     // ── Settings-tab helpers ─────────────────────────────────────
 
-    void MakeTabBtn(GameObject parent, string label, float xOff, float yOff, UnityEngine.Events.UnityAction cb)
+    Image MakeTabBtn(GameObject parent, string label, float xOff, float yOff, UnityEngine.Events.UnityAction cb)
     {
-        var go  = new GameObject("Tab_" + label);
+        var go  = new GameObject("tab_" + label);
         go.transform.SetParent(parent.transform, false);
         var img = go.AddComponent<Image>();
-        img.color = _btnColor;
+        img.color = TabIdle;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.Shadow(go, 3f, 0.35f);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(TabIdle);
         btn.onClick.AddListener(cb);
+        UiKit.Press(go, 0.96f);
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(120, 34);
+        rt.sizeDelta = new Vector2(TabW, TabH);
         rt.anchoredPosition = new Vector2(xOff, yOff);
 
         var tGO = new GameObject("Label"); tGO.transform.SetParent(go.transform, false);
         var txt = tGO.AddComponent<TextMeshProUGUI>();
-        txt.text = label; txt.fontSize = 14; txt.fontStyle = FontStyles.Bold;
-        txt.alignment = TextAlignmentOptions.Center; txt.color = Color.white;
+        txt.text = label;
+        txt.fontSize = UiTheme.FontButton;
+        txt.alignment = TextAlignmentOptions.Center;
+        txt.color = UiTheme.TextPrimary;
+        UiKit.BrawlText(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
         trt.offsetMin = trt.offsetMax = Vector2.zero;
+        return img;
     }
 
-    GameObject MakeTxt(GameObject parent, string text, float yOff, int fontSize,
+    GameObject MakeTxt(GameObject parent, string text, float yOff, float fontSize,
                         TextAlignmentOptions align, Color color)
     {
         var go = new GameObject("Txt_" + text);
@@ -539,31 +638,35 @@ public class InGameMenu : MonoBehaviour
         txt.text = text; txt.fontSize = fontSize; txt.alignment = align; txt.color = color;
         var rt = txt.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(360, 24);
+        rt.sizeDelta = new Vector2(RowW, 28);
         rt.anchoredPosition = new Vector2(0, yOff);
         return go;
     }
 
     Toggle MakeToggle(GameObject parent, float yOff)
     {
-        var go = new GameObject("Toggle");
+        var go = new GameObject("Toggle_VSync");
         go.transform.SetParent(parent.transform, false);
         var toggle = go.AddComponent<Toggle>();
         var rt = go.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(46, 24);
+        rt.sizeDelta = ToggleSize;
         rt.anchoredPosition = new Vector2(0, yOff);
 
         var bgGO = new GameObject("Bg"); bgGO.transform.SetParent(go.transform, false);
-        var bgImg = bgGO.AddComponent<Image>(); bgImg.color = new Color(0.22f, 0.22f, 0.30f);
+        var bgImg = bgGO.AddComponent<Image>();
+        bgImg.color = UiTheme.Slot;
+        UiKit.Round(bgImg, UiTheme.CornerChip);
         var bgRt = bgImg.rectTransform;
         bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one; bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
 
         var checkGO = new GameObject("Checkmark"); checkGO.transform.SetParent(bgGO.transform, false);
-        var checkImg = checkGO.AddComponent<Image>(); checkImg.color = _btnResume;
+        var checkImg = checkGO.AddComponent<Image>();
+        checkImg.color = BtnResume;
+        UiKit.Round(checkImg, UiTheme.CornerChip);
         var checkRt = checkImg.rectTransform;
-        checkRt.anchorMin = new Vector2(0.08f, 0.08f);
-        checkRt.anchorMax = new Vector2(0.92f, 0.92f);
+        checkRt.anchorMin = new Vector2(0.10f, 0.14f);
+        checkRt.anchorMax = new Vector2(0.90f, 0.86f);
         checkRt.offsetMin = checkRt.offsetMax = Vector2.zero;
 
         toggle.targetGraphic = bgImg;
@@ -577,16 +680,19 @@ public class InGameMenu : MonoBehaviour
         var labelGO = new GameObject(name + "_Value");
         labelGO.transform.SetParent(parent.transform, false);
         var label = labelGO.AddComponent<TextMeshProUGUI>();
-        label.fontSize = 15; label.alignment = TextAlignmentOptions.Center; label.color = Color.white;
+        label.fontSize = UiTheme.FontBody;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = UiTheme.TextPrimary;
         var lrt = label.rectTransform;
         lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-        lrt.sizeDelta = new Vector2(200, 24);
+        lrt.sizeDelta = new Vector2(ArrowX * 1.6f, 28);
         lrt.anchoredPosition = new Vector2(0, yOff);
 
         var cycler = new CyclerControl { Options = options, Label = label, OnChanged = onChanged };
 
-        MakeArrowBtn(parent, name + "_Prev", "◀", new Vector2(-120, yOff), () => cycler.Step(-1));
-        MakeArrowBtn(parent, name + "_Next", "▶", new Vector2(120, yOff),  () => cycler.Step(1));
+        // "<" ">" — ◀▶ glifleri kitin fontlarında yok (kutu olarak çiziliyorlardı).
+        MakeArrowBtn(parent, name + "_Prev", "<", new Vector2(-ArrowX, yOff), () => cycler.Step(-1));
+        MakeArrowBtn(parent, name + "_Next", ">", new Vector2( ArrowX, yOff), () => cycler.Step(1));
 
         cycler.Set(startIndex);
         return cycler;
@@ -597,19 +703,25 @@ public class InGameMenu : MonoBehaviour
         var go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
         var img = go.AddComponent<Image>();
-        img.color = new Color(0.18f, 0.28f, 0.42f);
+        img.color = UiTheme.Plate;
+        UiKit.Round(img, UiTheme.CornerPlate);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.Plate);
         btn.onClick.AddListener(cb);
+        UiKit.Press(go, 0.94f);
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(26, 24);
+        rt.sizeDelta = new Vector2(ArrowSide, ArrowSide);
         rt.anchoredPosition = pos;
 
         var tGO = new GameObject("Glyph"); tGO.transform.SetParent(go.transform, false);
         var txt = tGO.AddComponent<TextMeshProUGUI>();
-        txt.text = glyph; txt.fontSize = 14; txt.alignment = TextAlignmentOptions.Center; txt.color = Color.white;
+        txt.text = glyph;
+        txt.fontSize = ArrowSide * 0.55f;
+        txt.alignment = TextAlignmentOptions.Center;
+        txt.color = UiTheme.TextPrimary;
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
         trt.offsetMin = trt.offsetMax = Vector2.zero;
@@ -620,20 +732,26 @@ public class InGameMenu : MonoBehaviour
         var go = new GameObject("RebindBtn");
         go.transform.SetParent(parent.transform, false);
         var img = go.AddComponent<Image>();
-        img.color = _btnColor;
+        img.color = UiTheme.Plate;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.BottomEdge(go, UiKit.EdgeOf(UiTheme.Plate), 4f, UiTheme.CornerPlate);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.Plate);
         btn.onClick.AddListener(cb);
+        UiKit.Press(go, 0.96f);
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(150, 30);
+        rt.sizeDelta = new Vector2(RebindW, RebindH);
         rt.anchoredPosition = new Vector2(0, yOff);
 
         var tGO = new GameObject("Label"); tGO.transform.SetParent(go.transform, false);
         var txt = tGO.AddComponent<TextMeshProUGUI>();
-        txt.fontSize = 14; txt.fontStyle = FontStyles.Bold;
-        txt.alignment = TextAlignmentOptions.Center; txt.color = Color.white;
+        txt.fontSize = UiTheme.FontBody;
+        txt.alignment = TextAlignmentOptions.Center;
+        txt.color = UiTheme.TextPrimary;
+        UiKit.BrawlText(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
         trt.offsetMin = trt.offsetMax = Vector2.zero;
