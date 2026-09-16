@@ -131,11 +131,32 @@ public class InGameMenu : MonoBehaviour
             return;
         }
 
-        // Don't intercept ESC while free camera is active
-        if (FreeCameraController.IsActive) return;
-
-        if (Input.GetKeyDown(toggleKey))
+        // Tuş okuma yok: ESC / donanım Back tek yerden, BackButtonRouter üzerinden gelir.
+        // toggleKey Escape değilse (masaüstünde yeniden atanmışsa) burada dinlenir.
+        if (toggleKey != KeyCode.Escape && !FreeCameraController.IsActive &&
+            Input.GetKeyDown(toggleKey))
             SetOpen(!_isOpen);
+    }
+
+    // ── Back / ESC ────────────────────────────────────────────────
+    void OnEnable()  => BackButtonRouter.Register(HandleBack, BackButtonRouter.PriorityPauseMenu);
+    void OnDisable() => BackButtonRouter.Unregister(HandleBack);
+
+    /// <summary>Maçta Back: serbest kamera veya tuş ataması sırasında yok sayılır; ayarlar
+    /// açıkken bir üst seviyeye (ana menü paneline) döner; aksi halde menüyü açar/kapatır.</summary>
+    bool HandleBack()
+    {
+        if (_awaitingRebindFor != null) return false;
+        if (FreeCameraController.IsActive) return false;
+
+        if (_isOpen && _settingsPanel != null && _settingsPanel.activeSelf)
+        {
+            ShowMain();
+            return true;
+        }
+
+        SetOpen(!_isOpen);
+        return true;
     }
 
     static readonly KeyCode[] AllKeyCodes = (KeyCode[])System.Enum.GetValues(typeof(KeyCode));

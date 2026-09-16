@@ -78,6 +78,7 @@ namespace CosmicRumble.Localization
             ["Jump"]             = new[] { "Zıpla", "跳跃", "Saltar", "ジャンプ", "점프", "Springen" },
             ["Tap a button, then press a new key (Esc to cancel)"] = new[] { "Bir butona dokun, sonra yeni tuşa bas (iptal için Esc)", "点击一个按钮，然后按下新按键（按Esc取消）", "Toca un botón y luego pulsa una nueva tecla (Esc para cancelar)", "ボタンをタップしてから新しいキーを押してください（Escでキャンセル）", "버튼을 누른 후 새 키를 입력하세요 (취소하려면 Esc)", "Tippe auf eine Schaltfläche und drücke dann eine neue Taste (Esc zum Abbrechen)" },
             ["LOG OUT"]          = new[] { "ÇIKIŞ YAP", "退出登录", "CERRAR SESIÓN", "ログアウト", "로그아웃", "ABMELDEN" },
+            ["Press back again to exit"] = new[] { "Çıkmak için tekrar bas", "再按一次退出", "Pulsa atrás de nuevo para salir", "もう一度押すと終了します", "종료하려면 다시 누르세요", "Zum Beenden erneut drücken" },
             ["Press a key…"]     = new[] { "Bir tuşa bas…", "请按键…", "Pulsa una tecla…", "キーを押してください…", "키를 누르세요…", "Taste drücken…" },
             ["Account: {0}"]     = new[] { "Hesap: {0}", "账户：{0}", "Cuenta: {0}", "アカウント: {0}", "계정: {0}", "Konto: {0}" },
             ["{0} — no account linked.\nLink an account to protect your progress."] = new[] {

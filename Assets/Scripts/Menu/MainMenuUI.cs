@@ -1528,6 +1528,36 @@ public class MainMenuUI : MonoBehaviour
         if (_btnJumpLabel)      _btnJumpLabel.text       = _awaitingRebindFor == "Jump"      ? waiting : _pendingJumpKey.ToString();
     }
 
+    // ── Back / ESC ────────────────────────────────────────────────
+    // Android'de donanım Back tuşu ana menüde hiçbir şey yapmıyordu. Sıra: açık panel (kendi
+    // EscapeListener'ı, daha yüksek öncelik) → çekmece → "çıkmak için tekrar bas".
+    const float ExitConfirmWindow = 2f;
+    float _exitArmedUntil;
+
+    void OnEnable()  => BackButtonRouter.Register(HandleBack, BackButtonRouter.PriorityScreen);
+    void OnDisable() => BackButtonRouter.Unregister(HandleBack);
+
+    bool HandleBack()
+    {
+        if (_awaitingRebindFor != null) return false;
+
+        if (_drawerRoot != null && _drawerRoot.activeSelf)
+        {
+            SetDrawer(false);
+            return true;
+        }
+
+        if (Time.unscaledTime <= _exitArmedUntil)
+        {
+            Application.Quit();
+            return true;
+        }
+
+        _exitArmedUntil = Time.unscaledTime + ExitConfirmWindow;
+        UiToast.Show(Loc.T("Press back again to exit"));
+        return true;
+    }
+
     void Update()
     {
         if (_awaitingRebindFor == null) return;
