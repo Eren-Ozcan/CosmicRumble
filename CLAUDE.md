@@ -40,29 +40,16 @@ For deferred work (costumes, quest content, audio content, multiplayer, full key
 
 ## Store / Marketing Assets
 
-Marketing assets such as store listings, feature graphics, icons and screenshots are
-**never committed to this public repo**. They are saved in two places:
-
-1. Local, gitignored copy: `docs/store-assets-originals/`.
-2. Private backup repo: `C:\Projects\pictures\CosmicRumble\` (local clone of the private
-   `Eren-Ozcan/pictures` repo) — copy them there and commit+push in that repo.
+Pictures repo folder: `C:\Projects\pictures\CosmicRumble\`.
 
 ## Licensing
 
-This repo is proprietary: the root `LICENSE` is an all-rights-reserved notice
-(copyright Yilk Games), and GitHub therefore reports no open-source license.
-Never replace it with MIT or any other permissive licence, and never leave a
-scaffold's own LICENSE file (Unity's, Expo's, a template's) in the repo root —
-that would publish the game under someone else's terms.
-
-Third-party components are recorded in `THIRD-PARTY-NOTICES.md`. When adding a
-font, SDK, addon or asset pack:
-
-1. Keep the component's own licence text next to it (`Assets/Fonts/OFL_*.txt`
-   for SIL OFL fonts, a `LICENSE` file for MIT components).
-2. Add a row to `THIRD-PARTY-NOTICES.md`.
-3. For OFL fonts the licence text must reach the shipped build, not just the
-   repo — the OFL requires it to accompany every distribution of the font.
+Proprietary repo (all-rights-reserved `LICENSE`, Yilk Games); never replace it or
+leave a scaffold's LICENSE in the root. Third-party components go in
+`THIRD-PARTY-NOTICES.md`. New font, SDK, addon or asset pack: keep its licence text
+next to it (`Assets/Fonts/OFL_*.txt` for OFL fonts, a `LICENSE` file for MIT
+components), add a row to the notices, and make sure OFL text reaches the shipped
+build.
 
 `Assets/TextMesh Pro/Examples & Extras/` was removed: 136 unreferenced demo
 files (6.2 MB), whose `Resources/` subfolder forced assets into every build,
@@ -79,18 +66,6 @@ colour in a panel. Every button must pass the play-mode audit
 minimum tap size on the same code path a mouse and a finger use. Details and the design
 file's location: `docs/UI_DESIGN_KIT.md`.
 
-## Studio-wide Information
-
-For studio-wide questions (not specific to this game) such as the Google account, the
-Play Console developer account, or the status of yilkgames.com/yilkgames_web,
-`C:\Projects\pictures\STUDIO.md` is the single source of truth — it is not repeated here.
-
-## Commit Habits
-Committing matters — the user wants their GitHub profile to look active/busy. Accordingly:
-- Commit separately after each meaningful step (if a single dev session contains multiple work
-  items, commit each item as you finish it — don't pile everything up into one huge commit at the end).
-- Even if you notice a small, independent fix/improvement, record it as its own commit;
-  don't bury it inside a large piece of work and lose it.
-- Even so, every commit must represent a real, working state (clean build, tested/play-tested when
-  possible) — committing often does not mean "commit half-finished/broken code".
-- Don't forget to push — local-only commits don't show up on the profile.
+## Commits
+Every commit must be a real working state (clean build, play-tested when possible). Push after
+committing.
