@@ -67,5 +67,5 @@ minimum tap size on the same code path a mouse and a finger use. Details and the
 file's location: `docs/UI_DESIGN_KIT.md`.
 
 ## Commits
-Every commit must be a real working state (clean build, play-tested when possible). Push after
-committing.
+Every commit must be a real working state (clean build, play-tested when possible). Commit and
+push only when the user asks.
