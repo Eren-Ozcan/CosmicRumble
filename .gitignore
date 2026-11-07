@@ -77,7 +77,7 @@ docs/store-assets-originals/
 # AutoTestBot / host migration run logs (see Assets/Scripts/Networking/AutoTestBot.cs)
 /*.log
 
-# Android upload keystore - private, mirrored to Eren-Ozcan/pictures/CosmicRumble/
+# Android upload keystore - private, mirrored to Eren-Ozcan/studio-private/CosmicRumble/
 /android-keystore/
 
 # EDM4U local maven repo + Unity temp, both regenerated on demand

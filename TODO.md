@@ -71,7 +71,7 @@ names into the other 6 languages.
    (this determines the release schedule), Data Safety form, content rating, store artwork, AAB
    upload. **Prepared 2026-09-06, not yet done in the Console** (the browser session asked to
    re-authenticate, and signing in is the account owner's to do): signed AAB at
-   `Builds/Android/CosmicRumble-1.0-1.aab`, upload keystore in the private pictures repo, and three
+   `Builds/Android/CosmicRumble-1.0-1.aab`, upload keystore in the private studio-private repo, and three
    new docs — `docs/store/play-console-setup.md` (order of operations), `docs/store/data-safety.md`
    (form answers derived from the code), `docs/store/store-listing.md` (EN/TR copy).
 5. Real IAP SKUs: `gem_pack_100..6000` in the Console with exactly the same IDs. **Pricing drafted

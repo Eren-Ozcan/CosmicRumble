@@ -14,7 +14,7 @@ out, do not fill that form.
 |---|---|
 | App name | Cosmic Rumble |
 | Package | `com.yilkgames.cosmicrumble` |
-| Upload key | `pictures/CosmicRumble/android-keystore/` (private repo) |
+| Upload key | `studio-private/CosmicRumble/android-keystore/` (private repo) |
 | Category | Games → Action (or Arcade) |
 | Target audience | 13+ (same answer the other three games used) |
 | Privacy policy | `https://yilkgames.com/privacy-policy/` |
