@@ -201,7 +201,7 @@ Singleton, DontDestroyOnLoad
 > 2026-07-16 redesign: the original 150 free-standing costumes (40/35/35/25/15 by rarity) were
 > replaced with 5 characters × 3 tiers = 15 costumes total. Weapon costumes were removed — every
 > costume's `costumeType` is `Character`. Characters are cosmetic-only (`characterId` is not tied to
-> weapon/ability selection; every player unlocks all 9 weapons by level). 2026-07-30 theme decision
+> weapon/ability selection; every player unlocks every weapon and ability by level — 5 weapons + 5 skills in Section 3.3). 2026-07-30 theme decision
 > ("Galactic Rumble Show" — an interplanetary televised arena show, the characters are its famous
 > contestants) named the 5 characters: **Nova, Blitz, Titan, Scope, Vex**.
 
@@ -260,7 +260,7 @@ public class CostumeDatabase : ScriptableObject
 Create the following 15 costumes as ScriptableObjects and add them to CostumeDatabase.
 The `previewSprite` field is to be left null — the UI system shows a placeholder automatically.
 `costumeType` is `Character` for all 15 (weapon costumes were removed). `theme` is `Other` for all
-15 for now — the real theme arrives with the character art (Section 4's persona/palette notes above
+15 for now — the real theme arrives with the character art (the persona/palette notes in the character headings below
 are the reference for that art pass, not encoded in data yet).
 
 ### Character 1 — Nova (charismatic show host/mascot, gold/red)
