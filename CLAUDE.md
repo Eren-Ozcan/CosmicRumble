@@ -7,7 +7,7 @@
 - Physics: Custom gravity — Unity's default gravity (`Physics2D.gravity`) is DISABLED
 - Character: 360° surface movement, vectorial attraction
 - Weapons/Abilities: Pistol, RPG, Shotgun, Grenade, BlackHole, Teleport, Shield, BatHammer, Bomb
-- Multiplayer: not integrated yet — see `TODO.md` for the recommended approach
+- Multiplayer: integrated with Unity NGO and Multiplayer Services (host/join by code) — current phase and what is left are in the "Multiplayer" section of `TODO.md`
 
 ## Folder Structure
 ```
