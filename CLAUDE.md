@@ -1,5 +1,12 @@
 # CosmicRumble
 
+## Vision (summary; full text in docs/VISION.md)
+Pillars, in priority order: 1) The clever bent shot 2) Playful chaos, never grim 3) One more round 4) Everyone stays in the fight 5) A battlefield I can wreck
+Never: realistic/bloody/dark visuals; ads; ending a match because one player dropped; rewards from Training.
+Read docs/VISION.md before designing a new feature or a pillar-related change.
+Stop and ask the user when a task conflicts with a firm item or the Never list.
+Never edit VISION.md without the user's approval; update this summary in the same step.
+
 ## Project
 2D multi-planet turn-based combat game (Worms + Crazy Planets style).
 
