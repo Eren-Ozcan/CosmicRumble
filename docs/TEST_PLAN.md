@@ -141,7 +141,7 @@ Priority: **P0** must run every pass; **P1** every release candidate; **P2** onc
 
 ### 4.4 ABL — Abilities and damage authority
 
-Run each of the nine abilities (Pistol, Shotgun, RPG, Grenade, Bomb, BlackHole, Teleport, Shield,
+Run each of the ten weapons and abilities (Pistol, Shotgun, RPG, Grenade, Bomb, BlackHole, Teleport, Shield,
 BatHammer, SuperJump) through ABL-01..04.
 
 | Id | Pri | Lvl | Case | Expected |

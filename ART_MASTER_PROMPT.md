@@ -265,7 +265,7 @@ directly — no hue-shift/pattern-overlay economy needed.
 
 The game's meta-concept: an interplanetary arena show broadcast on TV; the 5 characters are the
 show's famous contestants (purely cosmetic — `characterId` isn't tied to weapon/ability choice,
-every player unlocks all 9 weapons by level).
+every player unlocks all 10 weapons and abilities by level).
 
 | characterId | Name | Persona | Palette |
 |---|---|---|---|

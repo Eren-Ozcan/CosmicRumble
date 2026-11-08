@@ -29,8 +29,8 @@ way around a planet, line up a shot, and watch it curve. A rocket that misses ca
 and hit the shooter. Ground that takes a direct hit stops being ground.
 
 TAKE YOUR TURN
-Nine weapons and abilities, each with its own reason to exist: pistol, shotgun, RPG, grenade, bomb,
-bat hammer, teleport, shield, and a black hole that rewrites the battlefield for everyone. Aim with
+Ten weapons and abilities, each with its own reason to exist: pistol, shotgun, RPG, grenade, bomb,
+bat hammer, teleport, shield, super jump, and a black hole that rewrites the battlefield for everyone. Aim with
 a drag, watch the trajectory bend, and commit.
 
 PLAY WITH OTHER PEOPLE
