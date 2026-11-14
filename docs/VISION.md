@@ -1,5 +1,5 @@
 # CosmicRumble: Vision
-Last updated: 2026-12-06 · Status: approved (2026-12-06)
+Last updated: 2026-12-10 · Status: approved (2026-12-06; ads change 2026-12-10)
 
 ## One sentence
 Turn-based artillery duels (2-8 players) on tiny planets where every shot bends through local gravity, played in a funny, toylike, cartoon-spectacle arena.
@@ -21,7 +21,7 @@ Turn-based artillery duels (2-8 players) on tiny planets where every shot bends 
 
 ## Never
 - Realistic, bloody or dark visuals. (ART_MASTER_PROMPT.md:100-102)
-- Ads (IAP only, gem packs). (store-listing.md:51, data-safety.md:22-23)
+- Forced ads (interstitial, banner). Only opt-in rewarded ads, which the player chooses to watch for a reward. (user, 2026-12-10)
 - A fake wind readout: the game has no wind mechanic, so the HUD shows none. `[flexible]` (docs/UI_DESIGN_KIT.md:124-126; a current fact, not a ban on wind)
 - Ending everyone's match because one player dropped. (TODO.md:1266-1271)
 - Separate Steam and mobile matchmaking pools. (TODO.md:1102-1106)
@@ -36,3 +36,4 @@ Turn-based artillery duels (2-8 players) on tiny planets where every shot bends 
 ## Change log
 - 2026-12-06: first draft extracted from the project docs; pillars are inferred, not user-approved.
 - 2026-12-06: approved by the user in one batch, with the recommended answers to the open questions.
+- 2026-12-10: the user removed "Ads" from the Never list; ads are now allowed alongside IAP. Same day: opt-in rewarded ads only; interstitials and banners are banned.
