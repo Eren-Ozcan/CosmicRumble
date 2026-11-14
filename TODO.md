@@ -2,7 +2,81 @@
 
 Deferred work identified during the economy/achievement audit and fix pass. Not started unless noted.
 
+## ROAD TO 1.0 — current state (2026-12-10)
+
+Checked against `docs/VISION.md`. Where this section and the older roadmap below disagree, this one
+wins. Every item says how it was established: **(code)** was read in the code on 2026-12-10,
+**(backlog)** is taken from the dated sections below and was not re-run.
+
+### A. Missing content
+- **A1. Maps.** One gameplay scene (`SampleScene`); the map name is hard-coded to `"CosmicArena"`
+  (`LobbyData.cs:10`, `MainMenuUI.cs:1029`, `LobbyPanelUI.cs:245`). Target: 2-3 planet layouts. The
+  largest remaining code item. (code)
+- **A2. The equipped costume is not shown in a match.** The 15 sprites exist
+  (`Assets/Art/Sprites/Costumes/c1_1..c5_3.png`), but nothing under `Character/`, `Networking/` or
+  the gameplay managers reads the costume: it lives only in the menu, the wardrobe and the chest
+  code. Needs a sprite swap on the character and the costume id synced to the other players. (code)
+- **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
+  (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
+- **A4. The tutorial does not teach the bent shot.** Three tip cards: move, jump, fire
+  (`TutorialManager.cs:30-42`). Reading the gravity, pillar 1, is never explained. (code; the gap
+  is an assessment, not a spec item)
+
+### B. Never verified live (backlog, 2026-09-06..08)
+- **B1.** Online FFA and team modes with 3-8 real devices; host migration with 4+ players, an
+  in-flight projectile (HM-09), real craters (HM-10) and on devices (HM-17).
+- **B2.** The two-device friend / invite flow, and the OGRETMEN credit hop between two devices.
+- **B3.** A real purchase from the closed track, Play Games sign-in on a device, local notifications
+  on a device, and the online fill-bot path.
+- **B4.** The `submit-match-result` Cloud Code module is written but not deployed (needs the account
+  owner's `ugs login`); until then ranked trophies can still be inflated by a cheating client.
+
+### C. Store and accounts
+- **C1. Closed test (12 testers x 14 days).** No record that it has started; the Play Console was
+  not checked on 2026-12-10. It sets the release date, so it goes first.
+- **C2.** Gem prices are a draft awaiting the owner (`docs/store/iap-pricing.md`).
+- **C3.** After the first AAB upload: a second Android credential with the Play App Signing SHA-1,
+  or sign-in fails silently. (backlog, item 1)
+- **C4.** The children's-privacy clause, which depends on the content rating. (backlog, item 7)
+- **C5.** iOS: nothing exists, and the GameKit plugin can only be built on a Mac. (backlog, item 8)
+- **Ads: none.** The user reconsidered on 2026-12-10 and kept the rule: no ads of any kind, so the
+  "No ads" store copy and the "Contains ads: No" declaration stay correct.
+
+### D. Conflicts with the vision (need a decision or a fix)
+- **D1. A host crash freezes the match for 99-108 s** (the Lobby inactivity timeout; a graceful
+  quit takes 0.3 s). Pillar 4 says a match is never ruined by waiting. (backlog,
+  `docs/HOST_MIGRATION_PLAN.md` section 7)
+- **D2. Quick Match with an empty pool.** After 30 s the match starts against a fill bot and is
+  unranked. At launch the pool is empty, so most matches move no trophies, which starves pillar 3;
+  "no bots in ranked" is on the Never list, so this needs the user's call. (backlog, item 12)
+- **D3. Chest odds are not shown to the player.** They exist in `ChestConfig.cs` (chest type
+  65 / 25 / 10 %, costume drop 5 % rare and 15 % epic) but no UI displays them, while the Epic
+  chest is bought with gems. Google Play requires the odds of paid random rewards to be disclosed.
+  Also an open question in the vision. (code)
+- **D4. Costumes are sold for gems (c2_3: 50, c4_3: 80) but nobody sees them in a match** (A2).
+
+### E. Economy and data (recommendations)
+- **E1. Gem sinks are thin:** 130 gems of costumes plus a repeatable 25-gem chest. The $0.99 pack
+  (100 gems) covers most of it, and nothing justifies the large packs yet.
+- **E2. IAP receipt validation is written but switched off:** `IAP_RECEIPT_VALIDATION` is not in the
+  scripting defines (`ProjectSettings.asset:779` has only `GPGS_INSTALLED`) and no
+  `GooglePlayTangle` has been generated. Turn it on before real money flows. (code)
+- **E3. One custom analytics event** (`match_completed`, `AnalyticsManager.cs:59`). The vision's
+  retention question is "decided by data", so tutorial-finished, first-match and return events are
+  needed before the closed test produces anything to read. (code)
+
+### Suggested order
+1. C2, then C1: confirm the prices and start the closed test, since its 14 days run in parallel.
+2. A2 + D4, D3, E2, E3: small code items that should be in the build testers get.
+3. A1: the second and third map.
+4. B1-B4 with the closed-test group; D1 and D2 once there are real matches to measure.
+
 ## RELEASE ROADMAP — everything remaining until the end of the project (general review, 2026-07-09)
+
+> **Superseded in part by "ROAD TO 1.0" above (2026-12-10).** Kept as the detailed record. Known
+> stale statements: the costume set is 15 with real sprites, not 150 placeholders (this paragraph,
+> items 9 and 21); item 19's "privacy policy does NOT exist yet" (live since 2026-09-07); item 24's
+> "2v2/4 players" (shipped in "Game Modes").
 
 Derived by scanning the entire codebase + this backlog + the master spec. The core game, online
 multiplayer, economy, achievements, trophies/leaderboard, cloud save, audio, mobile input, Brawl Stars UI
