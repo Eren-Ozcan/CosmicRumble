@@ -12,10 +12,14 @@ wins. Every item says how it was established: **(code)** was read in the code on
 - **A1. Maps.** One gameplay scene (`SampleScene`); the map name is hard-coded to `"CosmicArena"`
   (`LobbyData.cs:10`, `MainMenuUI.cs:1029`, `LobbyPanelUI.cs:245`). Target: 2-3 planet layouts. The
   largest remaining code item. (code)
-- **A2. The equipped costume is not shown in a match.** The 15 sprites exist
-  (`Assets/Art/Sprites/Costumes/c1_1..c5_3.png`), but nothing under `Character/`, `Networking/` or
-  the gameplay managers reads the costume: it lives only in the menu, the wardrobe and the chest
-  code. Needs a sprite swap on the character and the costume id synced to the other players. (code)
+- **A2. The equipped costume is not shown in a match.** Nothing under `Character/`, `Networking/`
+  or the gameplay managers reads the costume: it lives only in the menu, the wardrobe and the chest
+  code. **Blocked on art:** the 15 files in `Assets/Art/Sprites/Costumes/` are 512x512 round
+  wardrobe portraits (head and shoulders in a circle), not character bodies, so they cannot replace
+  the in-match body sprite (`Assets/Art/Sprites/Characters/player_15.png`). 15 full-body side-view
+  sprites framed like the default body are needed; the code side (sprite swap plus the costume id
+  synced to the other players) is being written on the `road-to-1-0` worktree branch. (code and
+  image, checked 2026-12-10)
 - **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
   (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
 - **A4. The tutorial does not teach the bent shot.** Three tip cards: move, jump, fire
