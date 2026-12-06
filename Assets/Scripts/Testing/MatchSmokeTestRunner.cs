@@ -71,6 +71,10 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return new WaitForSecondsRealtime(1.5f);
         yield return UiInteractionAuditor.PassLoginGate();
 
+        yield return ChestOddsCheck();
+        yield return ChestOddsTextFitCheck();
+        Step("Menu -> bot maci (devam)");
+
         if (LobbyPanelUI.Instance == null) { Fail("LobbyPanelUI kurulmadi - menuye girilemedi"); yield break; }
         LobbyPanelUI.Instance.Show();
         yield return new WaitForSecondsRealtime(0.5f);
@@ -581,10 +585,226 @@ public class MatchSmokeTestRunner : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// D3: the shop's chest strip opens the odds panel before anything is bought, and the panel
+    /// shows whatever ChestConfig holds. To prove there is no second copy of the numbers, the
+    /// config is changed in memory (restored in finally, never saved) and the panel must follow.
+    /// </summary>
+    IEnumerator ChestOddsCheck()
+    {
+        Step("Chest odds (shop -> ODDS)");
+        var chest = ChestManager.Instance;
+        var cfg   = Resources.Load<ChestConfig>("Economy/ChestConfig");
+        if (ShopPanelUI.Instance == null || chest == null || cfg == null || !chest.HasConfig)
+        {
+            Fail("shop, ChestManager or ChestConfig missing in the menu");
+            yield break;
+        }
+
+        ShopPanelUI.Instance.Show();
+        yield return new WaitForSecondsRealtime(0.4f);
+        var odds = FindButton("btn_chest_odds");
+        Check(odds != null, "the shop's chest strip has an ODDS button");
+        if (odds == null) { ShopPanelUI.Instance.Hide(); yield break; }
+        odds.onClick.Invoke();
+        yield return new WaitForSecondsRealtime(0.3f);
+        var panel = ChestOddsPanelUI.Instance;
+        Check(panel != null && panel.IsOpen, "ODDS opens the chest odds panel over the shop");
+        if (panel == null || !panel.IsOpen) { ShopPanelUI.Instance.Hide(); yield break; }
+
+        string Tile(string type) => OddsText(panel, "Card/Content/Chance_" + type + "/Chance");
+        string Cell(string type, string col) => OddsText(panel, "Card/Content/Row_" + type + "/" + col);
+
+        Check(Tile("Common").Contains(Num(chest.GetWinChestTypeChance(ChestType.Common))) &&
+              Tile("Rare").Contains(Num(chest.GetWinChestTypeChance(ChestType.Rare))) &&
+              Tile("Epic").Contains(Num(chest.GetWinChestTypeChance(ChestType.Epic))),
+              "type chances match the config: " + Tile("Common") + " / " + Tile("Rare") + " / " + Tile("Epic"));
+        var epicGold = chest.GetChestGoldRange(ChestType.Epic);
+        Check(Cell("Epic", "Gold").Contains(epicGold.x.ToString()) && Cell("Epic", "Gold").Contains(epicGold.y.ToString()),
+              "Epic Gold range matches the config: " + Cell("Epic", "Gold"));
+        Check(Cell("Epic", "Gem") == chest.GetChestGem(ChestType.Epic).ToString(),
+              "Epic Gem amount matches the config: " + Cell("Epic", "Gem"));
+        float epicCostume = chest.GetCostumeDropChance(ChestType.Epic);
+        Check(epicCostume > 0f ? Cell("Epic", "Costume").Contains(Num(epicCostume * 100f))
+                               : Cell("Epic", "Costume") == "—",
+              "Epic costume chance matches what a roll would use: " + Cell("Epic", "Costume"));
+        Check(Cell("Common", "Costume") == "—", "a Common chest shows no costume chance");
+
+        float common = cfg.commonChance, rare = cfg.rareChance, epicProb = cfg.epicCostumeProbability;
+        int   goldMin = cfg.epicGoldMin;
+        try
+        {
+            cfg.commonChance = 40f; cfg.rareChance = 35f; cfg.epicCostumeProbability = 0.33f; cfg.epicGoldMin = 111;
+            ChestOddsPanelUI.Close();
+            ChestOddsPanelUI.Open();
+            Check(Tile("Common").Contains("40") && Tile("Rare").Contains("35") && Tile("Epic").Contains("25"),
+                  "a changed config changes the type chances (40/35/25): " +
+                  Tile("Common") + " / " + Tile("Rare") + " / " + Tile("Epic"));
+            Check(Cell("Epic", "Gold").Contains("111"), "a changed config changes the Gold range: " + Cell("Epic", "Gold"));
+            Check(chest.CountUnownedChestCostumes() == 0 || Cell("Epic", "Costume").Contains("33"),
+                  "a changed config changes the costume chance: " + Cell("Epic", "Costume"));
+        }
+        finally
+        {
+            cfg.commonChance = common; cfg.rareChance = rare;
+            cfg.epicCostumeProbability = epicProb; cfg.epicGoldMin = goldMin;
+        }
+
+        ShopPanelUI.Instance.Hide();
+        yield return new WaitForSecondsRealtime(0.2f);
+        Check(!panel.IsOpen, "closing the shop closes the odds panel too");
+    }
+
+    /// <summary>
+    /// D3 text fit: the odds labels use Ellipsis overflow, so a translation that does not fit is
+    /// cut with "…" and nothing reports it. For each of the 7 languages this switches the
+    /// language (test hook, no scene reload), rebuilds the shop and the odds panel, and fails on
+    /// any truncated label under the ODDS button or the odds panel. It also checks the ODDS
+    /// button's rect overlaps neither the CHESTS header, the chest offers nor the gem packs.
+    /// The original language is restored and the shop rebuilt in it at the end.
+    /// </summary>
+    IEnumerator ChestOddsTextFitCheck()
+    {
+        Step("Chest odds: text fit in 7 languages");
+        var loc  = LocalizationManager.Instance;
+        var shop = ShopPanelUI.Instance;
+        if (loc == null || shop == null) { Fail("LocalizationManager or ShopPanelUI missing"); yield break; }
+
+        // Controls, so the check below cannot pass vacuously (e.g. if no glyphs were laid out in a
+        // headless run). They sit in the shop card, under the same canvas and with the same font as
+        // the labels they vouch for: a TMP label outside any canvas lays out nothing.
+        shop.Show();
+        yield return null;
+        var controlParent = FindButton("btn_chest_odds");
+        if (controlParent == null) { Fail("btn_chest_odds missing for the controls"); yield break; }
+        const string controlText = "PROBABILIDADES DE LOS COFRES";
+        var font = controlParent.GetComponentInChildren<TMP_Text>()?.font;
+        TMP_Text narrow = FitControl(controlParent.transform.parent, font, controlText, new Vector2(160, 40));
+        TMP_Text wide   = FitControl(controlParent.transform.parent, font, controlText, new Vector2(1600, 60));
+        Check(narrow.isTextTruncated && VisibleChars(narrow) > 0,
+              "control: a too-narrow label lays out some glyphs and is reported as cut (" +
+              VisibleChars(narrow) + " of " + controlText.Length + " visible, cut=" + narrow.isTextTruncated + ")");
+        Check(!wide.isTextTruncated && VisibleChars(wide) == controlText.Replace(" ", "").Length,
+              "control: the same label with room lays out every glyph and is not cut (" +
+              VisibleChars(wide) + " visible, cut=" + wide.isTextTruncated + ")");
+        DestroyImmediate(narrow.gameObject);
+        DestroyImmediate(wide.gameObject);
+
+        var original = loc.CurrentLanguage;
+        try
+        {
+            foreach (Language lang in System.Enum.GetValues(typeof(Language)))
+            {
+                loc.SetLanguageForTest(lang);
+                shop.RebuildForTest();
+                shop.Show();
+                if (ChestOddsPanelUI.Instance != null) DestroyImmediate(ChestOddsPanelUI.Instance.gameObject);
+                ChestOddsPanelUI.Open();
+                yield return new WaitForSecondsRealtime(0.3f);   // UiKit.Pop scale-in
+                Canvas.ForceUpdateCanvases();
+
+                var oddsBtn = FindButton("btn_chest_odds");
+                var panel   = ChestOddsPanelUI.Instance;
+                if (oddsBtn == null || panel == null || !panel.IsOpen)
+                {
+                    Fail(lang + ": ODDS button or odds panel missing after the rebuild");
+                    continue;
+                }
+
+                var texts = new List<TMP_Text>();
+                texts.AddRange(oddsBtn.GetComponentsInChildren<TMP_Text>(false));
+                texts.AddRange(panel.GetComponentsInChildren<TMP_Text>(false));
+                var cut = new List<string>();
+                int glyphs = 0;
+                foreach (var t in texts)
+                {
+                    t.ForceMeshUpdate();
+                    glyphs += VisibleChars(t);
+                    if (t.isTextTruncated) cut.Add(t.name + " \"" + t.text + "\"");
+                }
+                Check(glyphs > 0, lang + ": the labels laid out glyphs (" + glyphs + ")");
+                // The two auto-sized labels: report the size they settled at.
+                var oddsLbl  = oddsBtn.GetComponentInChildren<TMP_Text>();
+                var titleLbl = panel.transform.Find("ChestOddsCanvas/ChestOddsPanel/Card/Title")?.GetComponent<TMP_Text>();
+                string sizes = " [ODDS " + (oddsLbl  != null ? oddsLbl.fontSize.ToString("0.#")  : "?") +
+                               "pt, title " + (titleLbl != null ? titleLbl.fontSize.ToString("0.#") : "?") + "pt]";
+                Check(cut.Count == 0, lang + ": no truncated label (" + texts.Count + " checked)" + sizes +
+                      (cut.Count > 0 ? " -- cut: " + string.Join(", ", cut) : ""));
+
+                var btnRect  = WorldRect((RectTransform)oddsBtn.transform);
+                var overlaps = new List<string>();
+                var header   = oddsBtn.transform.parent.Find("ChestHeader") as RectTransform;
+                if (header == null) overlaps.Add("(ChestHeader not found)");
+                else if (btnRect.Overlaps(WorldRect(header))) overlaps.Add("ChestHeader");
+                foreach (var name in new[] { "btn_chest_rare", "btn_chest_epic" })
+                {
+                    var b = FindButton(name);
+                    if (b != null && btnRect.Overlaps(WorldRect((RectTransform)b.transform))) overlaps.Add(name);
+                }
+                foreach (var rt in oddsBtn.transform.parent.GetComponentsInChildren<RectTransform>(false))
+                    if (rt.name.StartsWith("Pack_") && btnRect.Overlaps(WorldRect(rt))) overlaps.Add(rt.name);
+                Check(overlaps.Count == 0, lang + ": ODDS button overlaps nothing" +
+                      (overlaps.Count > 0 ? " -- overlaps: " + string.Join(", ", overlaps) : ""));
+            }
+        }
+        finally
+        {
+            loc.SetLanguageForTest(original);
+            if (ChestOddsPanelUI.Instance != null) DestroyImmediate(ChestOddsPanelUI.Instance.gameObject);
+            shop.RebuildForTest();
+            shop.Hide();
+        }
+    }
+
+    /// <summary>Axis-aligned world rect of a RectTransform (screen-space canvases are unrotated).</summary>
+    static Rect WorldRect(RectTransform rt)
+    {
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);
+        return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
+    }
+
+    static string OddsText(ChestOddsPanelUI panel, string path)
+    {
+        var canvas = panel.transform.Find("ChestOddsCanvas/ChestOddsPanel");
+        var t = canvas != null ? canvas.Find(path) : null;
+        var txt = t != null ? t.GetComponent<TextMeshProUGUI>() : null;
+        return txt != null ? txt.text : "(missing " + path + ")";
+    }
+
+    static string Num(float value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
     // -- Yardimcilar --------------------------------------------------------
 
     /// <summary>Tek karelik pointer durumu kuyruga atar ve islenmesi icin bir kare bekler.</summary>
     /// <summary>Dunya uzayi bir RectTransform'un dort dunya kosesi.</summary>
+    static TMP_Text FitControl(Transform parent, TMP_FontAsset font, string text, Vector2 size)
+    {
+        var go = new GameObject("FitControl", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var label = go.AddComponent<TextMeshProUGUI>();
+        if (font != null) label.font = font;
+        label.rectTransform.sizeDelta = size;
+        label.fontSize         = UiTheme.FontButton;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode     = TextOverflowModes.Ellipsis;
+        label.text             = text;
+        Canvas.ForceUpdateCanvases();
+        label.ForceMeshUpdate();
+        return label;
+    }
+
+    /// <summary>Glyphs TMP actually drew (spaces and the characters an ellipsis hid excluded).</summary>
+    static int VisibleChars(TMP_Text t)
+    {
+        int n = 0;
+        var info = t.textInfo;
+        for (int i = 0; i < info.characterCount; i++)
+            if (info.characterInfo[i].isVisible) n++;
+        return n;
+    }
+
     static Vector3[] RectWorldCorners(RectTransform rt)
     {
         var corners = new Vector3[4];
