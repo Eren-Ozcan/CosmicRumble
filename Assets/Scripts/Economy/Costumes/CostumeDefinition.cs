@@ -14,6 +14,17 @@ namespace CosmicRumble.Economy
         /// </summary>
         public int           characterId;
         public Sprite        previewSprite;       // null-safe: UI shows placeholder
+
+        /// <summary>
+        /// The character's body sprite in a match (CharacterCostumeView). Must be a full-body,
+        /// side-view sprite framed like the default body (player_15: about 1 x 1.1 world units at
+        /// 100 PPU, pivot centre), because it replaces SpriteRenderer.sprite as is: no scaling,
+        /// and the capsule collider does not change. Null until that art exists; the character
+        /// then keeps the prefab's default sprite. previewSprite is a round wardrobe portrait and
+        /// is never used here.
+        /// </summary>
+        [Tooltip("Full-body side-view in-match sprite, framed like player_15. Leave empty to keep the default body.")]
+        public Sprite        matchSprite;
         public CostumeType   costumeType;
         public CostumeRarity rarity;
         public CostumeTheme  theme;
