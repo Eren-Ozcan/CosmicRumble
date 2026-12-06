@@ -85,6 +85,10 @@ public class UiInteractionAuditor : MonoBehaviour
         yield return AuditScreen("ChestOdds",
             () => { ShopPanelUI.Instance?.Show(); ChestOddsPanelUI.Open(); },
             () => ShopPanelUI.Instance?.Hide());
+        // Shown over the shop when a gem purchase's receipt is rejected.
+        yield return AuditScreen("PurchaseNotice",
+            () => { ShopPanelUI.Instance?.Show(); PurchaseNoticeUI.Open(); },
+            () => { PurchaseNoticeUI.Close(); ShopPanelUI.Instance?.Hide(); });
         yield return AuditScreen("Wardrobe",
             () => WardrobePanelUI.Instance?.Show(),    () => WardrobePanelUI.Instance?.Hide());
         yield return AuditScreen("Quests",
@@ -210,6 +214,7 @@ public class UiInteractionAuditor : MonoBehaviour
     {
         ShopPanelUI.Instance?.Hide();
         ChestOddsPanelUI.Close();
+        PurchaseNoticeUI.Close();
         WardrobePanelUI.Instance?.Hide();
         QuestsPanelUI.Instance?.Hide();
         AchievementsPanelUI.Instance?.Hide();

@@ -73,6 +73,8 @@ public class MatchSmokeTestRunner : MonoBehaviour
 
         yield return ChestOddsCheck();
         yield return ChestOddsTextFitCheck();
+        yield return PurchaseReceiptCheck();
+        yield return PurchaseNoticeTextFitCheck();
         Step("Menu -> bot maci (devam)");
 
         if (LobbyPanelUI.Instance == null) { Fail("LobbyPanelUI kurulmadi - menuye girilemedi"); yield break; }
@@ -753,6 +755,112 @@ public class MatchSmokeTestRunner : MonoBehaviour
             if (ChestOddsPanelUI.Instance != null) DestroyImmediate(ChestOddsPanelUI.Instance.gameObject);
             shop.RebuildForTest();
             shop.Hide();
+        }
+    }
+
+    /// <summary>
+    /// A pending gem order, without a store (IAPManager.HandlePending): a rejected receipt must
+    /// grant nothing, not mark the transaction as processed, raise OnPurchaseFailedEvent with
+    /// ReceiptValidationFailedReason and open the purchase notice through ShopPanelUI; a valid
+    /// one grants the pack once; its redelivery is a silent replay. The gem balance and the
+    /// processed-orders list are restored at the end.
+    /// </summary>
+    IEnumerator PurchaseReceiptCheck()
+    {
+        Step("IAP: rejected receipt vs replayed order");
+        var iap      = CosmicRumble.Economy.IAP.IAPManager.Instance;
+        var currency = CurrencyManager.Instance;
+        var shop     = ShopPanelUI.Instance;
+        if (iap == null || currency == null || shop == null) { Fail("IAPManager, CurrencyManager or ShopPanelUI missing"); yield break; }
+
+        shop.Show();          // the way a player gets here; also makes sure the shop is subscribed
+        yield return null;
+        PurchaseNoticeUI.Close();
+
+        const string product = "gem_pack_100";
+        long amount   = System.Array.Find(CosmicRumble.Economy.IAP.IAPManager.GemPacks, p => p.productId == product).gemAmount;
+        string key    = CosmicRumble.Economy.IAP.IAPManager.ProcessedOrdersKey;
+        string saved  = PlayerPrefs.GetString(key, "");
+        long gemStart = currency.Get(CurrencyType.Gem);
+        string tx     = "smoke-" + System.Guid.NewGuid().ToString("N");
+        var failures  = new List<string>();
+        System.Action<string, string> onFailed = (id, reason) => failures.Add(id + ":" + reason);
+        iap.OnPurchaseFailedEvent += onFailed;
+        bool granted = false;
+        try
+        {
+            var o1 = iap.HandlePending(product, false, tx);
+            Check(o1 == CosmicRumble.Economy.IAP.IAPManager.PendingOutcome.Rejected, "rejected receipt: outcome " + o1);
+            Check(currency.Get(CurrencyType.Gem) == gemStart, "rejected receipt: no Gem granted");
+            Check(failures.Count == 1 && failures[0] == product + ":" + CosmicRumble.Economy.IAP.IAPManager.ReceiptValidationFailedReason,
+                  "rejected receipt: OnPurchaseFailedEvent raised once with the validation reason (" + string.Join(", ", failures) + ")");
+            Check(!PlayerPrefs.GetString(key, "").Contains(tx), "rejected receipt: transaction not marked as processed");
+            Check(PurchaseNoticeUI.Instance != null && PurchaseNoticeUI.Instance.IsOpen, "rejected receipt: the purchase notice is open");
+            PurchaseNoticeUI.Close();
+
+            failures.Clear();
+            var o2 = iap.HandlePending(product, true, tx);
+            granted = o2 == CosmicRumble.Economy.IAP.IAPManager.PendingOutcome.Granted;
+            Check(granted, "valid receipt: outcome " + o2);
+            Check(currency.Get(CurrencyType.Gem) == gemStart + amount, "valid receipt: +" + amount + " Gem");
+
+            var o3 = iap.HandlePending(product, true, tx);
+            Check(o3 == CosmicRumble.Economy.IAP.IAPManager.PendingOutcome.Replay, "redelivered order: outcome " + o3);
+            Check(currency.Get(CurrencyType.Gem) == gemStart + amount, "redelivered order: no second grant");
+            Check(failures.Count == 0, "valid and redelivered orders raise no failure (" + string.Join(", ", failures) + ")");
+            Check(PurchaseNoticeUI.Instance == null || !PurchaseNoticeUI.Instance.IsOpen, "redelivered order: no notice");
+
+            var o4 = iap.HandlePending("not_a_pack", true, "smoke-unknown");
+            Check(o4 == CosmicRumble.Economy.IAP.IAPManager.PendingOutcome.UnknownProduct, "unknown product: outcome " + o4);
+        }
+        finally
+        {
+            iap.OnPurchaseFailedEvent -= onFailed;
+            if (granted) currency.Spend(CurrencyType.Gem, amount);
+            PlayerPrefs.SetString(key, saved);
+            PlayerPrefs.Save();
+            PurchaseNoticeUI.Close();
+            shop.Hide();
+        }
+        Check(currency.Get(CurrencyType.Gem) == gemStart, "gem balance restored");
+    }
+
+    /// <summary>The purchase notice in each of the 7 languages: no label cut.</summary>
+    IEnumerator PurchaseNoticeTextFitCheck()
+    {
+        Step("Purchase notice: text fit in 7 languages");
+        var loc = LocalizationManager.Instance;
+        if (loc == null) { Fail("LocalizationManager missing"); yield break; }
+        var original = loc.CurrentLanguage;
+        try
+        {
+            foreach (Language lang in System.Enum.GetValues(typeof(Language)))
+            {
+                loc.SetLanguageForTest(lang);
+                if (PurchaseNoticeUI.Instance != null) DestroyImmediate(PurchaseNoticeUI.Instance.gameObject);
+                PurchaseNoticeUI.Open();
+                yield return new WaitForSecondsRealtime(0.3f);   // UiKit.Pop scale-in
+                Canvas.ForceUpdateCanvases();
+
+                var texts = PurchaseNoticeUI.Instance.GetComponentsInChildren<TMP_Text>(false);
+                var cut = new List<string>();
+                int glyphs = 0;
+                foreach (var t in texts)
+                {
+                    t.ForceMeshUpdate();
+                    glyphs += VisibleChars(t);
+                    if (t.isTextTruncated) cut.Add(t.name + " \"" + t.text + "\"");
+                }
+                var body = PurchaseNoticeUI.Instance.transform.Find("PurchaseNoticeCanvas/PurchaseNoticePanel/Card/Body")?.GetComponent<TMP_Text>();
+                Check(glyphs > 0 && cut.Count == 0, lang + ": no truncated label (" + texts.Length + " checked, " + glyphs +
+                      " glyphs, body " + (body != null ? body.fontSize.ToString("0.#") : "?") + "pt)" +
+                      (cut.Count > 0 ? " -- cut: " + string.Join(", ", cut) : ""));
+            }
+        }
+        finally
+        {
+            loc.SetLanguageForTest(original);
+            if (PurchaseNoticeUI.Instance != null) DestroyImmediate(PurchaseNoticeUI.Instance.gameObject);
         }
     }
 
