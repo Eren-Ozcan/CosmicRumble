@@ -102,6 +102,8 @@ public class MatchSmokeTestRunner : MonoBehaviour
               "sira listesinde en az 2 karakter var (oyuncu + bot): " +
               (TurnManager.Instance.characters == null ? 0 : TurnManager.Instance.characters.Count));
 
+        CheckCostumes(TurnManager.Instance.characters);
+
         if (MatchHudUI.Instance == null) { Fail("MatchHudUI sahneye kurulmadi"); yield break; }
         yield return new WaitForSecondsRealtime(1f);
 
@@ -476,6 +478,106 @@ public class MatchSmokeTestRunner : MonoBehaviour
             ui.OnOKButtonClicked();
             yield return new WaitForSecondsRealtime(0.6f);
             Check(ui.endGameMenuPanel.activeInHierarchy, "mac sonu menusu acildi (OnOKButtonClicked)");
+        }
+    }
+
+    /// <summary>
+    /// The human draws the local equipped costume's in-match sprite, or the default body while
+    /// that costume has no in-match art; bots never get a costume. (CharacterCostumeView,
+    /// GameInitializer offline path.)
+    /// </summary>
+    static void CheckCostumes(List<GravityBody> characters)
+    {
+        Step("Costume on the character");
+        if (characters == null) { Fail("no character list"); return; }
+
+        GravityBody human = null;
+        foreach (var gb in characters)
+            if (gb != null && !gb.isBot) { human = gb; break; }
+        if (human == null) { Fail("no human character in the turn list"); return; }
+
+        var view     = human.GetComponent<CharacterCostumeView>();
+        var renderer = human.GetComponent<SpriteRenderer>();
+        Check(view != null, "the human character has a CharacterCostumeView");
+        Check(renderer != null && renderer.sprite != null, "the human character draws a body sprite");
+        if (view == null || renderer == null) return;
+
+        string equipped = CharacterCostumeView.LocalEquippedCostumeId();
+        var    expected = CharacterCostumeView.ResolveMatchSprite(equipped);
+        if (expected != null)
+            Check(renderer.sprite == expected && view.AppliedCostumeId == equipped,
+                  "the body shows the equipped costume \"" + equipped + "\"");
+        else
+            Check(string.IsNullOrEmpty(view.AppliedCostumeId),
+                  "the equipped costume \"" + equipped + "\" has no in-match art, so the default body is drawn");
+
+        foreach (var gb in characters)
+        {
+            if (gb == null || !gb.isBot) continue;
+            var botView = gb.GetComponent<CharacterCostumeView>();
+            Check(botView == null || string.IsNullOrEmpty(botView.AppliedCostumeId),
+                  "bot " + gb.gameObject.name + " keeps the default body");
+        }
+
+        CheckCostumeSwap(view, renderer, equipped);
+    }
+
+    /// <summary>
+    /// No costume has in-match art yet, so the check above always takes the default-body branch.
+    /// This one runs the swap itself: it lends a character costume a temporary in-memory sprite
+    /// (never saved: the field is restored in finally and the asset is not marked dirty), applies
+    /// it, then applies an empty id and expects the default body back. The colour must not change
+    /// on the way (ShieldSkill owns SpriteRenderer.color).
+    /// </summary>
+    static void CheckCostumeSwap(CharacterCostumeView view, SpriteRenderer renderer, string equipped)
+    {
+        var db = CharacterCostumeView.Database();
+        if (db == null) { Fail("CostumeDatabase not found in Resources"); return; }
+
+        CostumeDefinition def = string.IsNullOrEmpty(equipped) ? null : db.GetById(equipped);
+        if (def == null || def.costumeType != CostumeType.Character)
+        {
+            def = null;
+            foreach (var c in db.allCostumes)
+                if (c != null && c.costumeType == CostumeType.Character && !string.IsNullOrEmpty(c.costumeId))
+                { def = c; break; }
+        }
+        if (def == null) { Fail("no character costume in the database to test the swap with"); return; }
+
+        var    originalArt = def.matchSprite;
+        var    texture     = new Texture2D(4, 4);
+        var    tempSprite  = Sprite.Create(texture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
+        tempSprite.name    = "SmokeTestCostumeSprite";
+        Color  colourBefore = renderer.color;
+        try
+        {
+            def.matchSprite = null;
+            view.ApplyCostume(string.Empty);
+            var defaultSprite = renderer.sprite;
+            Check(defaultSprite != null && string.IsNullOrEmpty(view.AppliedCostumeId),
+                  "an empty costume id draws the default body (" + (defaultSprite != null ? defaultSprite.name : "null") + ")");
+
+            def.matchSprite = tempSprite;
+            view.ApplyCostume(def.costumeId);
+            Check(renderer.sprite == tempSprite && view.AppliedCostumeId == def.costumeId,
+                  "a costume with in-match art swaps the body sprite (\"" + def.costumeId + "\")");
+            Check(renderer.color == colourBefore, "the costume swap leaves SpriteRenderer.color alone");
+
+            view.ApplyCostume("no_such_costume");
+            Check(renderer.sprite == defaultSprite && string.IsNullOrEmpty(view.AppliedCostumeId),
+                  "an unknown costume id falls back to the default body");
+
+            view.ApplyCostume(def.costumeId);
+            view.ApplyCostume(string.Empty);
+            Check(renderer.sprite == defaultSprite && string.IsNullOrEmpty(view.AppliedCostumeId),
+                  "applying an empty id after a costume restores the default body");
+        }
+        finally
+        {
+            def.matchSprite = originalArt;
+            view.ApplyCostume(equipped);   // back to what the match started with
+            Object.Destroy(tempSprite);
+            Object.Destroy(texture);
         }
     }
 
