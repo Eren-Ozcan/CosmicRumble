@@ -168,6 +168,11 @@ namespace CosmicRumble.Localization
             ["You own all {0} chest costumes, so chests drop no more costumes."] = new[] { "{0} sandık kostümünün hepsine sahipsin; sandıklardan artık kostüm çıkmaz.", "你已拥有全部 {0} 件宝箱装扮，宝箱不会再掉落装扮。", "Ya tienes los {0} disfraces de cofre, así que los cofres ya no dan disfraces.", "チェストコスチューム{0}個をすべて所持しているため、チェストからコスチュームは出ません。", "상자 코스튬 {0}개를 모두 보유하고 있어 더 이상 상자에서 코스튬이 나오지 않습니다.", "Du besitzt alle {0} Truhen-Kostüme, daher geben Truhen keine Kostüme mehr." },
             ["The odds can't be shown right now."] = new[] { "Oranlar şu anda gösterilemiyor.", "暂时无法显示概率。", "Las probabilidades no se pueden mostrar ahora.", "現在、確率を表示できません。", "지금은 확률을 표시할 수 없습니다.", "Die Chancen können gerade nicht angezeigt werden." },
 
+            // ── Purchase notice (PurchaseNoticeUI): a store order whose receipt did not validate
+            ["PURCHASE NOT VERIFIED"] = new[] { "SATIN ALMA DOĞRULANAMADI", "购买未能验证", "COMPRA NO VERIFICADA", "購入を確認できませんでした", "구매를 확인할 수 없음", "KAUF NICHT BESTÄTIGT" },
+            ["We couldn't verify this purchase, so no gems were added. If you were charged, contact us through the game's Google Play page."] = new[] { "Bu satın alma doğrulanamadı, bu yüzden gem eklenmedi. Ücret alındıysa oyunun Google Play sayfasından bize ulaşın.", "无法验证此次购买，因此未添加宝石。如果您已被扣款，请通过游戏的 Google Play 页面联系我们。", "No pudimos verificar esta compra, así que no se añadieron gemas. Si se te cobró, contáctanos desde la página del juego en Google Play.", "この購入を確認できなかったため、ジェムは追加されていません。請求された場合は、ゲームのGoogle Playページからお問い合わせください。", "이 구매를 확인할 수 없어 젬이 추가되지 않았습니다. 요금이 청구되었다면 게임의 Google Play 페이지를 통해 문의해 주세요.", "Wir konnten diesen Kauf nicht bestätigen, daher wurden keine Edelsteine gutgeschrieben. Falls dir etwas berechnet wurde, kontaktiere uns über die Google-Play-Seite des Spiels." },
+            ["OK"] = new[] { "TAMAM", "确定", "ACEPTAR", "OK", "확인", "OK" },
+
             // ── Leaderboard ──────────────────────────────────────────────────
             ["REFRESH"]          = new[] { "YENİLE", "刷新", "ACTUALIZAR", "更新", "새로고침", "AKTUALISIEREN" },
             ["Loading..."]       = new[] { "Yükleniyor...", "加载中...", "Cargando...", "読み込み中...", "로딩 중...", "Wird geladen..." },

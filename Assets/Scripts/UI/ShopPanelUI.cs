@@ -35,6 +35,7 @@ public class ShopPanelUI : MonoBehaviour
     TextMeshProUGUI[] _buyHints;
     Button[] _buyButtons;
     Button _rareChestBtn, _epicChestBtn;
+    IAPManager _iapSubscribed;
 
     void Awake()
     {
@@ -45,11 +46,35 @@ public class ShopPanelUI : MonoBehaviour
             CurrencyManager.Instance.OnCurrencyChanged += HandleCurrencyChanged;
     }
 
+    // MainMenuUI creates IAPManager at startup, possibly after this Awake: subscribe once every
+    // Awake has run, and again on Show in case it came later still.
+    void Start() => SubscribeToPurchases();
+
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
         if (CurrencyManager.Instance != null)
             CurrencyManager.Instance.OnCurrencyChanged -= HandleCurrencyChanged;
+        if (_iapSubscribed != null) _iapSubscribed.OnPurchaseFailedEvent -= HandlePurchaseFailed;
+    }
+
+    void SubscribeToPurchases()
+    {
+        var iap = IAPManager.Instance;
+        if (iap == null || iap == _iapSubscribed) return;
+        if (_iapSubscribed != null) _iapSubscribed.OnPurchaseFailedEvent -= HandlePurchaseFailed;
+        iap.OnPurchaseFailedEvent += HandlePurchaseFailed;
+        _iapSubscribed = iap;
+    }
+
+    /// <summary>
+    /// Only a rejected receipt is shown: the player may have paid and got nothing. Store-side
+    /// failures (the player cancelled, the payment was declined) stay silent as before; the store
+    /// shows its own message for those.
+    /// </summary>
+    static void HandlePurchaseFailed(string productId, string reason)
+    {
+        if (reason == IAPManager.ReceiptValidationFailedReason) PurchaseNoticeUI.Open();
     }
 
     void HandleCurrencyChanged(CurrencyType type, long newBalance) => RefreshChestOffers();
@@ -60,6 +85,7 @@ public class ShopPanelUI : MonoBehaviour
 
     public void Show()
     {
+        SubscribeToPurchases();
         _panelRoot.SetActive(true);
         RefreshChestOffers();
         StartCoroutine(RefreshPricesUntilReady());
