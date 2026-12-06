@@ -38,10 +38,30 @@ namespace CosmicRumble.Economy.IAP
         /// <summary>Bir satın alma başarısız olduğunda (productId, sebep) ile tetiklenir.</summary>
         public event Action<string, string> OnPurchaseFailedEvent;
 
+        /// <summary>
+        /// The <see cref="OnPurchaseFailedEvent"/> reason when the store took the order but its
+        /// receipt did not validate: the player may have been charged and got no Gem. ShopPanelUI
+        /// shows PurchaseNoticeUI for it. Store failures carry the store's own reason instead.
+        /// </summary>
+        public const string ReceiptValidationFailedReason = "ReceiptValidationFailed";
+
+        /// <summary>What a pending order led to (see <see cref="HandlePending"/>).</summary>
+        public enum PendingOutcome
+        {
+            /// <summary>Not one of <see cref="GemPacks"/>.</summary>
+            UnknownProduct,
+            /// <summary>The receipt did not validate: nothing granted, the player is told.</summary>
+            Rejected,
+            /// <summary>A valid receipt for an order already granted (redelivered): silent.</summary>
+            Replay,
+            /// <summary>Gem granted.</summary>
+            Granted,
+        }
+
         private StoreController _storeController;
         private bool _purchaseInFlight;
 
-#if IAP_RECEIPT_VALIDATION
+#if IAP_RECEIPT_VALIDATION && UNITY_ANDROID && !UNITY_EDITOR
         private CrossPlatformValidator _validator;
 #endif
 
@@ -51,16 +71,17 @@ namespace CosmicRumble.Economy.IAP
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-#if IAP_RECEIPT_VALIDATION
+#if IAP_RECEIPT_VALIDATION && UNITY_ANDROID && !UNITY_EDITOR
+            // Google Play only. The Editor compiles the package's stub validator, whose constructor
+            // always throws, and on iOS StoreKit 2 already verifies the transaction on the device
+            // (the package's Validate returns an empty array there, which would grant nothing).
             try
             {
-                _validator = new CrossPlatformValidator(GooglePlayTangle.Data(), AppleTangle.Data(), Application.identifier);
+                _validator = new CrossPlatformValidator(GooglePlayTangle.Data(), Application.identifier);
             }
             catch (Exception e)
             {
-#if UNITY_EDITOR
                 Debug.LogError($"[IAPManager] CrossPlatformValidator init failed: {e.Message}");
-#endif
                 _validator = null;
             }
 #endif
@@ -69,24 +90,30 @@ namespace CosmicRumble.Economy.IAP
         }
 
         /// <summary>
-        /// Makbuz doğrulaması — güvenlik denetiminde bulunan "IAP satın almaları hiçbir makbuz
-        /// doğrulaması olmadan Gem veriyor" açığının düzeltmesi. IAP_RECEIPT_VALIDATION define'ı
-        /// aktif olana kadar (aşağıya bak) geçici olarak her zaman true döner — STEAMWORKS_INSTALLED/
-        /// GPGS_INSTALLED ile aynı "kod hazır, gerçek anahtar bekliyor" deseni:
-        ///   1. Play Console → Uygulamanız → Bütünlük → Lisanslama'daki Base64 RSA public key'i kopyala.
-        ///   2. Unity Editor'de Window → Unity IAP → Receipt Validation Obfuscator'ı aç, public key'i
-        ///      yapıştır, "Obfuscate Secrets" çalıştır — bu Assets altına GooglePlayTangle.cs (+ Apple
-        ///      App Store Connect kullanılacaksa AppleTangle.cs) üretir.
-        ///   3. Player Settings → Scripting Define Symbols'a IAP_RECEIPT_VALIDATION ekle.
-        /// O ana kadar bu metod bilinçli olarak no-op (true) — aksi halde Tangle sınıfları
-        /// üretilmeden IAP_RECEIPT_VALIDATION tanımlanırsa derleme hatası olurdu.
-        /// Editor/FakeStore'da (mağaza bağlantısı yok) her zaman true döner — gerçek mağaza
-        /// receipt formatı olmadığı için CrossPlatformValidator burada zaten StoreNotSupported
-        /// atar, bu da Editor'deki normal IAP test akışını kırardı.
+        /// Receipt validation: the fix for the security audit finding "IAP purchases grant Gem with
+        /// no receipt validation". It is compiled in only with the IAP_RECEIPT_VALIDATION scripting
+        /// define, and only for Android device builds; until then this returns true, the same
+        /// "code ready, waiting for the real key" pattern as STEAMWORKS_INSTALLED / GPGS_INSTALLED.
+        ///
+        /// Steps only the Play Console owner can do (full list: docs/store/iap-receipt-validation.md):
+        ///   1. Play Console, CosmicRumble app: Monetise with Play, Monetisation setup, Licensing:
+        ///      copy the Base64-encoded RSA public key.
+        ///   2. Unity: Edit, Project Settings, Services, In-App Purchasing, Google Play, Receipt
+        ///      Obfuscator: paste the key, press "Obfuscate License Keys". This writes
+        ///      Assets/Scripts/UnityPurchasing/generated/GooglePlayTangle.cs. (The old "Receipt
+        ///      Validation Obfuscator" menu window is compiled out when ENABLE_EDITOR_GAME_SERVICES
+        ///      is defined, as it is in this project.)
+        ///   3. Player Settings, Android, Scripting Define Symbols: add IAP_RECEIPT_VALIDATION.
+        /// ReceiptValidationBuildCheck (Assets/Editor) fails an Android build that has the define but
+        /// no GooglePlayTangle, or one generated without a usable key, because either would make
+        /// every purchase take the player's money and grant nothing.
+        ///
+        /// Outside Android device builds this always returns true: in the Editor and FakeStore
+        /// there is no real store receipt, and the Editor only has the package's stub validator.
         /// </summary>
-        private bool IsReceiptValid(PendingOrder order)
+        private bool IsReceiptValid(PendingOrder order, string productId)
         {
-#if IAP_RECEIPT_VALIDATION && !UNITY_EDITOR
+#if IAP_RECEIPT_VALIDATION && UNITY_ANDROID && !UNITY_EDITOR
             if (_validator == null)
             {
                 // Validator kurulamadıysa satın almayı engelleme (para tahsil edilmiş olabilir) ama
@@ -97,8 +124,7 @@ namespace CosmicRumble.Economy.IAP
             }
             try
             {
-                var receipts = _validator.Validate(order.Info.Receipt);
-                return receipts != null && receipts.Length > 0;
+                return ReceiptsCoverProduct(_validator.Validate(order.Info.Receipt), productId);
             }
             catch (IAPSecurityException)
             {
@@ -107,6 +133,24 @@ namespace CosmicRumble.Economy.IAP
 #else
             return true;
 #endif
+        }
+
+        /// <summary>
+        /// True when the validated receipts include a completed Google Play purchase of
+        /// <paramref name="productId"/>. A correctly signed receipt for a different (cheaper)
+        /// product, or for a cancelled or refunded purchase, does not count.
+        /// </summary>
+        public static bool ReceiptsCoverProduct(IPurchaseReceipt[] receipts, string productId)
+        {
+            if (receipts == null || string.IsNullOrEmpty(productId)) return false;
+            foreach (var receipt in receipts)
+            {
+                if (receipt is GooglePlayReceipt google &&
+                    google.productID == productId &&
+                    google.purchaseState == GooglePurchaseState.Purchased)
+                    return true;
+            }
+            return false;
         }
 
         private async Task InitializePurchasingAsync()
@@ -210,7 +254,7 @@ namespace CosmicRumble.Economy.IAP
 
         // Redelivered pending orders (app killed/network dropped before ConfirmPurchase went
         // through) must not grant Gem twice for the same transaction — see finding below.
-        private const string ProcessedOrdersKey = "iap_processed_transaction_ids";
+        internal const string ProcessedOrdersKey = "iap_processed_transaction_ids";
 
         private static bool TryMarkOrderProcessed(string transactionId)
         {
@@ -231,37 +275,61 @@ namespace CosmicRumble.Economy.IAP
         {
             var items = pendingOrder.CartOrdered.Items();
             string productId = items.Count > 0 ? items[0].Product.definition.id : null;
+            bool known = FindPack(productId) != null;
 
-            GemPackDefinition pack = productId != null
-                ? Array.Find(GemPacks, p => p.productId == productId)
-                : null;
+            // Validity is decided before the dedupe list is touched, so a rejected receipt never
+            // marks its transaction as processed.
+            HandlePending(productId, known && IsReceiptValid(pendingOrder, productId), pendingOrder.Info.TransactionID);
 
-            if (pack != null && IsReceiptValid(pendingOrder) && TryMarkOrderProcessed(pendingOrder.Info.TransactionID))
-            {
-                CurrencyManager.Instance?.Add(CurrencyType.Gem, pack.gemAmount);
-                OnPurchaseSucceeded?.Invoke(productId);
-#if UNITY_EDITOR
-                Debug.Log($"[IAPManager] Purchased {productId} -> +{pack.gemAmount} Gem");
-#endif
-            }
-            else if (pack != null)
-            {
-                // Makbuz doğrulaması başarısız — Gem verilmez. Yine de ConfirmPurchase çağrılır
-                // (para mağazadan zaten tahsil edilmiş olabilir; onaylanmazsa sipariş sonsuza
-                // kadar "pending" kalıp her açılışta tekrar denenir).
-#if UNITY_EDITOR
-                Debug.LogWarning($"[IAPManager] Receipt validation FAILED for '{productId}' — Gem NOT granted.");
-#endif
-            }
-#if UNITY_EDITOR
-            else
-            {
-                Debug.LogWarning($"[IAPManager] Purchase pending for unknown product '{productId}'.");
-            }
-#endif
-
+            // Confirmed in every case, a rejected receipt included: the store may already have
+            // charged the player, and an unconfirmed order stays pending and comes back on every
+            // launch.
             _storeController.ConfirmPurchase(pendingOrder);
             _purchaseInFlight = false;
+        }
+
+        private static GemPackDefinition FindPack(string productId) =>
+            productId != null ? Array.Find(GemPacks, p => p.productId == productId) : null;
+
+        /// <summary>
+        /// Everything a pending order does apart from talking to the store, so the smoke run can
+        /// drive it without a store. A rejected receipt raises <see cref="OnPurchaseFailedEvent"/>
+        /// and is logged in release builds too (product and transaction id only, never the receipt);
+        /// a replay of an order already granted stays silent.
+        /// </summary>
+        internal PendingOutcome HandlePending(string productId, bool receiptValid, string transactionId)
+        {
+            GemPackDefinition pack = FindPack(productId);
+            if (pack == null)
+            {
+#if UNITY_EDITOR
+                Debug.LogWarning($"[IAPManager] Purchase pending for unknown product '{productId}'.");
+#endif
+                return PendingOutcome.UnknownProduct;
+            }
+
+            if (!receiptValid)
+            {
+                Debug.LogError($"[IAPManager] Receipt validation FAILED for '{productId}' " +
+                               $"(transaction '{transactionId}'): Gem NOT granted.");
+                OnPurchaseFailedEvent?.Invoke(productId, ReceiptValidationFailedReason);
+                return PendingOutcome.Rejected;
+            }
+
+            if (!TryMarkOrderProcessed(transactionId))
+            {
+#if UNITY_EDITOR
+                Debug.Log($"[IAPManager] Transaction '{transactionId}' was already granted; ignoring the redelivery.");
+#endif
+                return PendingOutcome.Replay;
+            }
+
+            CurrencyManager.Instance?.Add(CurrencyType.Gem, pack.gemAmount);
+            OnPurchaseSucceeded?.Invoke(productId);
+#if UNITY_EDITOR
+            Debug.Log($"[IAPManager] Purchased {productId} -> +{pack.gemAmount} Gem");
+#endif
+            return PendingOutcome.Granted;
         }
 
         private void OnPurchaseFailed(FailedOrder failedOrder)
