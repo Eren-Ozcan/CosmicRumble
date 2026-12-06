@@ -29,6 +29,15 @@ public class GravityBody : NetworkBehaviour
     public NetworkVariable<FixedString64Bytes> playerName =
         new NetworkVariable<FixedString64Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+    // Equipped character costume id, drawn by CharacterCostumeView on every peer. Written by the
+    // owner, like playerName and unlike teamId: the equipped costume lives in the owner's local
+    // save (CostumeManager), which the server cannot see. Bots never write it, so they keep the
+    // default body. It is cosmetic only, so a client claiming a costume it does not own changes
+    // nothing but its own look. Offline (IsSpawned=false) it is unused: GameInitializer applies the
+    // local costume directly.
+    public NetworkVariable<FixedString32Bytes> costumeId =
+        new NetworkVariable<FixedString32Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
     /// <summary>
     /// Offline hot-seat'te BotSpawner'in ürettiği karakterler için true (GameInitializer
     /// set eder). Bot da yerel oyuncu tarafından oynanır, bu yüzden girişi kısıtlamaz —
@@ -180,7 +189,43 @@ public class GravityBody : NetworkBehaviour
                 playerName.Value = PlayerIdentity.Get();
             else if (!playerName.Value.IsEmpty)
                 ApplyPlayerName(playerName.Value.ToString());
+
+            // Same split as the name: the player's own object publishes the local costume, every
+            // other peer draws the replicated value (a late joiner gets it with the spawn).
+            costumeId.OnValueChanged += (oldValue, newValue) =>
+                CharacterCostumeView.Apply(gameObject, newValue.ToString());
+            if (IsOwner && NetworkObject.IsPlayerObject)
+                PublishLocalCostume();
+            else
+                CharacterCostumeView.Apply(gameObject, costumeId.Value.ToString());
         }
+    }
+
+    /// <summary>
+    /// After a host migration the new host respawns an absent player's character as a
+    /// server-owned orphan and hands it back with ChangeOwnership when that player reconnects
+    /// (NetworkPlayerSpawner). That object is not a player object, so the spawn-time publish
+    /// above never ran on the returning client: publish its costume once it owns the character.
+    /// Server-owned objects (bots, the host's own character) are excluded by !IsServer.
+    /// </summary>
+    public override void OnGainedOwnership()
+    {
+        base.OnGainedOwnership();
+        if (IsSpawned && IsOwner && !IsServer && GetComponent<CharacterHealth>() != null)
+            PublishLocalCostume();
+    }
+
+    /// <summary>Owner only: writes the local equipped costume to <see cref="costumeId"/> and draws
+    /// it here (OnValueChanged does not fire when the value is unchanged, e.g. no costume).</summary>
+    void PublishLocalCostume()
+    {
+        string id = CharacterCostumeView.LocalEquippedCostumeId();
+        // A FixedString32Bytes holds 29 UTF-8 bytes and throws on overflow; ids are "c1_1"-style,
+        // so a longer one is a data error: fall back to the default body instead of failing spawn.
+        if (System.Text.Encoding.UTF8.GetByteCount(id) > FixedString32Bytes.UTF8MaxLengthInBytes)
+            id = string.Empty;
+        costumeId.Value = new FixedString32Bytes(id);
+        CharacterCostumeView.Apply(gameObject, id);
     }
 
     /// <summary>Replike edilen görünen adı objeye ve isim etiketine uygular (etiket yoksa kurar).</summary>
