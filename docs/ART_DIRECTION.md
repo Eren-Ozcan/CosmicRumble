@@ -120,5 +120,5 @@ user has not confirmed that.
 - UI look, VFX, icons, avatars: nothing derived yet.
 - `docs/VISION.md` says "toylike"; this cast reads as cool anime instead. The direction is
   now chosen, so that wording needs the user's decision.
-- The in-match placeholder `Assets/Art/Sprites/Characters/player_15.png` resembles a well-known
-  platform-game character and should be replaced before release, whatever direction wins.
+- The old in-match placeholder `player_15.png` is no longer used by the player prefab (2026-12-23);
+  the unused file is still in the repository.

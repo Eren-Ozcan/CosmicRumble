@@ -12,14 +12,11 @@ wins. Every item says how it was established: **(code)** was read in the code on
 - **A1. Maps.** One gameplay scene (`SampleScene`); the map name is hard-coded to `"CosmicArena"`
   (`LobbyData.cs:10`, `MainMenuUI.cs:1029`, `LobbyPanelUI.cs:245`). Target: 2-3 planet layouts. The
   largest remaining code item. (code)
-- **A2. The equipped costume is not shown in a match.** Nothing under `Character/`, `Networking/`
-  or the gameplay managers reads the costume: it lives only in the menu, the wardrobe and the chest
-  code. **Blocked on art:** the 15 files in `Assets/Art/Sprites/Costumes/` are 512x512 round
-  wardrobe portraits (head and shoulders in a circle), not character bodies, so they cannot replace
-  the in-match body sprite (`Assets/Art/Sprites/Characters/player_15.png`). 15 full-body side-view
-  sprites framed like the default body are needed; the code side (sprite swap plus the costume id
-  synced to the other players) is being written on the `road-to-1-0` worktree branch. (code and
-  image, checked 2026-12-10)
+- **A2. Costume tiers look the same in a match.** The equipped character is drawn in a match since
+  2026-12-23 (Nova, Ember, Tika, Grav, Vell; `Assets/Art/Sprites/Characters/InMatch/`), but the three
+  tiers of a character share one sprite: 10 tier sprites are missing. The 15 wardrobe portraits in
+  `Assets/Art/Sprites/Costumes/` still show the old characters. Not tried yet: walking, aiming with a
+  weapon, an online match, a phone. (code and image)
 - **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
   (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
 - **A4. The tutorial does not teach the bent shot.** Three tip cards: move, jump, fire
@@ -53,11 +50,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
 - **D2. Quick Match with an empty pool.** After 30 s the match starts against a fill bot and is
   unranked. At launch the pool is empty, so most matches move no trophies, which starves pillar 3;
   "no bots in ranked" is on the Never list, so this needs the user's call. (backlog, item 12)
-- **D3. Chest odds are not shown to the player.** They exist in `ChestConfig.cs` (chest type
-  65 / 25 / 10 %, costume drop 5 % rare and 15 % epic) but no UI displays them, while the Epic
-  chest is bought with gems. Google Play requires the odds of paid random rewards to be disclosed.
-  Also an open question in the vision. (code)
-- **D4. Costumes are sold for gems (c2_3: 50, c4_3: 80) but nobody sees them in a match** (A2).
+- **D3. Chest odds: done 2026-12-10,** an ODDS button in the shop opens a panel fed by
+  `ChestConfig.cs`. Whether the odds themselves are right is still an open question in the vision.
+- **D4. Paid costumes change nothing in a match** (c2_3: 50 gems, c4_3: 80 gems): the tiers share one
+  sprite until the tier art exists (A2). Fix before real money flows.
 
 ### E. Economy and data (recommendations)
 - **E1. Gem sinks are thin:** 130 gems of costumes plus a repeatable 25-gem chest. The $0.99 pack
