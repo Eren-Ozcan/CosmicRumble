@@ -69,7 +69,17 @@ public class MatchSmokeTestRunner : MonoBehaviour
     {
         Step("Menu -> bot maci");
         yield return new WaitForSecondsRealtime(1.5f);
-        yield return UiInteractionAuditor.PassLoginGate();
+        // On a cold start neither the login gate nor the menu exists yet after the first wait, so
+        // keep passing the gate until the menu is really there. A menu that never comes still fails
+        // in the checks below.
+        float menuDeadline = Time.realtimeSinceStartup + 30f;
+        while (true)
+        {
+            yield return UiInteractionAuditor.PassLoginGate();
+            bool ready = ShopPanelUI.Instance != null && LobbyPanelUI.Instance != null && ChestManager.Instance != null;
+            if (ready || Time.realtimeSinceStartup > menuDeadline) break;
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
 
         yield return ChestOddsCheck();
         yield return ChestOddsTextFitCheck();
