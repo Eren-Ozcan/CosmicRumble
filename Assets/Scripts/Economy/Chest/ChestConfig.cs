@@ -11,6 +11,9 @@ namespace CosmicRumble.Economy
         [Header("Drop oranları (toplam 100)")]
         public float commonChance = 65f;
         public float rareChance   = 25f;
+        // Not read by the roll: Epic is whatever Common + Rare leave of 100, and that remainder
+        // is what the odds view shows (ChestManager.GetWinChestTypeChance). Keep it equal to
+        // 100 - common - rare so the Inspector does not mislead.
         public float epicChance   = 10f;
 
         [Header("Gold aralıkları")]

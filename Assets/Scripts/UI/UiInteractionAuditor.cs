@@ -81,6 +81,14 @@ public class UiInteractionAuditor : MonoBehaviour
 
         yield return AuditScreen("Shop",
             () => ShopPanelUI.Instance?.Show(),        () => ShopPanelUI.Instance?.Hide());
+        // Opened on top of the shop, the way a player reaches it (the chest strip's ODDS button).
+        yield return AuditScreen("ChestOdds",
+            () => { ShopPanelUI.Instance?.Show(); ChestOddsPanelUI.Open(); },
+            () => ShopPanelUI.Instance?.Hide());
+        // Shown over the shop when a gem purchase's receipt is rejected.
+        yield return AuditScreen("PurchaseNotice",
+            () => { ShopPanelUI.Instance?.Show(); PurchaseNoticeUI.Open(); },
+            () => { PurchaseNoticeUI.Close(); ShopPanelUI.Instance?.Hide(); });
         yield return AuditScreen("Wardrobe",
             () => WardrobePanelUI.Instance?.Show(),    () => WardrobePanelUI.Instance?.Hide());
         yield return AuditScreen("Quests",
@@ -205,6 +213,8 @@ public class UiInteractionAuditor : MonoBehaviour
     static void HideAllPanels()
     {
         ShopPanelUI.Instance?.Hide();
+        ChestOddsPanelUI.Close();
+        PurchaseNoticeUI.Close();
         WardrobePanelUI.Instance?.Hide();
         QuestsPanelUI.Instance?.Hide();
         AchievementsPanelUI.Instance?.Hide();

@@ -64,7 +64,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
   (100 gems) covers most of it, and nothing justifies the large packs yet.
 - **E2. IAP receipt validation is written but switched off:** `IAP_RECEIPT_VALIDATION` is not in the
   scripting defines (`ProjectSettings.asset:779` has only `GPGS_INSTALLED`) and no
-  `GooglePlayTangle` has been generated. Turn it on before real money flows. (code)
+  `GooglePlayTangle` has been generated. Turn it on before real money flows.
+  **Code done 2026-12-10** (Android-only validator, product and purchase-state check, a build gate
+  that fails an Android build with the define but no usable key, a self-test). What is left needs the
+  Play Console owner: `docs/store/iap-receipt-validation.md`. (owner)
 - **E3. One custom analytics event** (`match_completed`, `AnalyticsManager.cs:59`). The vision's
   retention question is "decided by data", so tutorial-finished, first-match and return events are
   needed before the closed test produces anything to read. (code)
@@ -2219,9 +2222,10 @@ no fake/half "resolved" impression was given.
    `IAP_RECEIPT_VALIDATION` define is not set (which is the current state), `IsReceiptValid()` always
    returns `true` — enabling that define before the Tangle classes (`GooglePlayTangle`/`AppleTangle`) are
    generated would be a compile error, so it was deliberately left off.
-   **Remaining manual step (no code):** get the Base64 RSA public key from Play Console → Your app →
-   Integrity → Licensing → paste it into Window → Unity IAP → Receipt Validation Obfuscator in the Unity
-   Editor → add `IAP_RECEIPT_VALIDATION` to Player Settings → Scripting Define Symbols.
+   **Update 2026-12-10:** the validator is now Android-only (it no longer needs `AppleTangle`), checks the
+   product and purchase state, and an Android build with the define but no usable key fails instead of
+   shipping a build that charges and grants nothing. The menu path above was wrong for this project.
+   **Remaining manual step (no code):** `docs/store/iap-receipt-validation.md`.
 
 ### Unresolved — requires backend/infrastructure investment (not left half-done on purpose, explicitly flagged)
 

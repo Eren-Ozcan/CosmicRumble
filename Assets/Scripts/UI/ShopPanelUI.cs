@@ -35,6 +35,7 @@ public class ShopPanelUI : MonoBehaviour
     TextMeshProUGUI[] _buyHints;
     Button[] _buyButtons;
     Button _rareChestBtn, _epicChestBtn;
+    IAPManager _iapSubscribed;
 
     void Awake()
     {
@@ -45,11 +46,35 @@ public class ShopPanelUI : MonoBehaviour
             CurrencyManager.Instance.OnCurrencyChanged += HandleCurrencyChanged;
     }
 
+    // MainMenuUI creates IAPManager at startup, possibly after this Awake: subscribe once every
+    // Awake has run, and again on Show in case it came later still.
+    void Start() => SubscribeToPurchases();
+
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
         if (CurrencyManager.Instance != null)
             CurrencyManager.Instance.OnCurrencyChanged -= HandleCurrencyChanged;
+        if (_iapSubscribed != null) _iapSubscribed.OnPurchaseFailedEvent -= HandlePurchaseFailed;
+    }
+
+    void SubscribeToPurchases()
+    {
+        var iap = IAPManager.Instance;
+        if (iap == null || iap == _iapSubscribed) return;
+        if (_iapSubscribed != null) _iapSubscribed.OnPurchaseFailedEvent -= HandlePurchaseFailed;
+        iap.OnPurchaseFailedEvent += HandlePurchaseFailed;
+        _iapSubscribed = iap;
+    }
+
+    /// <summary>
+    /// Only a rejected receipt is shown: the player may have paid and got nothing. Store-side
+    /// failures (the player cancelled, the payment was declined) stay silent as before; the store
+    /// shows its own message for those.
+    /// </summary>
+    static void HandlePurchaseFailed(string productId, string reason)
+    {
+        if (reason == IAPManager.ReceiptValidationFailedReason) PurchaseNoticeUI.Open();
     }
 
     void HandleCurrencyChanged(CurrencyType type, long newBalance) => RefreshChestOffers();
@@ -60,12 +85,30 @@ public class ShopPanelUI : MonoBehaviour
 
     public void Show()
     {
+        SubscribeToPurchases();
         _panelRoot.SetActive(true);
         RefreshChestOffers();
         StartCoroutine(RefreshPricesUntilReady());
     }
 
-    public void Hide() => _panelRoot.SetActive(false);
+    /// <summary>
+    /// Rebuilds the panel in the current language. The game never needs this (a language change
+    /// reloads the scene); the smoke run's text-fit check switches language without a reload.
+    /// DestroyImmediate, so the old buttons are gone before the check looks for them.
+    /// </summary>
+    internal void RebuildForTest()
+    {
+        bool open = _panelRoot != null && _panelRoot.activeSelf;
+        if (_panelRoot != null) DestroyImmediate(_panelRoot.transform.parent.gameObject);
+        BuildUI();
+        if (open) Show();
+    }
+
+    public void Hide()
+    {
+        _panelRoot.SetActive(false);
+        ChestOddsPanelUI.Close();   // opened from the chest strip; never leave it behind the menu
+    }
 
     /// <summary>IAPManager fiyatları mağazadan asenkron çeker; hazır olana kadar birkaç kez yeniler.</summary>
     IEnumerator RefreshPricesUntilReady()
@@ -139,7 +182,9 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.Pop(card);
         var cardRt = cardImg.rectTransform;
         cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-        cardRt.sizeDelta = new Vector2(1060, 700); // 560 → 700: altta sandık şeridi
+        // 560 → 700: altta sandık şeridi; 700 → 740: the strip's header row now holds the
+        // ODDS button, which needs the full minimum tap height between the packs and the offers.
+        cardRt.sizeDelta = new Vector2(1060, 740);
         cardRt.anchoredPosition = Vector2.zero;
 
         var title = MakeText(card, "Title", Loc.T("SHOP"), 30,
@@ -178,7 +223,7 @@ public class ShopPanelUI : MonoBehaviour
     void BuildChestStrip(GameObject card)
     {
         var header = MakeText(card, "ChestHeader", Loc.T("CHESTS"), 20,
-            new Vector2(0.5f, 0.5f), new Vector2(400, 30), BadgeGold);
+            new Vector2(0.5f, 0.5f), new Vector2(300, 30), BadgeGold);
         header.fontStyle = FontStyles.Bold;
         header.rectTransform.anchoredPosition = new Vector2(0, -190);
 
@@ -189,13 +234,53 @@ public class ShopPanelUI : MonoBehaviour
 
         _rareChestBtn = BuildChestOffer(card, "btn_chest_rare",
             Loc.T("RARE CHEST"), string.Format(Loc.T("{0} Gold"), rareGold),
-            BadgeGold, new Vector2(-215, -270),
+            BadgeGold, new Vector2(-215, -280),
             () => TryBuyChest(ChestType.Rare));
 
         _epicChestBtn = BuildChestOffer(card, "btn_chest_epic",
             Loc.T("EPIC CHEST"), string.Format(Loc.T("{0} Gem"), epicGem),
-            GemColor, new Vector2(215, -270),
+            GemColor, new Vector2(215, -280),
             () => TryBuyChest(ChestType.Epic));
+
+        // The Epic chest costs gems, so its odds must be readable before the purchase
+        // (Google Play's loot box disclosure). It sits on the header row, beside "CHESTS".
+        BuildChestOddsButton(card, new Vector2(300, -190));
+    }
+
+    /// <summary>Opens ChestOddsPanelUI. Kit plate, UiTheme colours, minimum tap height.</summary>
+    static Button BuildChestOddsButton(GameObject parent, Vector2 pos)
+    {
+        var go = new GameObject("btn_chest_odds");
+        go.transform.SetParent(parent.transform, false);
+        var img = go.AddComponent<Image>();
+        img.color = UiTheme.Plate;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.BottomEdge(go, UiTheme.PlateEdge);
+        UiKit.Stroke(go, UiTheme.Stroke, UiTheme.CornerPlate);
+        var rt = img.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(220, UiTheme.MinTouchSize + 4f);
+        rt.anchoredPosition = pos;
+
+        var btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.Plate);
+        btn.onClick.AddListener(ChestOddsPanelUI.Open);
+        UiKit.Press(go);
+        UiKit.Hover(go);
+
+        var lbl = MakeText(go, "Lbl", Loc.T("ODDS"), (int)UiTheme.FontButton,
+            new Vector2(0.5f, 0.5f), Vector2.zero, UiTheme.TextPrimary);
+        lbl.fontStyle = FontStyles.Bold;
+        lbl.raycastTarget = false;
+        // "PROBABILIDADES" is the longest label (Spanish): shrink before cutting it.
+        lbl.enableAutoSizing = true;
+        lbl.fontSizeMin      = UiTheme.FontBodySmall;
+        lbl.fontSizeMax      = UiTheme.FontButton;
+        StretchFull(lbl.rectTransform);
+        lbl.rectTransform.offsetMin = new Vector2(12f, 0f);
+        lbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
+        return btn;
     }
 
     Button BuildChestOffer(GameObject parent, string name, string title, string price,

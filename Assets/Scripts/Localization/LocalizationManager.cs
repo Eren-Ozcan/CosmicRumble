@@ -44,6 +44,13 @@ namespace CosmicRumble.Localization
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
+        /// <summary>
+        /// Test hook for the smoke run's text-fit check: switches the language for this session
+        /// only, without SetLanguage's PlayerPrefs write and scene reload. The caller rebuilds
+        /// the UI it checks and restores the original language afterwards.
+        /// </summary>
+        internal void SetLanguageForTest(Language lang) => CurrentLanguage = lang;
+
         public static string DisplayName(Language lang) => lang switch
         {
             Language.Turkish           => "Türkçe",

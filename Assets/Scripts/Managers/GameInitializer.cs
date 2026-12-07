@@ -75,6 +75,9 @@ public class GameInitializer : MonoBehaviour
             humanGO.transform.up = s.upDir;
             AddNameTag(humanGO, humanName);
             AddHealthBar(humanGO);
+            // Offline the character is never network-spawned, so GravityBody.costumeId is not
+            // used: draw the local equipped costume directly. Bots get no costume (default body).
+            CharacterCostumeView.Apply(humanGO, CharacterCostumeView.LocalEquippedCostumeId());
 
             var gb = humanGO.GetComponent<GravityBody>();
             if (gb != null) allPlayers.Add(gb);
@@ -92,6 +95,7 @@ public class GameInitializer : MonoBehaviour
                 existing.gameObject.name = humanName;
                 AddNameTag(existing.gameObject, humanName);
                 AddHealthBar(existing.gameObject);
+                CharacterCostumeView.Apply(existing.gameObject, CharacterCostumeView.LocalEquippedCostumeId());
                 var gb = existing.GetComponent<GravityBody>();
                 if (gb != null) allPlayers.Add(gb);
                 #if UNITY_EDITOR

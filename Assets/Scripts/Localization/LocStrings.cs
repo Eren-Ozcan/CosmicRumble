@@ -152,6 +152,27 @@ namespace CosmicRumble.Localization
             ["{0} Gold"]         = new[] { "{0} Altın", "{0} 金币", "{0} de oro", "{0}ゴールド", "{0} 골드", "{0} Gold" },
             ["{0} Gem"]          = new[] { "{0} Gem", "{0} 宝石", "{0} gemas", "{0}ジェム", "{0} 젬", "{0} Edelsteine" },
 
+            // ── Chest odds (ChestOddsPanelUI): templates only, the numbers come from ChestConfig
+            ["ODDS"] = new[] { "ORANLAR", "概率", "PROBABILIDADES", "確率", "확률", "CHANCEN" },
+            ["CHEST ODDS"] = new[] { "SANDIK ORANLARI", "宝箱概率", "PROBABILIDADES DE LOS COFRES", "チェストの確率", "상자 확률", "TRUHEN-CHANCEN" },
+            ["VICTORY CHEST"] = new[] { "ZAFER SANDIĞI", "胜利宝箱", "COFRE DE VICTORIA", "勝利チェスト", "승리 상자", "SIEGTRUHE" },
+            ["Win a match to earn a chest, up to {0} a day. Its type is random:"] = new[] { "Maç kazanınca sandık alırsın, günde en fazla {0}. Türü rastgele belirlenir:", "赢得一场比赛即可获得一个宝箱，每天最多 {0} 个。宝箱类型随机：", "Gana una partida para conseguir un cofre, hasta {0} al día. Su tipo es aleatorio:", "試合に勝つとチェストを獲得できます（1日最大{0}個）。種類はランダムです：", "경기에서 이기면 상자를 얻습니다(하루 최대 {0}개). 상자 종류는 무작위입니다:", "Gewinne ein Match für eine Truhe, bis zu {0} pro Tag. Ihr Typ ist zufällig:" },
+            ["WHAT A CHEST CONTAINS"] = new[] { "SANDIKTAN NE ÇIKAR", "宝箱内容", "CONTENIDO DE LOS COFRES", "チェストの中身", "상자 구성품", "TRUHENINHALT" },
+            ["COMMON CHEST"] = new[] { "SIRADAN SANDIK", "普通宝箱", "COFRE COMÚN", "コモンチェスト", "커먼 상자", "GEWÖHNLICHE TRUHE" },
+            ["GOLD"] = new[] { "ALTIN", "金币", "ORO", "ゴールド", "골드", "GOLD" },
+            ["GEM"] = new[] { "GEM", "宝石", "GEMAS", "ジェム", "젬", "EDELSTEINE" },
+            ["COSTUME"] = new[] { "KOSTÜM", "装扮", "DISFRAZ", "コスチューム", "코스튬", "KOSTÜM" },
+            ["{0}%"] = new[] { "%{0}", "{0}%", "{0} %", "{0}%", "{0}%", "{0} %" },
+            ["Chests bought in the shop are always the type you pay for; only their contents are random."] = new[] { "Mağazadan alınan sandık her zaman ödediğin türdedir; yalnızca içeriği rastgeledir.", "在商店购买的宝箱类型始终与你支付的一致，只有内容是随机的。", "Los cofres comprados en la tienda son siempre del tipo que pagas; solo su contenido es aleatorio.", "ショップで購入したチェストは常に支払った種類です。中身だけがランダムです。", "상점에서 구매한 상자는 항상 결제한 종류이며, 내용물만 무작위입니다.", "Im Shop gekaufte Truhen haben immer den bezahlten Typ; nur ihr Inhalt ist zufällig." },
+            ["A costume drop gives one of the {0} chest costumes you don't own yet."] = new[] { "Kostüm çıkarsa, henüz sahip olmadığın {0} sandık kostümünden biri gelir.", "掉落装扮时，会从你尚未拥有的 {0} 件宝箱装扮中给出一件。", "Si sale un disfraz, será uno de los {0} disfraces de cofre que aún no tienes.", "コスチュームが出た場合、まだ持っていない{0}個のチェストコスチュームから1つが出ます。", "코스튬이 나오면 아직 보유하지 않은 상자 코스튬 {0}개 중 하나가 지급됩니다.", "Ein Kostüm-Drop ist eines der {0} Truhen-Kostüme, die du noch nicht hast." },
+            ["You own all {0} chest costumes, so chests drop no more costumes."] = new[] { "{0} sandık kostümünün hepsine sahipsin; sandıklardan artık kostüm çıkmaz.", "你已拥有全部 {0} 件宝箱装扮，宝箱不会再掉落装扮。", "Ya tienes los {0} disfraces de cofre, así que los cofres ya no dan disfraces.", "チェストコスチューム{0}個をすべて所持しているため、チェストからコスチュームは出ません。", "상자 코스튬 {0}개를 모두 보유하고 있어 더 이상 상자에서 코스튬이 나오지 않습니다.", "Du besitzt alle {0} Truhen-Kostüme, daher geben Truhen keine Kostüme mehr." },
+            ["The odds can't be shown right now."] = new[] { "Oranlar şu anda gösterilemiyor.", "暂时无法显示概率。", "Las probabilidades no se pueden mostrar ahora.", "現在、確率を表示できません。", "지금은 확률을 표시할 수 없습니다.", "Die Chancen können gerade nicht angezeigt werden." },
+
+            // ── Purchase notice (PurchaseNoticeUI): a store order whose receipt did not validate
+            ["PURCHASE NOT VERIFIED"] = new[] { "SATIN ALMA DOĞRULANAMADI", "购买未能验证", "COMPRA NO VERIFICADA", "購入を確認できませんでした", "구매를 확인할 수 없음", "KAUF NICHT BESTÄTIGT" },
+            ["We couldn't verify this purchase, so no gems were added. If you were charged, contact us through the game's Google Play page."] = new[] { "Bu satın alma doğrulanamadı, bu yüzden gem eklenmedi. Ücret alındıysa oyunun Google Play sayfasından bize ulaşın.", "无法验证此次购买，因此未添加宝石。如果您已被扣款，请通过游戏的 Google Play 页面联系我们。", "No pudimos verificar esta compra, así que no se añadieron gemas. Si se te cobró, contáctanos desde la página del juego en Google Play.", "この購入を確認できなかったため、ジェムは追加されていません。請求された場合は、ゲームのGoogle Playページからお問い合わせください。", "이 구매를 확인할 수 없어 젬이 추가되지 않았습니다. 요금이 청구되었다면 게임의 Google Play 페이지를 통해 문의해 주세요.", "Wir konnten diesen Kauf nicht bestätigen, daher wurden keine Edelsteine gutgeschrieben. Falls dir etwas berechnet wurde, kontaktiere uns über die Google-Play-Seite des Spiels." },
+            ["OK"] = new[] { "TAMAM", "确定", "ACEPTAR", "OK", "확인", "OK" },
+
             // ── Leaderboard ──────────────────────────────────────────────────
             ["REFRESH"]          = new[] { "YENİLE", "刷新", "ACTUALIZAR", "更新", "새로고침", "AKTUALISIEREN" },
             ["Loading..."]       = new[] { "Yükleniyor...", "加载中...", "Cargando...", "読み込み中...", "로딩 중...", "Wird geladen..." },
