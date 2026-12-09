@@ -15,6 +15,9 @@ public static class SpawnPositioning
     /// <summary>Yüzey noktasının dışına eklenen mesafe (pivot → ayak + buffer).</summary>
     public static float SpawnLift = 0.5f;
 
+    /// <summary>A planet needs this share of the largest gravity radius to be a spawn planet.</summary>
+    public const float SpawnPlanetMinShare = 0.6f;
+
     public struct SpawnSlot
     {
         public Vector3 position;
@@ -29,6 +32,10 @@ public static class SpawnPositioning
         var result = new List<SpawnSlot>();
         if (sortedPlanets == null || sortedPlanets.Count == 0 || totalPlayers <= 0)
             return result;
+
+        // Moons only bend shots; nobody starts on them. The list is sorted by gravity radius.
+        float minGravityRadius = sortedPlanets[0].gravityRadius * SpawnPlanetMinShare;
+        sortedPlanets = sortedPlanets.FindAll(p => p.gravityRadius >= minGravityRadius);
 
         int numPlanets = Mathf.Min(sortedPlanets.Count, totalPlayers);
 
@@ -94,6 +101,8 @@ public static class SpawnPositioning
             if (h.collider == null) continue;
             if (IsCircleTrigger(h.collider)) continue;         // gravity/core → atla
             if (h.collider.attachedRigidbody != null) continue; // karakter → atla
+            // The ray starts far out and can cross another planet or a moon first.
+            if (h.collider.transform.root != planet.transform.root) continue;
 
             Vector2 surface = h.point;
             Vector2 up      = (surface - center).normalized;

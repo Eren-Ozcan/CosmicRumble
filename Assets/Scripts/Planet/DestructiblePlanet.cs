@@ -50,8 +50,16 @@ public class DestructiblePlanet : MonoBehaviour
     private int nonCorePixelsRemaining = -1;
     private bool destroyedFired;
 
-    private void Start()
+    private void Start() => Prepare();
+
+    /// <summary>
+    /// Copies the sprite and builds the collider. Runs in Start, or earlier: MatchMap calls it for
+    /// the planets it builds, because spawning raycasts against the collider before their Start.
+    /// </summary>
+    public void Prepare()
     {
+        if (runtimeTex != null) return;
+
         sr = GetComponent<SpriteRenderer>();
         if (sr == null)
         {
@@ -167,7 +175,8 @@ public class DestructiblePlanet : MonoBehaviour
     public void ApplyExplosionNow(Vector2 worldPos, float radiusWorld, float forceStrength, bool isReplay)
     {
         if (radiusWorld <= 0f) return;
-        if (runtimeTex == null) return; // Start() henüz çalışmadıysa (savunma)
+        Prepare();
+        if (runtimeTex == null) return; // no sprite, nothing to destroy
 
         // 1) Patlama kuvvetini etraftaki objelere uygula
         ApplyExplosionForce(worldPos, radiusWorld, forceStrength);

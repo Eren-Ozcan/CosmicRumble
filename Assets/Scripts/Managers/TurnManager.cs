@@ -49,11 +49,17 @@ public partial class TurnManager : NetworkBehaviour
     // Bir kez true olduktan sonra asla geri alinmaz: "online baslamis mac" kalici bir gercektir.
     private bool _wasOnline = false;
 
+    /// <summary>True once this match was networked, also after the connection is gone.</summary>
+    public bool WasOnline => _wasOnline;
+
     // Tur zamanlayıcısının client'lara yansıması: Update'teki tur mantığı yalnız server'da
     // çalıştığı için TurnTimerUI client makinede hiç güncellenmiyordu (donuk sayaç).
     // Server her frame kalan süreyi yazar, client'lar salt-okur gösterir.
     private readonly NetworkVariable<float> netTurnTimer =
         new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    /// <summary>MapCatalog index of the match map; the server's choice, applied on every client.</summary>
+    private readonly NetworkVariable<int> netMapIndex =
+        new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private readonly NetworkVariable<float> netTurnDuration =
         new NetworkVariable<float>(15f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -217,6 +223,10 @@ public partial class TurnManager : NetworkBehaviour
         base.OnNetworkSpawn();
 
         _wasOnline = true;
+
+        // Before anything reads the planets: explosions and spawns refer to this map.
+        if (IsServer) netMapIndex.Value = MatchMap.CurrentIndex;
+        else          MatchMap.Apply(netMapIndex.Value);
 
         // Reconnect kimlik doğrulaması: her client (ilk bağlantı + rejoin) game sahnesine
         // senkronize olunca kendi UGS PlayerId'sini server'a bildirir. NetworkPlayerSpawner,
