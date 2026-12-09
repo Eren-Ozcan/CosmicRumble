@@ -292,7 +292,11 @@ public class UIManager : MonoBehaviour
     public void ShowGameOver(string winnerName, long xpEarned = 0, long goldEarned = 0)
     {
         if (gameOverPanel != null)
-            gameOverPanel.SetActive(true);
+        {
+            gameOverPanel.SetActive(true);   // first: TMP outlines need an awake text
+            MatchEndStyle.ApplyResult(this);
+            MatchEndStyle.BringToFront(gameOverPanel);
+        }
 
         if (winnerText != null)
             winnerText.text = winnerName != null
@@ -312,7 +316,24 @@ public class UIManager : MonoBehaviour
     public void OnOKButtonClicked()
     {
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
-        if (endGameMenuPanel != null) endGameMenuPanel.SetActive(true);
+        ShowEndGameMenu();
+    }
+
+    void ShowEndGameMenu()
+    {
+        if (endGameMenuPanel == null) return;
+        endGameMenuPanel.SetActive(true);   // first: TMP outlines need an awake text
+        MatchEndStyle.ApplyMenu(this);
+        MatchEndStyle.BringToFront(endGameMenuPanel);
+    }
+
+    /// <summary>Offline rematch with the same map and bots (LobbyData keeps them).</summary>
+    public void OnPlayAgainClicked()
+    {
+        if (SceneFader.Instance != null)
+            SceneFader.Instance.FadeToScene(SceneNames.Game);
+        else
+            SceneManager.LoadScene(SceneNames.Game);
     }
 
     /// <summary>Return to Main Menu button.</summary>
@@ -342,7 +363,7 @@ public class UIManager : MonoBehaviour
         if (freeCamera != null) freeCamera.enabled = false;
         foreach (var go in gameplayUIRoots)
             if (go != null) go.SetActive(true);
-        if (endGameMenuPanel != null) endGameMenuPanel.SetActive(true);
+        ShowEndGameMenu();
     }
 
     /// <summary>Onay beklerken ekranda kısa bir mesaj gösterir (opsiyonel TMP alanı atanmışsa).</summary>
