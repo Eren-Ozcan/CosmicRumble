@@ -24,7 +24,7 @@ public static class UiTheme
     public static readonly Color BgSpaceMid  = Hex(0x1B1140);
     public static readonly Color MenuGradTop = Hex(0x2B1A66);       // menü/giriş dikey gradyanı
     public static readonly Color MenuGradBot = Hex(0x571A54);
-    public static readonly Color Backdrop    = Hex(0x060510, 0.72f); // modal arkası karartma
+    public static readonly Color Backdrop    = Hex(0x060510, 0.84f); // modal arkası karartma
 
     // ── Yüzeyler ─────────────────────────────────────────────────────────────
     public static readonly Color Card      = Hex(0x121229, 0.98f);  // panel/modal gövdesi
@@ -131,4 +131,28 @@ public static class UiTheme
     public const float FontBodySmall   = 14f;
     public const float FontHelper      = 12f;
     public const float FontMicro       = 11f;
+
+    // ── Panel sizes ──────────────────────────────────────────────────────────
+    /// <summary>Standard panel card in design units. UiKit.FitCard scales it to the screen.</summary>
+    public const float PanelW = 1120f;
+    public const float PanelH = 640f;
+    /// <summary>Largest factor a card may grow by, and the share of the screen it may fill.</summary>
+    public const float CardMaxScale   = 1.5f;
+    public const float CardFillWidth  = 0.94f;
+    public const float CardFillHeight = 0.92f;
+
+    /// <summary>
+    /// Phone-readable size for text on a panel card. The old kit sizes (11-20) were unreadable
+    /// on a phone; every panel helper maps its size through this one table.
+    /// </summary>
+    public static float Readable(float size)
+    {
+        if (size <= 13f) return 18f;
+        if (size <= 15f) return 20f;
+        if (size <= 17f) return 22f;
+        if (size <= 20f) return 25f;
+        if (size <= 24f) return 28f;
+        if (size <= 34f) return 38f;
+        return size;
+    }
 }

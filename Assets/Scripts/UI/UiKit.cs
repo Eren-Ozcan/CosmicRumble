@@ -52,15 +52,15 @@ public static class UiKit
     /// <summary>Butonun basılı/hover renklerini normal renginden türetir (tutarlı geri bildirim).</summary>
     public static ColorBlock ButtonColors(Color normal)
     {
-        Color hover = Color.Lerp(normal, Color.white, 0.18f);
-        Color press = new Color(normal.r * 0.65f, normal.g * 0.65f, normal.b * 0.65f, normal.a);
+        // The tint is multiplied with the Image's own colour. Returning the body colour here
+        // squared it: dark plates turned black and every green/blue button went muddy.
         return new ColorBlock
         {
-            normalColor      = normal,
-            highlightedColor = hover,
-            pressedColor     = press,
-            selectedColor    = hover,
-            disabledColor    = new Color(normal.r, normal.g, normal.b, 0.35f),
+            normalColor      = new Color(1f, 1f, 1f, 1f),
+            highlightedColor = new Color(0.90f, 0.90f, 0.90f, 1f),
+            pressedColor     = new Color(0.68f, 0.68f, 0.68f, 1f),
+            selectedColor    = new Color(1f, 1f, 1f, 1f),
+            disabledColor    = new Color(0.55f, 0.55f, 0.60f, 0.55f),
             colorMultiplier  = 1f,
             fadeDuration     = 0.08f
         };
@@ -220,6 +220,82 @@ public static class UiKit
     {
         var fx = go.AddComponent<UiPopIn>();
         fx.duration = duration;
+    }
+
+    /// <summary>
+    /// Scales a centred card so it fills the screen on every aspect ratio. Layout inside the card
+    /// stays in design units; only the card's scale changes.
+    /// </summary>
+    public static void FitCard(GameObject card, float maxScale = UiTheme.CardMaxScale)
+    {
+        card.AddComponent<UiFitCard>().maxScale = maxScale;
+    }
+
+    /// <summary>
+    /// Raises a panel text to its phone-readable size (UiTheme.Readable). The text shrinks back
+    /// towards its old size instead of being cut when a translation is too long for the box.
+    /// </summary>
+    public static void Readable(TMPro.TMP_Text txt)
+    {
+        float old = txt.fontSize;
+        float big = UiTheme.Readable(old);
+        txt.fontSize         = big;
+        txt.enableAutoSizing = true;
+        txt.fontSizeMin      = Mathf.Min(old, big);
+        txt.fontSizeMax      = big;
+
+        var rt = txt.rectTransform;
+        if (rt.sizeDelta.y > 0f && rt.sizeDelta.y < big * 1.35f)
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, big * 1.35f);
+    }
+
+    /// <summary>Gold coin or gem drawn from the kit's primitives; the one currency sign in the UI.</summary>
+    public static GameObject CurrencyIcon(GameObject parent, bool gem, Vector2 anchor, Vector2 pos, float size)
+    {
+        var root = new GameObject(gem ? "GemIcon" : "CoinIcon", typeof(RectTransform));
+        root.transform.SetParent(parent.transform, false);
+        var rt = (RectTransform)root.transform;
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.sizeDelta = new Vector2(size, size);
+        rt.anchoredPosition = pos;
+
+        Color body = gem ? UiTheme.GemChip : UiTheme.GoldChip;
+        if (gem)
+        {
+            float s = size * 0.70f;
+            IconPart(root, RoundedSprite, EdgeOf(body), new Vector2(s, s), Vector2.zero, 45f);
+            IconPart(root, RoundedSprite, body, new Vector2(s * 0.80f, s * 0.80f), Vector2.zero, 45f);
+            IconPart(root, RoundedSprite, Color.Lerp(body, Color.white, 0.65f),
+                new Vector2(s * 0.36f, s * 0.36f), new Vector2(-size * 0.09f, size * 0.11f), 45f);
+        }
+        else
+        {
+            IconPart(root, CircleSprite, UiTheme.GoldEdge, new Vector2(size, size), Vector2.zero, 0f);
+            IconPart(root, CircleSprite, body, new Vector2(size * 0.84f, size * 0.84f), Vector2.zero, 0f);
+            IconPart(root, CircleSprite, Color.Lerp(body, Color.white, 0.45f),
+                new Vector2(size * 0.50f, size * 0.50f), Vector2.zero, 0f);
+        }
+        return root;
+    }
+
+    static void IconPart(GameObject parent, Sprite sprite, Color color, Vector2 size, Vector2 pos, float angle)
+    {
+        var go = new GameObject("Part");
+        go.transform.SetParent(parent.transform, false);
+        var img = go.AddComponent<Image>();
+        img.sprite = sprite;
+        if (sprite == RoundedSprite)
+        {
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = Mathf.Max(1f, 120f / Mathf.Max(1f, size.x));
+        }
+        img.color = color;
+        img.raycastTarget = false;
+        var rt = img.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = pos;
+        rt.localRotation = Quaternion.Euler(0f, 0f, angle);
     }
 
     /// <summary>Sürekli, çok hafif nefes alma ölçeği — tek birincil eylem butonu için (OYNA).</summary>
@@ -502,6 +578,17 @@ public class UiPopIn : MonoBehaviour
 {
     public float duration = 0.16f;
     CanvasGroup _cg;
+    UiFitCard   _fit;
+
+    /// <summary>The card's own scale (UiFitCard); the pop plays on top of it.</summary>
+    float BaseScale
+    {
+        get
+        {
+            if (_fit == null) _fit = GetComponent<UiFitCard>();
+            return _fit != null ? _fit.Scale : 1f;
+        }
+    }
 
     void OnEnable()
     {
@@ -524,11 +611,11 @@ public class UiPopIn : MonoBehaviour
             float k = Mathf.Clamp01(t / duration);
             // ease-out-back: hafif taşma ile oturur
             float s = 1f + 1.4f * Mathf.Pow(k - 1f, 3) + 0.4f * Mathf.Pow(k - 1f, 2);
-            transform.localScale = Vector3.one * Mathf.LerpUnclamped(0.92f, 1f, s);
+            transform.localScale = Vector3.one * (BaseScale * Mathf.LerpUnclamped(0.92f, 1f, s));
             _cg.alpha = k;
             yield return null;
         }
-        transform.localScale = Vector3.one;
+        transform.localScale = Vector3.one * BaseScale;
         _cg.alpha = 1f;
     }
 }
@@ -547,5 +634,40 @@ public class UiPulse : MonoBehaviour
     {
         float s = 1f + Mathf.Sin(Time.unscaledTime * speed) * amount;
         transform.localScale = _baseScale * s;
+    }
+}
+
+/// <summary>Keeps a centred card as large as the screen allows. Added by UiKit.FitCard.</summary>
+public class UiFitCard : MonoBehaviour
+{
+    public float maxScale = UiTheme.CardMaxScale;
+
+    Vector2 _screen, _card;
+    float   _scale = 1f;
+
+    public float Scale { get { Measure(); return _scale; } }
+
+    void OnEnable()   => Apply(true);
+    void LateUpdate() => Apply(false);
+
+    bool Measure()
+    {
+        var rt     = (RectTransform)transform;
+        var parent = rt.parent as RectTransform;
+        if (parent == null) return false;
+        Vector2 screen = parent.rect.size, card = rt.rect.size;
+        if (screen.x <= 0f || card.x <= 0f || card.y <= 0f) return false;
+        if (screen == _screen && card == _card) return false;
+        _screen = screen;
+        _card   = card;
+        _scale  = Mathf.Min(maxScale,
+            screen.x * UiTheme.CardFillWidth  / card.x,
+            screen.y * UiTheme.CardFillHeight / card.y);
+        return true;
+    }
+
+    void Apply(bool force)
+    {
+        if (Measure() || force) transform.localScale = Vector3.one * _scale;
     }
 }
