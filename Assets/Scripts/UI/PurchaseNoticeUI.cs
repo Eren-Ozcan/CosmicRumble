@@ -76,6 +76,7 @@ public class PurchaseNoticeUI : MonoBehaviour
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, UiTheme.Stroke);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
         var cardRt = cardImg.rectTransform;
         cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
         cardRt.sizeDelta = new Vector2(820, 440);
@@ -88,14 +89,14 @@ public class PurchaseNoticeUI : MonoBehaviour
         title.textWrappingMode = TextWrappingModes.NoWrap;
         title.enableAutoSizing = true;
         title.fontSizeMin      = UiTheme.FontButton;
-        title.fontSizeMax      = UiTheme.FontPanelTitle;
+        title.fontSizeMax      = UiTheme.Readable(UiTheme.FontPanelTitle);
 
         var body = Text(card, "Body",
             Loc.T("We couldn't verify this purchase, so no gems were added. If you were charged, contact us through the game's Google Play page."),
             UiTheme.FontBody, UiTheme.TextPrimary, new Vector2(0, 30), new Vector2(700, 170));
         body.enableAutoSizing = true;
         body.fontSizeMin      = UiTheme.FontBodySmall;
-        body.fontSizeMax      = UiTheme.FontBody;
+        body.fontSizeMax      = UiTheme.Readable(UiTheme.FontBody);
 
         BuildOkButton(card, new Vector2(0, -140));
 
@@ -132,7 +133,7 @@ public class PurchaseNoticeUI : MonoBehaviour
         lbl.textWrappingMode = TextWrappingModes.NoWrap;
         lbl.enableAutoSizing = true;
         lbl.fontSizeMin      = UiTheme.FontBodySmall;
-        lbl.fontSizeMax      = UiTheme.FontButtonBig;
+        lbl.fontSizeMax      = UiTheme.Readable(UiTheme.FontButtonBig);
         Stretch(lbl.rectTransform);
         lbl.rectTransform.offsetMin = new Vector2(12f, 0f);
         lbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
@@ -162,6 +163,7 @@ public class PurchaseNoticeUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = pos;
+        UiKit.Readable(txt);
         return txt;
     }
 }

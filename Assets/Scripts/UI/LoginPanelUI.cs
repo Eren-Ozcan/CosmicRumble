@@ -106,7 +106,7 @@ public class LoginPanelUI : MonoBehaviour
         _root = new GameObject("LoginRoot");
         _root.transform.SetParent(canvasGO.transform, false);
         var overlay = _root.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         var overlayRt = overlay.rectTransform;
         overlayRt.anchorMin = Vector2.zero;
         overlayRt.anchorMax = Vector2.one;
@@ -121,6 +121,7 @@ public class LoginPanelUI : MonoBehaviour
         UiKit.Shadow(cardGO, 8f, 0.55f);
         UiKit.Stroke(cardGO, StrokeCol);
         UiKit.Pop(cardGO);
+        UiKit.FitCard(cardGO);
         _card = cardImg.rectTransform;
         _card.anchorMin = _card.anchorMax = new Vector2(0.5f, 0.5f);
         _card.sizeDelta = new Vector2(440, 540);
@@ -308,6 +309,7 @@ public class LoginPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -343,7 +345,7 @@ public class LoginPanelUI : MonoBehaviour
         var phGO  = new GameObject("Placeholder"); phGO.transform.SetParent(areaGO.transform, false);
         var phTxt = phGO.AddComponent<TextMeshProUGUI>();
         phTxt.text      = placeholder;
-        phTxt.fontSize  = 16;
+        phTxt.fontSize  = 20;
         phTxt.color     = new Color(0.5f, 0.5f, 0.6f, 1f);
         phTxt.alignment = TextAlignmentOptions.Left;
         var phRt = phTxt.rectTransform;
@@ -353,7 +355,7 @@ public class LoginPanelUI : MonoBehaviour
         // Main text
         var txtGO  = new GameObject("Text"); txtGO.transform.SetParent(areaGO.transform, false);
         var mainTxt = txtGO.AddComponent<TextMeshProUGUI>();
-        mainTxt.fontSize  = 16;
+        mainTxt.fontSize  = 20;
         mainTxt.color     = Color.white;
         mainTxt.alignment = TextAlignmentOptions.Left;
         var txtRt = mainTxt.rectTransform;
@@ -396,6 +398,7 @@ public class LoginPanelUI : MonoBehaviour
         txt.fontStyle = FontStyles.Bold;
         txt.color     = Color.white;
         txt.alignment = TextAlignmentOptions.Center;
+        UiKit.Readable(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
         trt.offsetMin = trt.offsetMax = Vector2.zero;

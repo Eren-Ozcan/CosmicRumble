@@ -32,7 +32,6 @@ public class ShopPanelUI : MonoBehaviour
 
     GameObject _panelRoot;
     TextMeshProUGUI[] _priceTexts;
-    TextMeshProUGUI[] _buyHints;
     Button[] _buyButtons;
     Button _rareChestBtn, _epicChestBtn;
     IAPManager _iapSubscribed;
@@ -137,10 +136,6 @@ public class ShopPanelUI : MonoBehaviour
             _priceTexts[i].text = ready ? price : Loc.T("Unavailable");
             if (i < _buyButtons.Length && _buyButtons[i] != null)
                 _buyButtons[i].interactable = ready;
-            // Fiyat yokken kartta "Kullanılamıyor" yazısının altında bir de "SATIN AL" ipucu
-            // duruyordu — aynı anda hem satılamaz hem satın al diyen bir kart.
-            if (i < _buyHints.Length && _buyHints[i] != null)
-                _buyHints[i].gameObject.SetActive(ready);
         }
     }
 
@@ -163,12 +158,11 @@ public class ShopPanelUI : MonoBehaviour
         _panelRoot = new GameObject("ShopPanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         var packs = IAPManager.GemPacks;
         _priceTexts = new TextMeshProUGUI[packs.Length];
-        _buyHints   = new TextMeshProUGUI[packs.Length];
         _buyButtons = new Button[packs.Length];
 
         // Kart: 5 paket yan yana rahat sığsın (yatay telefon ekranı)
@@ -180,24 +174,22 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, StrokeCol);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
         var cardRt = cardImg.rectTransform;
         cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
         // 560 → 700: altta sandık şeridi; 700 → 740: the strip's header row now holds the
         // ODDS button, which needs the full minimum tap height between the packs and the offers.
-        cardRt.sizeDelta = new Vector2(1060, 740);
+        cardRt.sizeDelta = new Vector2(UiTheme.PanelW, UiTheme.PanelH);
         cardRt.anchoredPosition = Vector2.zero;
 
         var title = MakeText(card, "Title", Loc.T("SHOP"), 30,
-            new Vector2(0.5f, 0.92f), new Vector2(500, 46), GemColor);
+            new Vector2(0.5f, 0.945f), new Vector2(500, 46), GemColor);
         title.fontStyle = FontStyles.Bold;
-
-        MakeText(card, "Subtitle", Loc.T("Gem packs — for costumes and chests"), 14,
-            new Vector2(0.5f, 0.845f), new Vector2(600, 24), TextSec);
 
         UiKit.CloseButton(card, Hide);
 
         // ── Paket kartları: yatay sıra ───────────────────────────────────
-        float packW   = 188f;
+        float packW   = 198f;
         float gap     = 14f;
         float totalW  = packs.Length * packW + (packs.Length - 1) * gap;
         float startX  = -totalW * 0.5f + packW * 0.5f;
@@ -205,14 +197,14 @@ public class ShopPanelUI : MonoBehaviour
         for (int i = 0; i < packs.Length; i++)
         {
             BuildPackCard(card, packs[i], i,
-                new Vector2(startX + i * (packW + gap), 30f), new Vector2(packW, 360f));
+                new Vector2(startX + i * (packW + gap), 56f), new Vector2(packW, 330f));
         }
 
         BuildChestStrip(card);
 
         // Tasarim 08'in alt notu - odemenin nereden gectigi magaza ekraninda yazili olmali.
         MakeText(card, "StoreNote", Loc.T("Purchases are charged through Google Play / App Store."), 13,
-            new Vector2(0.5f, 0.035f), new Vector2(760, 22), TextSec);
+            new Vector2(0.5f, 0.045f), new Vector2(1000, 26), TextSec);
 
         _panelRoot.AddComponent<EscapeListener>().OnEscape = Hide;
         _panelRoot.SetActive(false);
@@ -223,9 +215,9 @@ public class ShopPanelUI : MonoBehaviour
     void BuildChestStrip(GameObject card)
     {
         var header = MakeText(card, "ChestHeader", Loc.T("CHESTS"), 20,
-            new Vector2(0.5f, 0.5f), new Vector2(300, 30), BadgeGold);
+            new Vector2(0.5f, 0.5f), new Vector2(150, 34), BadgeGold);
         header.fontStyle = FontStyles.Bold;
-        header.rectTransform.anchoredPosition = new Vector2(0, -190);
+        header.rectTransform.anchoredPosition = new Vector2(-448, -190);
 
         long rareGold = ChestManager.Instance != null
             ? ChestManager.Instance.GetChestGoldPrice(ChestType.Rare) : 800;
@@ -234,17 +226,17 @@ public class ShopPanelUI : MonoBehaviour
 
         _rareChestBtn = BuildChestOffer(card, "btn_chest_rare",
             Loc.T("RARE CHEST"), string.Format(Loc.T("{0} Gold"), rareGold),
-            BadgeGold, new Vector2(-215, -280),
+            BadgeGold, new Vector2(-196, -190),
             () => TryBuyChest(ChestType.Rare));
 
         _epicChestBtn = BuildChestOffer(card, "btn_chest_epic",
             Loc.T("EPIC CHEST"), string.Format(Loc.T("{0} Gem"), epicGem),
-            GemColor, new Vector2(215, -280),
+            GemColor, new Vector2(146, -190),
             () => TryBuyChest(ChestType.Epic));
 
         // The Epic chest costs gems, so its odds must be readable before the purchase
-        // (Google Play's loot box disclosure). It sits on the header row, beside "CHESTS".
-        BuildChestOddsButton(card, new Vector2(300, -190));
+        // (Google Play's loot box disclosure). It sits on the header row, at the right end of the chest row.
+        BuildChestOddsButton(card, new Vector2(422, -190));
     }
 
     /// <summary>Opens ChestOddsPanelUI. Kit plate, UiTheme colours, minimum tap height.</summary>
@@ -259,7 +251,7 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.Stroke(go, UiTheme.Stroke, UiTheme.CornerPlate);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(220, UiTheme.MinTouchSize + 4f);
+        rt.sizeDelta = new Vector2(196, 96f);
         rt.anchoredPosition = pos;
 
         var btn = go.AddComponent<Button>();
@@ -276,7 +268,7 @@ public class ShopPanelUI : MonoBehaviour
         // "PROBABILIDADES" is the longest label (Spanish): shrink before cutting it.
         lbl.enableAutoSizing = true;
         lbl.fontSizeMin      = UiTheme.FontBodySmall;
-        lbl.fontSizeMax      = UiTheme.FontButton;
+        lbl.fontSizeMax      = UiTheme.Readable(UiTheme.FontButton);
         StretchFull(lbl.rectTransform);
         lbl.rectTransform.offsetMin = new Vector2(12f, 0f);
         lbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
@@ -296,7 +288,7 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.Stroke(go, new Color(accent.r, accent.g, accent.b, 0.45f), 1.4f);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(390, 96);
+        rt.sizeDelta = new Vector2(330, 96);
         rt.anchoredPosition = pos;
 
         var btn = go.AddComponent<Button>();
@@ -307,12 +299,12 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.Hover(go);
 
         var titleTxt = MakeText(go, "Title", title, 19,
-            new Vector2(0.5f, 0.5f), new Vector2(360, 28), Color.white);
+            new Vector2(0.5f, 0.5f), new Vector2(300, 28), Color.white);
         titleTxt.fontStyle = FontStyles.Bold;
         titleTxt.rectTransform.anchoredPosition = new Vector2(0, 16);
 
         MakeText(go, "Price", price, 16,
-            new Vector2(0.5f, 0.5f), new Vector2(360, 24), accent)
+            new Vector2(0.5f, 0.5f), new Vector2(300, 24), accent)
             .rectTransform.anchoredPosition = new Vector2(0, -18);
 
         return btn;
@@ -403,36 +395,18 @@ public class ShopPanelUI : MonoBehaviour
             StretchFull(bTxt.rectTransform);
         }
 
-        // Gem ikonu (renkli daire + iç parlama)
-        var gemGO = new GameObject("GemIcon");
-        gemGO.transform.SetParent(cardGO.transform, false);
-        var gemImg = gemGO.AddComponent<Image>();
-        gemImg.sprite = UiKit.CircleSprite;
-        gemImg.color  = new Color(GemColor.r, GemColor.g, GemColor.b, 0.25f);
-        var gemRt = gemImg.rectTransform;
-        gemRt.anchorMin = gemRt.anchorMax = new Vector2(0.5f, 1f);
-        gemRt.sizeDelta = new Vector2(92, 92);
-        gemRt.anchoredPosition = new Vector2(0, -86);
-
-        var gemInnerGO = new GameObject("GemInner");
-        gemInnerGO.transform.SetParent(gemGO.transform, false);
-        var gemInner = gemInnerGO.AddComponent<Image>();
-        gemInner.sprite = UiKit.CircleSprite;
-        gemInner.color  = GemColor;
-        var giRt = gemInner.rectTransform;
-        giRt.anchorMin = giRt.anchorMax = new Vector2(0.5f, 0.5f);
-        giRt.sizeDelta = new Vector2(56, 56);
-        giRt.anchoredPosition = Vector2.zero;
+        // Bigger packs show a bigger gem, so the row reads as a ladder without the numbers.
+        UiKit.CurrencyIcon(cardGO, true, new Vector2(0.5f, 1f), new Vector2(0, -84), 76f + index * 12f);
 
         // Miktar (büyük) + ad (küçük)
-        var amount = MakeText(cardGO, "Amount", $"{pack.gemAmount}", 34,
-            new Vector2(0.5f, 1f), new Vector2(160, 44), Color.white);
+        var amount = MakeText(cardGO, "Amount", $"{pack.gemAmount}", 44,
+            new Vector2(0.5f, 1f), new Vector2(180, 56), Color.white);
         amount.fontStyle = FontStyles.Bold;
         amount.rectTransform.anchoredPosition = new Vector2(0, -166);
 
         MakeText(cardGO, "GemLbl", "GEM", 14,
             new Vector2(0.5f, 1f), new Vector2(160, 22), GemColor)
-            .rectTransform.anchoredPosition = new Vector2(0, -196);
+            .rectTransform.anchoredPosition = new Vector2(0, -202);
 
         // Satın al butonu (fiyat butonun üstünde)
         var buyGO = new GameObject("btn_buy");
@@ -454,17 +428,12 @@ public class ShopPanelUI : MonoBehaviour
         var buyRt = buyImg.rectTransform;
         buyRt.anchorMin = buyRt.anchorMax = new Vector2(0.5f, 0f);
         buyRt.sizeDelta = new Vector2(size.x - 28f, 76);
-        buyRt.anchoredPosition = new Vector2(0, 46);
+        buyRt.anchoredPosition = new Vector2(0, 52);
 
-        _priceTexts[index] = MakeText(buyGO, "Price", Loc.T("Unavailable"), 17,
+        _priceTexts[index] = MakeText(buyGO, "Price", Loc.T("Unavailable"), 24,
             new Vector2(0.5f, 0.5f), Vector2.zero, Color.white);
         _priceTexts[index].fontStyle = FontStyles.Bold;
         StretchFull(_priceTexts[index].rectTransform);
-
-        _buyHints[index] = MakeText(cardGO, "BuyHint", Loc.T("BUY"), 12,
-            new Vector2(0.5f, 0f), new Vector2(140, 20), TextSec);
-        _buyHints[index].rectTransform.anchoredPosition = new Vector2(0, 16);
-        _buyHints[index].gameObject.SetActive(false);   // fiyat gelene kadar gizli
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -493,6 +462,7 @@ public class ShopPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 }

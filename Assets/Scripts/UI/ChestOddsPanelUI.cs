@@ -161,6 +161,7 @@ public class ChestOddsPanelUI : MonoBehaviour
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, UiTheme.Stroke);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
         var cardRt = cardImg.rectTransform;
         cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
         cardRt.sizeDelta = new Vector2(1000, 680);
@@ -173,7 +174,7 @@ public class ChestOddsPanelUI : MonoBehaviour
         title.textWrappingMode = TextWrappingModes.NoWrap;
         title.enableAutoSizing = true;
         title.fontSizeMin      = UiTheme.FontButtonBig;
-        title.fontSizeMax      = UiTheme.FontPanelTitle;
+        title.fontSizeMax      = UiTheme.Readable(UiTheme.FontPanelTitle);
 
         _unavailable = Text(card, "Unavailable", Loc.T("The odds can't be shown right now."),
             UiTheme.FontBody, UiTheme.TextDim, new Vector2(0, 0), new Vector2(800, 60));
@@ -212,10 +213,10 @@ public class ChestOddsPanelUI : MonoBehaviour
         // ── Notes ───────────────────────────────────────────────────────
         Text(_content, "ShopNote",
             Loc.T("Chests bought in the shop are always the type you pay for; only their contents are random."),
-            UiTheme.FontBodySmall, UiTheme.TextMuted, new Vector2(0, -212), new Vector2(900, 44));
+            UiTheme.FontBodySmall, UiTheme.TextMuted, new Vector2(0, -214), new Vector2(900, 50));
 
         _costumeNote = Text(_content, "CostumeNote", string.Empty, UiTheme.FontBodySmall,
-            UiTheme.TextMuted, new Vector2(0, -262), new Vector2(900, 44));
+            UiTheme.TextMuted, new Vector2(0, -270), new Vector2(900, 50));
 
         // Last child, so nothing in the content stretch is drawn over the kit's X.
         UiKit.CloseButton(card, Hide);
@@ -314,6 +315,7 @@ public class ChestOddsPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = pos;
+        UiKit.Readable(txt);
         return txt;
     }
 }
