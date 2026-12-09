@@ -357,18 +357,84 @@ public class MainMenuUI : MonoBehaviour
     /// <summary>Dekor: alt ufukta büyük gezegen + küçük bir ay (derinlik hissi).</summary>
     void BuildLobbyDecor()
     {
-        // MakeCircleDecor her çağrıda SetAsFirstSibling yapar → SON oluşturulan en arkada çizilir.
-        // Gezegen önce, rim (hale) sonra oluşturulur ki rim gezegenin ARKASINA düşsün ve yalnızca
-        // üst kenardan 12px'lik ince bir atmosfer parlaması olarak görünsün.
-        MakeCircleDecor(_mainPanel, "PlanetHorizon", new Vector2(0.42f, 0f), new Vector2(-80, -486),
-            1250, new Color(0.11f, 0.09f, 0.24f, 1f));
-        MakeCircleDecor(_mainPanel, "PlanetRim",     new Vector2(0.42f, 0f), new Vector2(-80, -474),
-            1250, new Color(0.25f, 0.32f, 0.70f, 0.35f));
-        MakeCircleDecor(_mainPanel, "Moon",          new Vector2(0.74f, 0.72f), Vector2.zero,
+        // MakeCircleDecor puts each object first in the hierarchy, so the LAST one made is drawn
+        // furthest back: planet, then the thin rim behind it, then the soft halo.
+        var planet = MakeCircleDecor(_mainPanel, "PlanetHorizon", new Vector2(HeroAnchorX, 0f),
+            new Vector2(0, HeroPlanetY), HeroPlanetDia, new Color(0.11f, 0.09f, 0.24f, 1f));
+        var art = MapArt.Planet(0);
+        if (art != null)
+        {
+            // The solid body is 1024 of the art's 1280 px.
+            planet.sprite = art;
+            planet.color  = new Color(0.62f, 0.66f, 0.86f, 1f);
+            planet.rectTransform.sizeDelta = Vector2.one * (HeroPlanetDia * 1280f / 1024f);
+        }
+        MakeCircleDecor(_mainPanel, "PlanetRim", new Vector2(HeroAnchorX, 0f),
+            new Vector2(0, HeroPlanetY + 8f), HeroPlanetDia + 6f, new Color(0.45f, 0.62f, 1f, 0.55f));
+        var halo = MakeCircleDecor(_mainPanel, "HeroHalo", new Vector2(HeroAnchorX, 0f),
+            new Vector2(0, 380f), 1150f, new Color(0.56f, 0.40f, 1f, 0.40f));
+        halo.sprite = UiKit.GlowSprite;
+        MakeCircleDecor(_mainPanel, "Moon", new Vector2(0.74f, 0.72f), Vector2.zero,
             72, new Color(0.24f, 0.22f, 0.42f, 1f));
+
+        BuildHero();
     }
 
-    void MakeCircleDecor(GameObject parent, string name, Vector2 anchor, Vector2 pos, float dia, Color color)
+    const float HeroAnchorX   = 0.43f;
+    const float HeroPlanetDia = 1250f;
+    const float HeroPlanetY   = -455f;   // top of the planet sits at 170 units
+    const float HeroHeight    = 560f;
+
+    Image           _heroImg;
+    TextMeshProUGUI _heroName;
+
+    /// <summary>
+    /// The equipped character stands in the middle of the menu; tapping it opens the wardrobe.
+    /// Art: the same full-body sprite the match uses.
+    /// </summary>
+    void BuildHero()
+    {
+        var go = new GameObject("btn_hero");
+        go.transform.SetParent(_mainPanel.transform, false);
+        go.transform.SetSiblingIndex(_mainSafe.transform.GetSiblingIndex());
+        _heroImg = go.AddComponent<Image>();
+        _heroImg.preserveAspect = true;
+        var rt = _heroImg.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(HeroAnchorX, 0f);
+        rt.pivot     = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0, HeroPlanetY + HeroPlanetDia * 0.5f - 14f);
+
+        var btn = go.AddComponent<Button>();
+        btn.targetGraphic = _heroImg;
+        btn.colors = UiKit.ButtonColors(Color.white);
+        btn.onClick.AddListener(() => { Click(); WardrobePanelUI.Instance?.Show(); });
+        UiKit.Pulse(go, 0.008f, 1.8f);
+
+        _heroName = MakeTxt(_mainPanel, "HeroName", "", 40, FontStyles.Normal, Color.white,
+            TextAlignmentOptions.Center, new Vector2(HeroAnchorX, 0f), new Vector2(460, 56), new Vector2(0, 84));
+        _heroName.transform.SetSiblingIndex(_mainSafe.transform.GetSiblingIndex());
+        UiKit.BrawlText(_heroName);
+        _heroName.raycastTarget = false;
+
+        RefreshHero();
+    }
+
+    void RefreshHero()
+    {
+        if (_heroImg == null) return;
+        var def = EquippedCostume(c => c.matchSprite != null);
+        bool has = def != null;
+        _heroImg.gameObject.SetActive(has);
+        _heroName.gameObject.SetActive(has);
+        if (!has) return;
+        var size = def.matchSprite.rect.size;
+        _heroImg.sprite = def.matchSprite;
+        // One scale for everyone keeps the size difference between the characters.
+        _heroImg.rectTransform.sizeDelta = size * (HeroHeight / 531f);
+        _heroName.text = CharacterNames.Get(def.characterId).ToUpperInvariant();
+    }
+
+    Image MakeCircleDecor(GameObject parent, string name, Vector2 anchor, Vector2 pos, float dia, Color color)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
@@ -381,6 +447,7 @@ public class MainMenuUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = new Vector2(dia, dia);
         rt.anchoredPosition = pos;
+        return img;
     }
 
     /// <summary>
@@ -451,17 +518,17 @@ public class MainMenuUI : MonoBehaviour
         badgeDot.raycastTarget = false;
         var badgeDotRt = badgeDot.rectTransform;
         badgeDotRt.anchorMin = badgeDotRt.anchorMax = new Vector2(0.5f, 0.5f);
-        badgeDotRt.sizeDelta = new Vector2(30, 30);
+        badgeDotRt.sizeDelta = new Vector2(38, 38);
         badgeDotRt.anchoredPosition = Vector2.zero;
-        var editBadgeLbl = MakeTxt(editBadgeGO, "Lbl", "+", 20, FontStyles.Bold, Color.white,
+        var editBadgeLbl = MakeTxt(editBadgeGO, "Lbl", "+", 26, FontStyles.Bold, Color.white,
             TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         editBadgeLbl.raycastTarget = false;
         editBadgeLbl.rectTransform.anchorMin = Vector2.zero;
         editBadgeLbl.rectTransform.anchorMax = Vector2.one;
         editBadgeLbl.rectTransform.offsetMin = editBadgeLbl.rectTransform.offsetMax = Vector2.zero;
 
-        var nameTxt = MakeTxt(profile, "Name", playerName, 30, FontStyles.Normal, NameBlue,
-            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(250, 36), new Vector2(250, 18));
+        var nameTxt = MakeTxt(profile, "Name", playerName, 32, FontStyles.Normal, NameBlue,
+            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(250, 50), new Vector2(250, 18));
         UiKit.BrawlText(nameTxt);
         nameTxt.overflowMode = TextOverflowModes.Ellipsis;
 
@@ -477,13 +544,13 @@ public class MainMenuUI : MonoBehaviour
         int trophies = CosmicRumble.Cloud.LeaderboardManager.Instance != null
             ? CosmicRumble.Cloud.LeaderboardManager.Instance.Trophies : 0;
         var trophyNum = MakeTxt(trophyPlate, "Count", trophies.ToString(), 30, FontStyles.Normal, AccGold,
-            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(90, 36), new Vector2(115, 0));
+            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(90, 40), new Vector2(115, 0));
         UiKit.BrawlText(trophyNum);
         // Lig adı sayının SAĞINDA, aynı satırda (tasarım: "🏆 830 Gold League").
         _trophyText = MakeTxt(trophyPlate, "League",
-            CosmicRumble.Cloud.LeaderboardManager.GetLeagueName(trophies), 22, FontStyles.Normal,
+            CosmicRumble.Cloud.LeaderboardManager.GetLeagueName(trophies), 25, FontStyles.Normal,
             TextDim, TextAlignmentOptions.Left,
-            new Vector2(0f, 0.5f), new Vector2(230, 28), new Vector2(235, 0));
+            new Vector2(0f, 0.5f), new Vector2(250, 34), new Vector2(285, 0));
         _trophyText.textWrappingMode = TextWrappingModes.NoWrap;
         _trophyText.overflowMode       = TextOverflowModes.Ellipsis;
 
@@ -574,10 +641,10 @@ public class MainMenuUI : MonoBehaviour
             pos, new Vector2(210, 72),
             () => { Click(); ShopPanelUI.Instance?.Show(); });
 
-        MakeIconCircle(chip, accent, "", new Vector2(30, 0), 34f);
+        UiKit.CurrencyIcon(chip, plusColor != AccGold, new Vector2(0f, 0.5f), new Vector2(34, 0), 42f);
 
-        var txt = MakeTxt(chip, "Value", "0", 26, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(96, 32), new Vector2(104, 0));
+        var txt = MakeTxt(chip, "Value", "0", 29, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(96, 38), new Vector2(110, 0));
         UiKit.BrawlText(txt);
 
         // Tasarımdaki kare "+" rozeti: çipin tamamı zaten Market'i açıyor, bu yalnızca
@@ -639,8 +706,8 @@ public class MainMenuUI : MonoBehaviour
             ? PlayerLevelManager.Instance.GetProgress()
             : new PlayerProgressData { currentLevel = 1, levelProgress = 0f };
 
-        var lvl = MakeTxt(profile, "Level", "LV " + progress.currentLevel, 18, FontStyles.Normal,
-            TextDim, TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(70, 22), new Vector2(165, -18));
+        var lvl = MakeTxt(profile, "Level", "LV " + progress.currentLevel, 23, FontStyles.Normal,
+            TextDim, TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(84, 30), new Vector2(170, -20));
         lvl.raycastTarget = false;
 
         var trackGO = new GameObject("XPTrack");
@@ -652,8 +719,8 @@ public class MainMenuUI : MonoBehaviour
         var trackRt = trackImg.rectTransform;
         trackRt.anchorMin = trackRt.anchorMax = new Vector2(0f, 0.5f);
         trackRt.pivot     = new Vector2(0f, 0.5f);
-        trackRt.sizeDelta = new Vector2(190, 14);
-        trackRt.anchoredPosition = new Vector2(210, -18);
+        trackRt.sizeDelta = new Vector2(180, 18);
+        trackRt.anchoredPosition = new Vector2(218, -20);
 
         var fillGO = new GameObject("XPFill");
         fillGO.transform.SetParent(trackGO.transform, false);
@@ -698,7 +765,10 @@ public class MainMenuUI : MonoBehaviour
 
     /// <summary>Gardıropta kostüm kuşanılınca üst bardaki avatar anında yenilenir.</summary>
     void OnCostumeEquippedForTopBar(CostumeDefinition _)
-        => ApplyAvatarVisuals(AvatarManager.Instance?.GetSelected(), PlayerIdentity.Get());
+    {
+        ApplyAvatarVisuals(AvatarManager.Instance?.GetSelected(), PlayerIdentity.Get());
+        RefreshHero();
+    }
 
     void ApplyAvatarVisuals(AvatarDefinition def, string fallbackName)
     {
@@ -729,21 +799,21 @@ public class MainMenuUI : MonoBehaviour
         _avatarInitialTxt.text = hasIcon ? "" : letter;
     }
 
-    /// <summary>Kusanili karakter kostumunun onizleme sprite'i (yoksa null).</summary>
-    Sprite EquippedCostumeSprite()
+    /// <summary>Preview sprite of the equipped character costume (null when there is none).</summary>
+    Sprite EquippedCostumeSprite() => EquippedCostume(c => c.previewSprite != null)?.previewSprite;
+
+    /// <summary>Equipped character costume that passes the check, else the first owned one that does.</summary>
+    static CostumeDefinition EquippedCostume(System.Predicate<CostumeDefinition> usable)
     {
         var cm = CostumeManager.Instance;
         if (cm == null) return null;
         var equipped = cm.GetEquipped(CostumeType.Character);
-        if (equipped != null && equipped.previewSprite != null) return equipped.previewSprite;
+        if (equipped != null && usable(equipped)) return equipped;
 
-        // Hic kostum kusanilmadiysa sahip olunan ilki gosterilir - profil plakasi
-        // varsayilan olarak da bir portre tasisin.
         var db = Resources.Load<CostumeDatabase>("Economy/CostumeDatabase");
         if (db == null) return null;
         foreach (var def in db.allCostumes)
-            if (def != null && def.previewSprite != null && cm.IsOwned(def.costumeId))
-                return def.previewSprite;
+            if (def != null && usable(def) && cm.IsOwned(def.costumeId)) return def;
         return null;
     }
 
@@ -817,9 +887,9 @@ public class MainMenuUI : MonoBehaviour
 
         MakeRailGlyph(faceGO, glyph, glyphColor, new Vector2(0, 22), 44f);
 
-        var txt = MakeTxt(faceGO, "Label", label, 26, FontStyles.Normal,
+        var txt = MakeTxt(faceGO, "Label", label, 29, FontStyles.Normal,
             plateColor == BrawlYellow ? PlateInk : TextPrimary,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(size.x - 12, 30),
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(size.x - 12, 36),
             new Vector2(0, -28));
         UiKit.BrawlText(txt);
         txt.overflowMode  = TextOverflowModes.Ellipsis;
@@ -920,6 +990,12 @@ public class MainMenuUI : MonoBehaviour
     RectTransform _drawerCol;
     Coroutine     _drawerAnim;
 
+    const float DrawerW    = 480f;
+    const float DrawerX    = -44f;   // the close button overhangs the card, so the card stops short of the edge
+    const float DrawerItem = 106f;
+    const float DrawerHead = 92f;
+    const float DrawerFoot = 52f;
+
     /// <summary>
     /// Sağdan kayarak açılan ikincil menü: AYARLAR / SIRALAMA / YEREL MAÇ / HESAP.
     /// ☰ butonu açar-kapar; dışına tıklamak kapatır (BS ekran görüntüsündeki çekmecenin karşılığı).
@@ -936,7 +1012,7 @@ public class MainMenuUI : MonoBehaviour
         var dimGO = new GameObject("Dim");
         dimGO.transform.SetParent(_drawerRoot.transform, false);
         var dimImg = dimGO.AddComponent<Image>();
-        dimImg.color = new Color(0f, 0f, 0f, 0.35f);
+        dimImg.color = new Color(0f, 0f, 0f, 0.60f);
         var dimRt = dimImg.rectTransform;
         dimRt.anchorMin = Vector2.zero; dimRt.anchorMax = Vector2.one;
         dimRt.offsetMin = dimRt.offsetMax = Vector2.zero;
@@ -968,29 +1044,29 @@ public class MainMenuUI : MonoBehaviour
         _drawerCol = colImg.rectTransform;
         _drawerCol.anchorMin = _drawerCol.anchorMax = new Vector2(1f, 0.5f);
         _drawerCol.pivot = new Vector2(1f, 0.5f);
-        _drawerCol.sizeDelta = new Vector2(340, 4 * 82 + 16);
+        _drawerCol.sizeDelta = new Vector2(DrawerW, 4 * DrawerItem);
         // Kose X'i kartin disina tastigi icin cekmece sag kenardan 60 birim iceride durur;
         // -16'da kapatma butonunun yarisi ekranin disinda kaliyordu.
-        _drawerCol.anchoredPosition = new Vector2(-60, 0);
+        _drawerCol.anchoredPosition = new Vector2(DrawerX, 0);
 
-        var drawerTitle = MakeTxt(colGO, "Title", Loc.T("MENU"), 26, FontStyles.Normal, AccGold,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(240, 34), new Vector2(0, -34));
+        var drawerTitle = MakeTxt(colGO, "Title", Loc.T("MENU"), 38, FontStyles.Normal, AccGold,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(320, 50), new Vector2(0, -46));
         UiKit.BrawlText(drawerTitle);
         drawerTitle.raycastTarget = false;
 
-        UiKit.CloseButton(colGO, () => SetDrawer(false), 60f);
+        UiKit.CloseButton(colGO, () => SetDrawer(false), 84f);
 
-        MakeTxt(colGO, "Version", $"{VERSION}  •  © 2025 CosmicRumble", 14, FontStyles.Normal,
-            UiTheme.TextFaint, TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0f), new Vector2(300, 20), new Vector2(0, 22));
+        MakeTxt(colGO, "Version", $"{VERSION}  •  © 2025 CosmicRumble", 20, FontStyles.Normal,
+            UiTheme.TextMuted, TextAlignmentOptions.Center,
+            new Vector2(0.5f, 0f), new Vector2(440, 28), new Vector2(0, 28));
 
-        var size = new Vector2(280, 70);
+        var size = new Vector2(DrawerW - 56f, DrawerItem - 12f);
         int itemCount = 0;
         void Item(string nm, string label, Color icon, string letter, UnityEngine.Events.UnityAction act)
         {
             int i = itemCount++;
             MakeBrawlBtn(colGO, nm, label, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-30, -70 - i * 82), size, 17, PlateDark, PlateEdge, icon, letter,
+                new Vector2(-28, -DrawerHead - i * DrawerItem), size, 28, PlateDark, PlateEdge, icon, letter,
                 () => { Click(); SetDrawer(false); act(); });
         }
         Item("dw_settings",     Loc.T("SETTINGS"),     new Color(0.55f, 0.58f, 0.66f, 1f), "S",
@@ -1012,7 +1088,7 @@ public class MainMenuUI : MonoBehaviour
         Item("dw_botmatch",     Loc.T("BOT MATCH"), AccBlue, "B",
             () => LobbyPanelUI.Instance?.Show());
         // baslik (70) + ogeler + surum satiri (48)
-        _drawerCol.sizeDelta = new Vector2(340, 70 + itemCount * 82 + 48);
+        _drawerCol.sizeDelta = new Vector2(DrawerW, DrawerHead + itemCount * DrawerItem + DrawerFoot);
 
         _drawerRoot.SetActive(false);
     }
@@ -1043,11 +1119,11 @@ public class MainMenuUI : MonoBehaviour
         if (open)
         {
             _drawerRoot.SetActive(true);
-            _drawerAnim = StartCoroutine(SlideDrawer(320f, 0f, deactivateAfter: false));
+            _drawerAnim = StartCoroutine(SlideDrawer(DrawerW, DrawerX, deactivateAfter: false));
         }
         else if (_drawerRoot.activeSelf)
         {
-            _drawerAnim = StartCoroutine(SlideDrawer(0f, 320f, deactivateAfter: true));
+            _drawerAnim = StartCoroutine(SlideDrawer(DrawerX, DrawerW, deactivateAfter: true));
         }
     }
 
@@ -1077,15 +1153,15 @@ public class MainMenuUI : MonoBehaviour
         // ── Mod cipi: PLAY'in hemen ustunde, onunla ayni sag kenara hizali (tasarim 04).
         // Onceden alt-ortadaydi; orada acilan panellerin alt buton satiriyla cakisiyordu.
         var mode = MakePlate(_mainSafe, "ModePlate", new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(-PlayInset, PlayBottom + PlayH + 24), new Vector2(380, 96),
+            new Vector2(-PlayInset, PlayBottom + PlayH + 24), new Vector2(440, 108),
             () => { Click(); OnlineLobbyPanelUI.Instance?.Show(); });
-        var modeTitle = MakeTxt(mode, "Title", Loc.T("QUICK MATCH"), 28, FontStyles.Normal, AccGold,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(360, 34), new Vector2(0, 16));
+        var modeTitle = MakeTxt(mode, "Title", Loc.T("QUICK MATCH"), 32, FontStyles.Normal, AccGold,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(400, 40), new Vector2(0, 18));
         UiKit.BrawlText(modeTitle);
         modeTitle.raycastTarget = false;
-        var modeSub = MakeTxt(mode, "Sub", Loc.T("Ranked  •  Win +30 Trophies"), 20, FontStyles.Normal,
+        var modeSub = MakeTxt(mode, "Sub", Loc.T("Ranked  •  Win +30 Trophies"), 25, FontStyles.Normal,
             TextDim, TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0.5f), new Vector2(360, 24), new Vector2(0, -20));
+            new Vector2(0.5f, 0.5f), new Vector2(400, 32), new Vector2(0, -22));
         modeSub.raycastTarget = false;
 
         // ── Alt-sağ: BÜYÜK SARI OYNA ─────────────────────────────────────
@@ -1125,16 +1201,13 @@ public class MainMenuUI : MonoBehaviour
         UiKit.Pulse(go); // tek birincil eylem: sürekli çok hafif nefes (Press ile çakışmasın diye Press yok)
         UiKit.Hover(go);
 
+        // The mode plate above already names the mode, so the one primary button says only PLAY.
         // Tasarimda etiket sari zemin uzerinde KOYU yaziyor (beyaz konturlu beyaz yazi
         // sari plakada okunmuyordu).
-        var mainLbl = MakeTxt(faceGO, "Label", Loc.T("PLAY"), 84, FontStyles.Normal, PlateInk,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(560, 96), new Vector2(0, 16));
+        var mainLbl = MakeTxt(faceGO, "Label", Loc.T("PLAY"), 104, FontStyles.Normal, PlateInk,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(560, 130), Vector2.zero);
         UiKit.BrawlText(mainLbl);
         mainLbl.raycastTarget = false;
-        var subLbl = MakeTxt(faceGO, "Sub", Loc.T("Quick Match  •  Ranked"), 22, FontStyles.Bold,
-            new Color(PlateInk.r, PlateInk.g, PlateInk.b, 0.75f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(560, 28), new Vector2(0, -52));
-        subLbl.raycastTarget = false;
     }
 
     /// <summary>
@@ -1182,7 +1255,7 @@ public class MainMenuUI : MonoBehaviour
 
         // İkon rozeti
         if (!string.IsNullOrEmpty(iconLetter))
-            MakeIconCircle(faceGO, iconColor, iconLetter, new Vector2(30, 0), 38f);
+            MakeIconCircle(faceGO, iconColor, iconLetter, new Vector2(52, 0), 54f);
 
         var txtGO = new GameObject("Label");
         txtGO.transform.SetParent(faceGO.transform, false);
@@ -1195,7 +1268,7 @@ public class MainMenuUI : MonoBehaviour
         txt.overflowMode = TextOverflowModes.Ellipsis;
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
-        trt.offsetMin = new Vector2(string.IsNullOrEmpty(iconLetter) ? 8 : 54, 0);
+        trt.offsetMin = new Vector2(string.IsNullOrEmpty(iconLetter) ? 8 : 88, 0);
         trt.offsetMax = new Vector2(-8, 0);
     }
 
@@ -1227,35 +1300,35 @@ public class MainMenuUI : MonoBehaviour
         // Baslik satiri (tasarim 06): solda "← Back" plakasi + sola yasli SETTINGS,
         // sagda sekme satiri. Onceden baslik ortadaydi, sekmeler ortada, BACK/OK altta.
         MakeSettingsButton(_settingsPanel, "btn_back", "\u2190 " + Loc.T("BACK"),
-            SettingsBtn, new Vector2(SetInset + 90, -SetTop), () => { Click(); ShowPanel(_mainPanel); },
-            new Vector2(180, SettingsCtlH), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f));
+            SettingsBtn, new Vector2(SetInset + 100, -SetTop), () => { Click(); ShowPanel(_mainPanel); },
+            new Vector2(200, SettingsCtlH), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f));
 
-        var hdr = MakeTxt(_settingsPanel, "hdr_settings", Loc.T("SETTINGS"), 34, FontStyles.Normal, Color.white,
-            TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(420, 48),
-            new Vector2(SetInset + 400, -SetTop));
+        var hdr = MakeTxt(_settingsPanel, "hdr_settings", Loc.T("SETTINGS"), 46, FontStyles.Normal, Color.white,
+            TextAlignmentOptions.Left, new Vector2(0f, 1f), new Vector2(420, 60),
+            new Vector2(SetInset + 440, -SetTop));
         UiKit.BrawlText(hdr);
 
         // Sürüm — alt köşe (footer kaldırıldı, buraya taşındı)
-        MakeTxt(_settingsPanel, "Version", $"{VERSION}  •  © 2025 CosmicRumble", 12, FontStyles.Normal,
+        MakeTxt(_settingsPanel, "Version", $"{VERSION}  •  © 2025 CosmicRumble", 18, FontStyles.Normal,
             new Color(1f, 1f, 1f, 0.55f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0f), new Vector2(360, 20), new Vector2(0, 12));
+            new Vector2(0.5f, 0f), new Vector2(460, 26), new Vector2(0, 18));
 
         // Yasal link — tüm sekmelerde görünür (tab içeriği değil, panel geneli footer)
-        MakeLinkText(_settingsPanel, "lbl_privacy", Loc.T("Privacy Policy"), new Vector2(0, 32),
+        MakeLinkText(_settingsPanel, "lbl_privacy", Loc.T("Privacy Policy"), new Vector2(0, 68),
             () => Application.OpenURL(LegalLinks.PrivacyPolicyUrl));
 
         // ── Sekme satiri — sag ust, aktif sekme altin plaka ─────────────────
         // Mobilde tuş ataması yok (klavye ve Esc yok, "Press a key…" durumu çıkmaz sokak):
         // CONTROLS sekmesi hiç kurulmaz, kalan üç sekme sağa kayar.
 #if UNITY_ANDROID || UNITY_IOS
-        _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 390), -SetTop, () => ShowSettingsTab(_audioTab));
-        _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + 200), -SetTop, () => ShowSettingsTab(_graphicsTab));
-        _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -(SetInset + 20),  -SetTop, () => ShowSettingsTab(_accountTab));
+        _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 2 * SetTabStep), -SetTop, () => ShowSettingsTab(_audioTab));
+        _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + SetTabStep), -SetTop, () => ShowSettingsTab(_graphicsTab));
+        _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -SetInset, -SetTop, () => ShowSettingsTab(_accountTab));
 #else
-        _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 570), -SetTop, () => ShowSettingsTab(_audioTab));
-        _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + 390), -SetTop, () => ShowSettingsTab(_graphicsTab));
-        _tabControls = MakeTabBtn("tab_controls", Loc.T("CONTROLS"), -(SetInset + 200), -SetTop, () => ShowSettingsTab(_controlsTab));
-        _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -(SetInset + 20),  -SetTop, () => ShowSettingsTab(_accountTab));
+        _tabAudio    = MakeTabBtn("tab_audio",    Loc.T("AUDIO"),    -(SetInset + 3 * SetTabStep), -SetTop, () => ShowSettingsTab(_audioTab));
+        _tabGraphics = MakeTabBtn("tab_graphics", Loc.T("GRAPHICS"), -(SetInset + 2 * SetTabStep), -SetTop, () => ShowSettingsTab(_graphicsTab));
+        _tabControls = MakeTabBtn("tab_controls", Loc.T("CONTROLS"), -(SetInset + SetTabStep), -SetTop, () => ShowSettingsTab(_controlsTab));
+        _tabAccount  = MakeTabBtn("tab_account",  Loc.T("ACCOUNT"),  -SetInset, -SetTop, () => ShowSettingsTab(_accountTab));
 #endif
 
         // Sekme icerigi tasarimdaki koyu lacivert bolum kartinin uzerinde durur.
@@ -1268,8 +1341,8 @@ public class MainMenuUI : MonoBehaviour
         var cardRt = cardImg.rectTransform;
         cardRt.anchorMin = new Vector2(0f, 0f);
         cardRt.anchorMax = new Vector2(1f, 1f);
-        cardRt.offsetMin = new Vector2(SetInset, 96);
-        cardRt.offsetMax = new Vector2(-SetInset, -(SetTop + 90));
+        cardRt.offsetMin = new Vector2(SetInset, 108);
+        cardRt.offsetMax = new Vector2(-SetInset, -(SetTop + 62));
         UiKit.Stroke(card, UiTheme.Stroke, 1.1f);
 
         // ── Tab content containers ──────────────────────────────────────────
@@ -1289,11 +1362,17 @@ public class MainMenuUI : MonoBehaviour
         // pending değişikliği uygulamadan kapatır (zaten hiçbir kontrol cfg/dile doğrudan
         // yazmıyor); OK == ApplyPendingSettings, tüm bekleyen değişiklikleri tek seferde uygular.
         MakeSettingsButton(_settingsPanel, "btn_ok", Loc.T("APPLY"),
-            AccGold, new Vector2(-(SetInset + 20), 34), ApplyPendingSettings,
-            new Vector2(200, SettingsCtlH), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            AccGold, new Vector2(-(SetInset + 140), 52), ApplyPendingSettings,
+            new Vector2(280, SettingsCtlH), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+
+        // Rows are laid out around the centre; one scale makes every tab readable on a phone.
+        foreach (var tab in new[] { _audioTab, _graphicsTab, _controlsTab, _accountTab })
+            tab.transform.localScale = Vector3.one * SetTabScale;
 
         ShowSettingsTab(_audioTab);
     }
+
+    const float SetTabScale = 1.25f;
 
     /// <summary>Ayarlar panelini açar ve tüm kontrolleri (slider/toggle/cycler/dil) güncel
     /// GameConfig/LocalizationManager değerinden yeniden tohumlar — önceki bir açılışta BACK
@@ -1364,15 +1443,15 @@ public class MainMenuUI : MonoBehaviour
 
     void BuildAudioTab(GameObject parent)
     {
-        MakeSectionTitle(parent, Loc.T("AUDIO"), 300);
+        MakeSectionTitle(parent, Loc.T("AUDIO"), 235);
 
-        _masterSlider = MakeSliderRow(parent, Loc.T("Master Volume"), 210);
-        _musicSlider  = MakeSliderRow(parent, Loc.T("Music"),         120);
-        _sfxSlider    = MakeSliderRow(parent, Loc.T("Effects"),        30);
+        _masterSlider = MakeSliderRow(parent, Loc.T("Master Volume"), 130);
+        _musicSlider  = MakeSliderRow(parent, Loc.T("Music"),          20);
+        _sfxSlider    = MakeSliderRow(parent, Loc.T("Effects"),       -90);
 
         MakeTxt(parent, "lbl_audio_note", Loc.T("Mute switch and system volume still take priority."),
             18, FontStyles.Normal, UiTheme.LinkHover, TextAlignmentOptions.Left,
-            new Vector2(0.5f, 0.5f), new Vector2(620, 24), new Vector2(0, -44));
+            new Vector2(0.5f, 0.5f), new Vector2(620, 28), new Vector2(0, -190));
 
         // Tam ekran anahtari grafik sekmesine tasindi - tasarimda ses kartinda yok
         // (ve mobilde zaten anlamsiz).
@@ -1398,15 +1477,15 @@ public class MainMenuUI : MonoBehaviour
 
     void BuildGraphicsTab(GameObject parent)
     {
-        MakeSectionTitle(parent, Loc.T("GRAPHICS"), 300);
+        MakeSectionTitle(parent, Loc.T("GRAPHICS"), 235);
 
         var cfg = GameConfig.Instance;
 
         // Çözünürlük satırı yalnızca masaüstünde: mobilde pencere yok, tek seçenek cihazın
         // portre ölçüsü ve onu uygulamak yatay oyunun çerçevesini bozuyor.
 #if !UNITY_ANDROID && !UNITY_IOS
-        MakeTxt(parent, "lbl_res", Loc.T("Resolution"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, 100));
+        MakeTxt(parent, "lbl_res", Loc.T("Resolution"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, 130));
 
         var resolutions = Screen.resolutions;
         var resOptions  = new string[resolutions.Length];
@@ -1417,16 +1496,16 @@ public class MainMenuUI : MonoBehaviour
         int startRes = cfg != null
             ? Mathf.Clamp(cfg.ResolutionIndex, 0, resOptions.Length - 1)
             : Mathf.Max(0, resOptions.Length - 1);
-        _resolutionCycler = MakeCycler(parent, "res", 100, resOptions, startRes,
+        _resolutionCycler = MakeCycler(parent, "res", 130, resOptions, startRes,
             idx => _pendingResolutionIndex = idx);
 
-        const float QualityRowY = 40f;
+        const float QualityRowY = 30f;
 #else
-        const float QualityRowY = 100f; // çözünürlük satırı yokken boşluk kalmasın
+        const float QualityRowY = 130f; // çözünürlük satırı yokken boşluk kalmasın
 #endif
 
-        MakeTxt(parent, "lbl_quality", Loc.T("Quality"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, QualityRowY));
+        MakeTxt(parent, "lbl_quality", Loc.T("Quality"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, QualityRowY));
 
         var qualityOptions = QualitySettings.names;
         int startQuality = cfg != null
@@ -1435,9 +1514,9 @@ public class MainMenuUI : MonoBehaviour
         _qualityCycler = MakeCycler(parent, "quality", QualityRowY, qualityOptions, startQuality,
             idx => _pendingQualityIndex = idx);
 
-        MakeTxt(parent, "lbl_vsync", "VSync", 18, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Right, new Vector2(0.5f, 0.5f), new Vector2(200, 28), new Vector2(-70, -20));
-        _vsyncToggle = MakeToggle(parent, -20);
+        MakeTxt(parent, "lbl_vsync", "VSync", 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, QualityRowY - 100f));
+        _vsyncToggle = MakeToggle(parent, QualityRowY - 100f);
         _vsyncToggle.isOn = cfg == null || cfg.VSync;
         _vsyncToggle.onValueChanged.AddListener(v => _pendingVSync = v);
 
@@ -1447,28 +1526,28 @@ public class MainMenuUI : MonoBehaviour
 
     void BuildControlsTab(GameObject parent)
     {
-        MakeTxt(parent, "lbl_move_left", Loc.T("Move Left"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Right, new Vector2(0.5f, 0.5f), new Vector2(180, 26), new Vector2(-115, 100));
-        _btnMoveLeftLabel = MakeRebindBtn(parent, "btn_move_left", new Vector2(105, 100), () => BeginRebind("MoveLeft"));
+        MakeTxt(parent, "lbl_move_left", Loc.T("Move Left"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, 150));
+        _btnMoveLeftLabel = MakeRebindBtn(parent, "btn_move_left", new Vector2(CyclerValueX, 150), () => BeginRebind("MoveLeft"));
 
-        MakeTxt(parent, "lbl_move_right", Loc.T("Move Right"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Right, new Vector2(0.5f, 0.5f), new Vector2(180, 26), new Vector2(-115, 30));
-        _btnMoveRightLabel = MakeRebindBtn(parent, "btn_move_right", new Vector2(105, 30), () => BeginRebind("MoveRight"));
+        MakeTxt(parent, "lbl_move_right", Loc.T("Move Right"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, 50));
+        _btnMoveRightLabel = MakeRebindBtn(parent, "btn_move_right", new Vector2(CyclerValueX, 50), () => BeginRebind("MoveRight"));
 
-        MakeTxt(parent, "lbl_jump", Loc.T("Jump"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Right, new Vector2(0.5f, 0.5f), new Vector2(180, 26), new Vector2(-115, -40));
-        _btnJumpLabel = MakeRebindBtn(parent, "btn_jump", new Vector2(105, -40), () => BeginRebind("Jump"));
+        MakeTxt(parent, "lbl_jump", Loc.T("Jump"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, -50));
+        _btnJumpLabel = MakeRebindBtn(parent, "btn_jump", new Vector2(CyclerValueX, -50), () => BeginRebind("Jump"));
 
-        MakeTxt(parent, "lbl_hint", Loc.T("Tap a button, then press a new key (Esc to cancel)"), 13, FontStyles.Italic, TextDim,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(400, 24), new Vector2(0, -110));
+        MakeTxt(parent, "lbl_hint", Loc.T("Tap a button, then press a new key (Esc to cancel)"), 20, FontStyles.Italic, TextDim,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(800, 32), new Vector2(0, -150));
 
         RefreshControlsLabels();
     }
 
     void BuildAccountTab(GameObject parent)
     {
-        _accountStatusText = MakeTxt(parent, "lbl_account_status", "—", 18, FontStyles.Bold, TextPrimary,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(520, 50), new Vector2(0, 130));
+        _accountStatusText = MakeTxt(parent, "lbl_account_status", "—", 24, FontStyles.Bold, TextPrimary,
+            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(860, 80), new Vector2(0, 215));
 
         // Bağlı sağlayıcılar listesi — Platform + Cosmic ID modeli
 #if UNITY_ANDROID
@@ -1479,7 +1558,7 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0, ProviderRowBot), OnCosmicLinkClicked);
 
         _logoutBtn = MakeSettingsButton(parent, "btn_logout", Loc.T("LOG OUT"), AccRed,
-            new Vector2(0, LogoutY), OnLogoutClicked);
+            new Vector2(0, LogoutY), OnLogoutClicked, new Vector2(300, SettingsCtlH));
 
         BuildLanguageRow(parent);
 
@@ -1494,8 +1573,8 @@ public class MainMenuUI : MonoBehaviour
     /// yükleyip ayarlar panelinden dışarı atardı.</summary>
     void BuildLanguageRow(GameObject parent)
     {
-        MakeTxt(parent, "lbl_lang", Loc.T("Language"), 17, FontStyles.Normal, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(160, 26), new Vector2(-190, -180));
+        MakeTxt(parent, "lbl_lang", Loc.T("Language"), 24, FontStyles.Normal, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(300, 34), new Vector2(SetLabelX, -240));
 
         var langOptions = new string[AllLanguages.Length];
         for (int i = 0; i < AllLanguages.Length; i++)
@@ -1505,7 +1584,7 @@ public class MainMenuUI : MonoBehaviour
         if (LocalizationManager.Instance != null)
             startIdx = System.Array.IndexOf(AllLanguages, LocalizationManager.Instance.CurrentLanguage);
 
-        _languageCycler = MakeCycler(parent, "lang", -180, langOptions, Mathf.Max(0, startIdx),
+        _languageCycler = MakeCycler(parent, "lang", -240, langOptions, Mathf.Max(0, startIdx),
             idx => _pendingLanguage = AllLanguages[idx]);
     }
 
@@ -1606,18 +1685,18 @@ public class MainMenuUI : MonoBehaviour
         UiKit.Round(img, 1.2f);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(560, ProviderRowH);
+        rt.sizeDelta = new Vector2(820, ProviderRowH);
         rt.anchoredPosition = pos;
 
-        var nameTxt = MakeTxt(row, "Provider", providerLabel, 17, FontStyles.Bold, TextPrimary,
-            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(170, 28), new Vector2(110, 0));
+        var nameTxt = MakeTxt(row, "Provider", providerLabel, 25, FontStyles.Bold, TextPrimary,
+            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(220, 36), new Vector2(140, 0));
         UiKit.BrawlText(nameTxt);
 
-        var statusTxt = MakeTxt(row, "Status", "", 14, FontStyles.Normal, TextDim,
-            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(240, 40), new Vector2(320, 0));
+        var statusTxt = MakeTxt(row, "Status", "", 21, FontStyles.Normal, TextDim,
+            TextAlignmentOptions.Left, new Vector2(0f, 0.5f), new Vector2(330, 60), new Vector2(430, 0));
 
         var btnGO = MakeSettingsButton(row, "btn_link", Loc.T("LINK"), AccBlue, Vector2.zero, onLink,
-            new Vector2(130, SettingsCtlH));
+            new Vector2(180, SettingsCtlH));
         var btnRt = btnGO.GetComponent<RectTransform>();
         btnRt.anchorMin = btnRt.anchorMax = new Vector2(1f, 0.5f);
         btnRt.pivot = new Vector2(1f, 0.5f);
@@ -1654,7 +1733,10 @@ public class MainMenuUI : MonoBehaviour
         txtGO.transform.SetParent(go.transform, false);
         var txt = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = label;
-        txt.fontSize  = 22;
+        txt.fontSize  = 28;
+        txt.enableAutoSizing = true;
+        txt.fontSizeMin = 18;
+        txt.fontSizeMax = 28;
         txt.fontStyle = FontStyles.Bold;
         txt.alignment = TextAlignmentOptions.Center;
         // Altin plakada koyu, koyu plakada acik yazi (tasarim: APPLY altin + koyu ink).
@@ -1745,16 +1827,19 @@ public class MainMenuUI : MonoBehaviour
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot     = new Vector2(1f, 0.5f);
-        rt.sizeDelta = new Vector2(176, Mathf.Max(56f, SettingsCtlH));
+        rt.sizeDelta = new Vector2(220, SettingsCtlH);
         rt.anchoredPosition = new Vector2(xOffset, yOffset);
 
         var txtGO = new GameObject("Label");
         txtGO.transform.SetParent(go.transform, false);
         var txt = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = label;
-        txt.fontSize  = 22;
+        txt.fontSize  = 28;
         txt.alignment = TextAlignmentOptions.Center;
         txt.color     = TextPrimary;
+        txt.enableAutoSizing = true;
+        txt.fontSizeMin = 18;
+        txt.fontSizeMax = 28;
         UiKit.BrawlText(txt);
         txt.overflowMode = TextOverflowModes.Ellipsis;
         var trt = txt.rectTransform;
@@ -1763,6 +1848,7 @@ public class MainMenuUI : MonoBehaviour
         return go;
     }
 
+    const float SetTabStep = 232f;
     GameObject _tabAudio, _tabGraphics, _tabControls, _tabAccount;
 
     /// <summary>Aktif sekme altin plaka + koyu yazi, digerleri mavi (tasarim 06).</summary>
@@ -1780,45 +1866,31 @@ public class MainMenuUI : MonoBehaviour
         if (lbl != null) lbl.color = active ? PlateInk : TextPrimary;
     }
 
-    // Ayar satırlarının dokunmatik ölçüleri. Mobilde ok ve toggle parmakla basılacak kadar
-    // büyük olmalı (UiTheme.MinTouchSize = 72 tasarım birimi ≈ 48dp); masaüstünde fare için
-    // kitin küçük plakaları korunur. Oklar büyüyünce değer yazısıyla çakışmasınlar diye
-    // yatay konumları da platforma göre ayrılır.
-#if UNITY_ANDROID || UNITY_IOS
+    // Settings rows are touch sized on every platform (UiTheme.MinTouchSize).
     static readonly Vector2 CyclerArrowSize = new Vector2(UiTheme.MinTouchSize, UiTheme.MinTouchSize);
-    const float CyclerPrevX = -150f;
-    const float CyclerNextX =  210f;
-    static readonly Vector2 SettingsToggleSize = new Vector2(120f, UiTheme.MinTouchSize);
-    // Ayar panelindeki diğer dokunmatik hedefler de aynı asgari yüksekliğe çıkar.
-    const float SettingsCtlH   = UiTheme.MinTouchSize;   // sekme / BACK / APPLY / BAĞLA / gizlilik
-    const float ProviderRowH   = 88f;                    // BAĞLA butonu satıra sığsın
-    const float ProviderRowTop = 72f;
-    const float ProviderRowBot = -28f;
-    const float LogoutY        = -120f;
-#else
-    static readonly Vector2 CyclerArrowSize = new Vector2(28f, 26f);
-    const float CyclerPrevX = -95f;
-    const float CyclerNextX = 135f;
-    static readonly Vector2 SettingsToggleSize = new Vector2(48f, 26f);
-    const float SettingsCtlH   = 60f;
-    const float ProviderRowH   = 64f;
-    const float ProviderRowTop = 60f;
-    const float ProviderRowBot = -14f;
-    const float LogoutY        = -110f;
-#endif
+    const float CyclerPrevX  =  10f;
+    const float CyclerNextX  = 370f;
+    const float CyclerValueX = 190f;
+    const float SetLabelX    = -240f;                    // row labels, left aligned
+    static readonly Vector2 SettingsToggleSize = new Vector2(130f, UiTheme.MinTouchSize);
+    const float SettingsCtlH   = 76f;                    // tabs, BACK, APPLY, LINK, privacy
+    const float ProviderRowH   = 96f;
+    const float ProviderRowTop = 90f;
+    const float ProviderRowBot = -20f;
+    const float LogoutY        = -130f;
 
     CyclerControl MakeCycler(GameObject parent, string name, float yOffset, string[] options, int startIndex, System.Action<int> onChanged)
     {
         var labelGO = new GameObject(name + "_Value");
         labelGO.transform.SetParent(parent.transform, false);
         var label = labelGO.AddComponent<TextMeshProUGUI>();
-        label.fontSize  = 16;
+        label.fontSize  = 24;
         label.alignment = TextAlignmentOptions.Center;
         label.color     = TextPrimary;
         var lrt = label.rectTransform;
         lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-        lrt.sizeDelta = new Vector2(190, 26);
-        lrt.anchoredPosition = new Vector2(30, yOffset);
+        lrt.sizeDelta = new Vector2(280, 34);
+        lrt.anchoredPosition = new Vector2(CyclerValueX, yOffset);
 
         var cycler = new CyclerControl { Options = options, Label = label, OnChanged = onChanged };
 
@@ -1835,9 +1907,11 @@ public class MainMenuUI : MonoBehaviour
         var go  = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
         var img = go.AddComponent<Image>();
-        img.color = new Color(0.18f, 0.28f, 0.42f);
+        img.color = UiTheme.Plate;
+        UiKit.Round(img, UiTheme.CornerPlate);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.Plate);
         btn.onClick.AddListener(() => { Click(); cb(); });
         UiKit.Hover(go);
         var rt = img.rectTransform;
@@ -1865,26 +1939,19 @@ public class MainMenuUI : MonoBehaviour
         img.color = BgCard;
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
-        btn.colors = new ColorBlock
-        {
-            normalColor      = BgCard,
-            highlightedColor = AccBlueHov,
-            pressedColor     = AccPress,
-            selectedColor    = AccBlue,
-            colorMultiplier  = 1f,
-            fadeDuration     = 0.10f
-        };
+        btn.colors = UiKit.ButtonColors(BgCard);
+        UiKit.Round(img, 1.4f);
         btn.onClick.AddListener(() => { Click(); cb(); });
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(140, 34);
+        rt.sizeDelta = new Vector2(300, UiTheme.MinTouchSize);
         rt.anchoredPosition = pos;
 
         var txtGO = new GameObject("Label");
         txtGO.transform.SetParent(go.transform, false);
         var txt = txtGO.AddComponent<TextMeshProUGUI>();
-        txt.fontSize  = 14;
+        txt.fontSize  = 24;
         txt.fontStyle = FontStyles.Bold;
         txt.alignment = TextAlignmentOptions.Center;
         txt.color     = TextPrimary;
@@ -2132,9 +2199,9 @@ public class MainMenuUI : MonoBehaviour
     {
         // Yazı 12 punto kalır ama dokunma kutusu asgari hedefe çıkar — 170x20'lik bir bağlantı
         // parmakla ıskalanıyordu.
-        var txt = MakeTxt(parent, name, content, 12, FontStyles.Underline,
+        var txt = MakeTxt(parent, name, content, 22, FontStyles.Underline,
             new Color(1f, 1f, 1f, 0.65f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0f), new Vector2(170, Mathf.Max(20f, SettingsCtlH)), pos);
+            new Vector2(0.5f, 0f), new Vector2(300, SettingsCtlH), pos);
 
         var btn = txt.gameObject.AddComponent<Button>();
         btn.targetGraphic = txt;
@@ -2167,12 +2234,12 @@ public class MainMenuUI : MonoBehaviour
 
         var name = MakeTxt(parent, "lbl_" + label, label, 22, FontStyles.Bold, TextPrimary,
             TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(rowW * 0.6f, 28),
-            new Vector2(-rowW * 0.2f, yOffset + 26));
+            new Vector2(-rowW * 0.2f, yOffset + 34));
         name.raycastTarget = false;
 
         var pct = MakeTxt(parent, "pct_" + label, "", 22, FontStyles.Bold, UiTheme.LinkHover,
             TextAlignmentOptions.Right, new Vector2(0.5f, 0.5f), new Vector2(rowW * 0.35f, 28),
-            new Vector2(rowW * 0.325f, yOffset + 26));
+            new Vector2(rowW * 0.325f, yOffset + 34));
         pct.raycastTarget = false;
 
         var slider = MakeSlider(parent, "sl_" + label, 0f, 1f, 0.7f,
@@ -2192,7 +2259,7 @@ public class MainMenuUI : MonoBehaviour
 
         var rt = go.GetComponent<RectTransform>();
         rt.anchorMin        = rt.anchorMax = anchor;
-        rt.sizeDelta        = new Vector2(width, 24);
+        rt.sizeDelta        = new Vector2(width, 30);
         rt.anchoredPosition = pos;
 
         // Bg
@@ -2224,7 +2291,7 @@ public class MainMenuUI : MonoBehaviour
         var handleImg = handleGO.AddComponent<Image>();
         handleImg.sprite = UiKit.CircleSprite;
         handleImg.color  = Color.white;
-        var handleRt  = handleImg.rectTransform; handleRt.sizeDelta = new Vector2(34, 34);
+        var handleRt  = handleImg.rectTransform; handleRt.sizeDelta = new Vector2(44, 14);   // stretched vertically: 30 + 14
 
         sl.fillRect      = fillRt;
         sl.handleRect    = handleRt;
@@ -2240,16 +2307,16 @@ public class MainMenuUI : MonoBehaviour
         var rt     = go.GetComponent<RectTransform>();
         rt.anchorMin        = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.sizeDelta        = SettingsToggleSize;
-        rt.anchoredPosition = new Vector2(110 + (SettingsToggleSize.x - 48f) * 0.5f, yOffset);
+        rt.anchoredPosition = new Vector2(CyclerPrevX + (SettingsToggleSize.x - CyclerArrowSize.x) * 0.5f, yOffset);
 
         var bgGO  = new GameObject("Bg"); bgGO.transform.SetParent(go.transform, false);
-        var bgImg = bgGO.AddComponent<Image>(); bgImg.color = new Color(0.20f, 0.20f, 0.32f);
+        var bgImg = bgGO.AddComponent<Image>(); bgImg.color = SliderTrack; UiKit.Round(bgImg, 1.2f);
         var bgRt  = bgImg.rectTransform;
         bgRt.anchorMin = Vector2.zero; bgRt.anchorMax = Vector2.one;
         bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
 
         var checkGO  = new GameObject("Checkmark"); checkGO.transform.SetParent(bgGO.transform, false);
-        var checkImg = checkGO.AddComponent<Image>(); checkImg.color = AccGreen;
+        var checkImg = checkGO.AddComponent<Image>(); checkImg.color = AccGreen; UiKit.Round(checkImg, 1.4f);
         var checkRt  = checkImg.rectTransform;
         checkRt.anchorMin = new Vector2(0.06f, 0.06f);
         checkRt.anchorMax = new Vector2(0.94f, 0.94f);
