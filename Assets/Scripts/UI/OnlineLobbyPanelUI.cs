@@ -143,6 +143,7 @@ public class OnlineLobbyPanelUI : MonoBehaviour
         _waitingForOpponent = false;
         StopBotFallback();
         NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+        LobbyData.MapName = MapCatalog.RandomId();
         NetworkManager.Singleton.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
     }
 
@@ -169,6 +170,7 @@ public class OnlineLobbyPanelUI : MonoBehaviour
         NetworkBootstrap.Instance?.MarkUnranked();
 
         yield return new WaitForSeconds(1f);
+        LobbyData.MapName = MapCatalog.RandomId();
         NetworkManager.Singleton.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
     }
 
@@ -221,14 +223,15 @@ public class OnlineLobbyPanelUI : MonoBehaviour
         _panelRoot = new GameObject("OnlineLobbyRoot");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         // Panelin govdesi kart; onceden baslik ve iki kutu dogrudan perdenin uzerindeydi,
         // baslik ana menu basligiyla, alttaki GERI de hizli eslesme seridiyle cakisiyordu.
-        _card = MakeCard(_panelRoot, "Card", new Vector2(0.5f, 0.5f), new Vector2(900, 700));
+        _card = MakeCard(_panelRoot, "Card", new Vector2(0.5f, 0.5f), new Vector2(UiTheme.PanelW, UiTheme.PanelH));
         UiKit.Stroke(_card, UiTheme.Stroke);
         UiKit.Pop(_card);
+        UiKit.FitCard(_card);
 
         MakeText(_card, "Title", Loc.T("ONLINE"), 30,
             new Vector2(0.5f, 0.925f), new Vector2(600, 46), UiTheme.Gold);
@@ -244,24 +247,24 @@ public class OnlineLobbyPanelUI : MonoBehaviour
 
     void BuildQuickMatchCard()
     {
-        var card = MakeCard(_card, "QuickMatchCard", new Vector2(0.5f, 0.60f), new Vector2(760, 300));
+        var card = MakeCard(_card, "QuickMatchCard", new Vector2(0.265f, 0.435f), new Vector2(510, 470));
 
-        MakeText(card, "hdr", Loc.T("QUICK MATCH — RANKED"), 24, new Vector2(0.5f, 0.88f), new Vector2(500, 36), Color.white);
+        MakeText(card, "hdr", Loc.T("QUICK MATCH — RANKED"), 24, new Vector2(0.5f, 0.88f), new Vector2(470, 36), Color.white);
         MakeText(card, "hint", Loc.T("Win +30 trophies  •  Loss −20 trophies"), 14,
-            new Vector2(0.5f, 0.76f), new Vector2(500, 24), TextSec);
+            new Vector2(0.5f, 0.76f), new Vector2(470, 28), TextSec);
         // Birincil eylem: büyük, yeşil OYNA (mobil ana akış)
         MakeSmallButton(card, "btn_quickmatch", Loc.T("PLAY"),
-            new Vector2(0.5f, 0.54f), new Vector2(340, 72), OnQuickMatchClicked,
+            new Vector2(0.5f, 0.45f), new Vector2(400, 100), OnQuickMatchClicked,
             new Color(0.13f, 0.72f, 0.35f, 1f));
 
         // Durum yazisi 0.24 ankorunda 90 yuksekliginde duruyordu: 300 birimlik kartta 27-117
         // araligini kapliyor, 0.11'deki 72 birimlik CANCEL ise -3..69'u — "Rakip bekleniyor"
         // butonun altinda kaliyordu. Yazi yukari alinip kisaltildi, buton kartin icine cekildi.
         _quickMatchStatusText = MakeText(card, "status", "", 16,
-            new Vector2(0.5f, 0.34f), new Vector2(500, 44), CodeColor);
+            new Vector2(0.5f, 0.26f), new Vector2(470, 60), CodeColor);
 
         _quickMatchCancelBtn = MakeSmallButton(card, "btn_quickmatch_cancel", Loc.T("CANCEL"),
-            new Vector2(0.5f, 0.13f), new Vector2(220, 72), OnQuickMatchCancelClicked,
+            new Vector2(0.5f, 0.11f), new Vector2(300, 76), OnQuickMatchCancelClicked,
             new Color(0.30f, 0.30f, 0.45f, 1f));
         _quickMatchCancelBtn.SetActive(false);
     }
@@ -270,13 +273,13 @@ public class OnlineLobbyPanelUI : MonoBehaviour
     /// ipucu plakası + SOSYAL kısayolu.</summary>
     void BuildSocialHint()
     {
-        var card = MakeCard(_card, "SocialHint", new Vector2(0.5f, 0.22f), new Vector2(760, 190));
+        var card = MakeCard(_card, "SocialHint", new Vector2(0.735f, 0.435f), new Vector2(510, 470));
 
-        MakeText(card, "hint", Loc.T("Send an invite from the SOCIAL panel to play\nwith a friend — friendly match, trophies unaffected."), 15,
-            new Vector2(0.5f, 0.68f), new Vector2(520, 48), TextSec);
+        MakeText(card, "hint", Loc.T("Send an invite from the SOCIAL panel to play\nwith a friend — friendly match, trophies unaffected.").Replace("\n", " "), 15,
+            new Vector2(0.5f, 0.79f), new Vector2(450, 150), TextSec);
 
         MakeSmallButton(card, "btn_social", Loc.T("SOCIAL"),
-            new Vector2(0.5f, 0.24f), new Vector2(220, 72),
+            new Vector2(0.5f, 0.45f), new Vector2(400, 100),
             () => { Hide(); SocialPanelUI.Instance?.Show(); },
             new Color(0.15f, 0.70f, 0.75f, 1f));
     }
@@ -322,6 +325,7 @@ public class OnlineLobbyPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -353,9 +357,10 @@ public class OnlineLobbyPanelUI : MonoBehaviour
         txtGO.transform.SetParent(go.transform, false);
         var txt   = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = label;
-        txt.fontSize  = 17;
+        txt.fontSize  = 24;
         txt.color     = Color.white;
         txt.alignment = TextAlignmentOptions.Center;
+        UiKit.Readable(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
         trt.offsetMin = trt.offsetMax = Vector2.zero;

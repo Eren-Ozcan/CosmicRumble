@@ -14,16 +14,10 @@ public class LobbyPanelUI : MonoBehaviour
     public static LobbyPanelUI Instance { get; private set; }
 
     // ── Renk paleti ───────────────────────────────────────────────────────
-    static readonly Color BgColor       = UiTheme.Card;
     static readonly Color CardBg        = UiTheme.Card;
     static readonly Color PrimaryBtn    = UiTheme.Blue;
-    static readonly Color PrimaryHover  = Color.Lerp(UiTheme.Blue, Color.white, 0.18f);
-    static readonly Color DangerBtn     = UiTheme.Danger;
-    static readonly Color DangerHover   = Color.Lerp(UiTheme.Danger, Color.white, 0.18f);
-    static readonly Color SuccessColor  = UiTheme.Green;
     static readonly Color AccentColor   = UiTheme.Gold;
     static readonly Color TextSecondary = UiTheme.TextMuted;
-    static readonly Color BorderColor   = UiTheme.Separator;
 
     // ── Runtime referanslar ───────────────────────────────────────────────
     GameObject      _root;
@@ -32,6 +26,8 @@ public class LobbyPanelUI : MonoBehaviour
     // ilk frame'de "tek takım hayatta" görüp maçı anında bitirir (bkz. TurnManager.cs CheckGameOver) —
     // test amaçlı bir bot maçının en az bir rakiple açılması gerekiyor.
     int             _botCount = 1;
+    int             _mapIndex;
+    Image[]         _mapFrames;
     TextMeshProUGUI _botCountText;
     TextMeshProUGUI _botPreviewText;
     TextMeshProUGUI _startBtnLabel;
@@ -85,7 +81,7 @@ public class LobbyPanelUI : MonoBehaviour
         _root = new GameObject("LobbyRoot");
         _root.transform.SetParent(canvasGO.transform, false);
         var bgImg = _root.AddComponent<Image>();
-        bgImg.color = BgColor;
+        bgImg.color = UiTheme.Backdrop;
         var rootRt = bgImg.rectTransform;
         rootRt.anchorMin = Vector2.zero;
         rootRt.anchorMax = Vector2.one;
@@ -93,12 +89,13 @@ public class LobbyPanelUI : MonoBehaviour
 
         // Panel govdesi kart: baslik ve alt buton satiri onceden dogrudan perdenin
         // uzerindeydi ve ana menunun basligi/hizli eslesme seridiyle cakisiyordu.
-        _card = MakeCard(_root, "Card", new Vector2(0.5f, 0.5f), new Vector2(1080, 760));
+        _card = MakeCard(_root, "Card", new Vector2(0.5f, 0.5f), new Vector2(UiTheme.PanelW, UiTheme.PanelH));
         UiKit.Stroke(_card, UiTheme.Stroke);
         UiKit.Pop(_card);
+        UiKit.FitCard(_card);
 
-        MakeText(_card, "Title", Loc.T("LOBBY"), 30,
-            new Vector2(0.5f, 0.93f), new Vector2(400, 46), UiTheme.Gold);
+        MakeText(_card, "Title", Loc.T("BOT MATCH"), 30,
+            new Vector2(0.5f, 0.925f), new Vector2(400, 46), UiTheme.Gold);
 
         UiKit.CloseButton(_card, Hide);
 
@@ -109,8 +106,8 @@ public class LobbyPanelUI : MonoBehaviour
         _root.AddComponent<EscapeListener>().OnEscape = Hide;
 
         var startBtnGO = MakeButtonGO(_card, "btn_start",
-            new Vector2(0.5f, 0.09f), new Vector2(300, 76),
-            PrimaryBtn, PrimaryHover, OnStartClicked);
+            new Vector2(0.5f, 0.11f), new Vector2(460, 96),
+            AccentColor, OnStartClicked);
         _startBtn      = startBtnGO.GetComponent<Button>();
         _startBtnLabel = startBtnGO.GetComponentInChildren<TextMeshProUGUI>();
         RefreshStartButton();
@@ -118,89 +115,78 @@ public class LobbyPanelUI : MonoBehaviour
 
     void BuildLeftColumn()
     {
-        // Kart
-        var card = MakeCard(_card, "LeftCard", new Vector2(0.27f, 0.56f), new Vector2(420, 460));
+        var card = MakeCard(_card, "LeftCard", new Vector2(0.17f, 0.525f), new Vector2(320, 390));
 
-        MakeText(card, "hdr", Loc.T("CREATE LOBBY"), 18,
-            new Vector2(0.5f, 0.90f), new Vector2(280, 30), Color.white);
+        MakeText(card, "hdr", Loc.T("OPPONENTS"), 24,
+            new Vector2(0.5f, 0.88f), new Vector2(290, 40), Color.white);
 
-        // Player name — "Misafir/Guest" görünmez, PlayerIdentity tek kaynak
-        string playerName = PlayerIdentity.Get();
-
-        MakeText(card, "playerName", playerName, 16,
-            new Vector2(0.5f, 0.78f), new Vector2(280, 26), SuccessColor);
-
-        // Bot count selector — test amaçlı, kontrol edilebilir bot ekler
-        MakeText(card, "bot_lbl", Loc.T("Bot Count (Test)"), 15,
-            new Vector2(0.5f, 0.64f), new Vector2(280, 24), TextSecondary);
-
-        // [-] [0] [+]
         MakeSmallButton(card, "btn_botMinus", "−",
-            new Vector2(0.25f, 0.53f), new Vector2(72, 72), OnBotMinus);
+            new Vector2(0.20f, 0.50f), new Vector2(84, 84), OnBotMinus);
 
-        _botCountText = MakeText(card, "bot_val", _botCount.ToString(), 22,
-            new Vector2(0.5f, 0.53f), new Vector2(60, 40), Color.white);
+        _botCountText = MakeText(card, "bot_val", _botCount.ToString(), 72,
+            new Vector2(0.5f, 0.50f), new Vector2(90, 96), AccentColor);
+        UiKit.BrawlText(_botCountText);
 
         MakeSmallButton(card, "btn_botPlus", "+",
-            new Vector2(0.75f, 0.53f), new Vector2(72, 72), OnBotPlus);
+            new Vector2(0.80f, 0.50f), new Vector2(84, 84), OnBotPlus);
 
-        // Preview
-        // 0.43 -> 0.36: iki satirlik onizleme yazisi -/+ dugmelerinin uzerine biniyordu.
-        _botPreviewText = MakeText(card, "bot_preview", GetBotPreviewText(), 12,
-            new Vector2(0.5f, 0.36f), new Vector2(340, 44), TextSecondary);
+        _botPreviewText = MakeText(card, "bot_preview", GetBotPreviewText(), 16,
+            new Vector2(0.5f, 0.16f), new Vector2(290, 60), TextSecondary);
     }
 
     void BuildRightColumn()
     {
-        var card = MakeCard(_card, "RightCard", new Vector2(0.73f, 0.56f), new Vector2(420, 460));
+        var card = MakeCard(_card, "RightCard", new Vector2(0.65f, 0.525f), new Vector2(720, 390));
 
-        // Map
-        MakeText(card, "map_hdr", Loc.T("SELECT MAP"), 18,
-            new Vector2(0.5f, 0.90f), new Vector2(280, 30), Color.white);
+        MakeText(card, "map_hdr", Loc.T("SELECT MAP"), 24,
+            new Vector2(0.5f, 0.88f), new Vector2(500, 40), Color.white);
 
-        var mapCard = MakeCard(card, "MapCard",
-            new Vector2(0.5f, 0.70f), new Vector2(220, 130));
-        mapCard.GetComponent<Image>().color = UiTheme.CardDeep;
-        // Secili kutu: kitin kendi konturu. Onceki "Border" hilesi karttan 2 px tasan duz bir
-        // Image'ti — koseleri kare kaliyor ve yuvarlak kosenin disina tasiyordu.
-        UiKit.Stroke(mapCard, AccentColor);
+        _mapFrames = new Image[MapCatalog.All.Length];
+        for (int i = 0; i < MapCatalog.All.Length; i++)
+            BuildMapCard(card, i);
+        SelectMap(MapCatalog.IndexOf(LobbyData.MapName));
+    }
 
-        // Harita onizlemesi: mac sahnesindeki gezegenin kendisi (Resources/Maps/cosmic_arena,
-        // Art/Sprites/Planet/planet.png'den kuculterek uretildi). Sprite bulunamazsa eski duz
-        // renk dolguya duser — lobinin acilmasi bir asset'e bagli kalmasin.
-        var mapVisual = new GameObject("MapVisual");
-        mapVisual.transform.SetParent(mapCard.transform, false);
-        var mv = mapVisual.AddComponent<Image>();
-        var mapSprite = Resources.Load<Sprite>("Maps/cosmic_arena");
-        if (mapSprite != null)
-        {
-            mv.sprite            = mapSprite;
-            mv.color             = Color.white;
-            mv.preserveAspect    = true;
-        }
-        else
-        {
-            mv.color = UiTheme.Slot;
-            UiKit.Round(mv, 1.4f);
-        }
-        var mvRt = mv.rectTransform;
-        mvRt.anchorMin = new Vector2(0.05f, 0.30f);
-        mvRt.anchorMax = new Vector2(0.95f, 0.95f);
-        mvRt.offsetMin = mvRt.offsetMax = Vector2.zero;
+    void BuildMapCard(GameObject parent, int index)
+    {
+        const float cellW = 216f, cellH = 262f, gap = 14f;
+        var map = MapCatalog.All[index];
+        float x = (index - (MapCatalog.All.Length - 1) * 0.5f) * (cellW + gap);
 
-        MakeText(mapCard, "map_name", "Cosmic Arena", 14,
-            new Vector2(0.5f, 0.12f), new Vector2(200, 22), Color.white);
+        // Selection frame: a slightly larger plate behind the cell.
+        var frame = new GameObject("MapFrame_" + index);
+        frame.transform.SetParent(parent.transform, false);
+        _mapFrames[index] = frame.AddComponent<Image>();
+        _mapFrames[index].color = AccentColor;
+        _mapFrames[index].raycastTarget = false;
+        UiKit.Round(_mapFrames[index], 1.4f);
+        _mapFrames[index].rectTransform.sizeDelta = new Vector2(cellW + 10f, cellH + 10f);
+        _mapFrames[index].rectTransform.anchoredPosition = new Vector2(x, -34f);
 
-        // Game mode
-        MakeText(card, "mode_hdr", Loc.T("GAME MODE"), 18,
-            new Vector2(0.5f, 0.36f), new Vector2(280, 30), Color.white);
+        var go = new GameObject("btn_map_" + index);
+        go.transform.SetParent(parent.transform, false);
+        var img = go.AddComponent<Image>();
+        img.color = UiTheme.CardDeep;
+        UiKit.Round(img, 1.4f);
+        img.rectTransform.sizeDelta = new Vector2(cellW, cellH);
+        img.rectTransform.anchoredPosition = new Vector2(x, -34f);
 
-        var modeCard = MakeCard(card, "ModeCard",
-            new Vector2(0.5f, 0.18f), new Vector2(220, 52));
-        modeCard.GetComponent<Image>().color = UiTheme.CardDeep;
-        UiKit.Stroke(modeCard, AccentColor);
-        MakeText(modeCard, "mode_name", "Deathmatch", 16,
-            new Vector2(0.5f, 0.5f), new Vector2(200, 34), Color.white);
+        var btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.CardDeep);
+        btn.onClick.AddListener(() => { AudioManager.Instance?.PlayClick(); SelectMap(index); });
+        UiKit.Hover(go);
+
+        MapPreview.Build(go, map, new Vector2(0f, 26f), new Vector2(180f, 170f));
+        MakeText(go, "map_name", Loc.T(map.Name), 17,
+            new Vector2(0.5f, 0.12f), new Vector2(cellW - 16f, 40), Color.white);
+    }
+
+    void SelectMap(int index)
+    {
+        _mapIndex = index;
+        for (int i = 0; i < _mapFrames.Length; i++)
+            _mapFrames[i].enabled = i == index;
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -209,7 +195,7 @@ public class LobbyPanelUI : MonoBehaviour
 
     void OnBotMinus()
     {
-        _botCount = Mathf.Max(0, _botCount - 1);
+        _botCount = Mathf.Max(1, _botCount - 1);
         RefreshBotUI();
     }
 
@@ -225,10 +211,9 @@ public class LobbyPanelUI : MonoBehaviour
         if (_botPreviewText) _botPreviewText.text  = GetBotPreviewText();
     }
 
-    string GetBotPreviewText() =>
-        _botCount == 0
-            ? "Total: 1 player (no bots)"
-            : $"Total: {_botCount + 1} players (1 human + {_botCount} test bot, all controllable)";
+    string GetBotPreviewText() => _botCount == 1
+        ? Loc.T("You against 1 bot")
+        : string.Format(Loc.T("You against {0} bots"), _botCount);
 
     void RefreshStartButton()
     {
@@ -242,7 +227,7 @@ public class LobbyPanelUI : MonoBehaviour
         // LobbyData doldur
         LobbyData.IsTraining   = false; // önceki bir Antrenman denemesinden kalmış olabilir
         LobbyData.BotCount     = _botCount;
-        LobbyData.MapName      = "CosmicArena";
+        LobbyData.MapName      = MapCatalog.All[_mapIndex].Id;
         LobbyData.SelectedMode = CosmicRumble.Data.GameModeType.Duel1v1;
 
         if (GameConfig.Instance != null) GameConfig.Instance.Save();
@@ -270,6 +255,7 @@ public class LobbyPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -291,16 +277,8 @@ public class LobbyPanelUI : MonoBehaviour
         return go;
     }
 
-    void MakeButton(GameObject parent, string name, string label,
-        Vector2 anchor, Vector2 size, Color normal, Color hover,
-        UnityEngine.Events.UnityAction callback)
-    {
-        MakeButtonGO(parent, name, anchor, size, normal, hover, callback)
-            .GetComponentInChildren<TextMeshProUGUI>().text = label;
-    }
-
     static GameObject MakeButtonGO(GameObject parent, string name,
-        Vector2 anchor, Vector2 size, Color normal, Color hover,
+        Vector2 anchor, Vector2 size, Color normal,
         UnityEngine.Events.UnityAction callback)
     {
         var go  = new GameObject(name);
@@ -313,15 +291,7 @@ public class LobbyPanelUI : MonoBehaviour
         UiKit.Shadow(go, 3f, 0.35f);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
-        btn.colors = new ColorBlock
-        {
-            normalColor      = normal,
-            highlightedColor = hover,
-            pressedColor     = new Color(normal.r * 0.7f, normal.g * 0.7f, normal.b * 0.7f),
-            selectedColor    = hover,
-            colorMultiplier  = 1f,
-            fadeDuration     = 0.1f
-        };
+        btn.colors = UiKit.ButtonColors(normal);
         btn.onClick.AddListener(callback);
         UiKit.Press(go, 0.96f);
         UiKit.Hover(go);
@@ -334,9 +304,10 @@ public class LobbyPanelUI : MonoBehaviour
         txtGO.transform.SetParent(go.transform, false);
         var txt   = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = name;
-        txt.fontSize  = 17;
-        txt.color     = Color.white;
+        txt.fontSize  = 25;
+        txt.color     = normal == AccentColor ? UiTheme.Ink : Color.white;
         UiKit.BrawlText(txt);
+        UiKit.Readable(txt);
         txt.alignment = TextAlignmentOptions.Center;
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
@@ -368,7 +339,7 @@ public class LobbyPanelUI : MonoBehaviour
         var txtGO = new GameObject("Lbl"); txtGO.transform.SetParent(go.transform, false);
         var txt   = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text      = label;
-        txt.fontSize  = 22;
+        txt.fontSize  = 40;
         txt.color     = Color.white;
         txt.alignment = TextAlignmentOptions.Center;
         UiKit.BrawlText(txt);

@@ -35,7 +35,6 @@ public class PartyLobbyPanelUI : MonoBehaviour
 {
     public static PartyLobbyPanelUI Instance { get; private set; }
 
-    static readonly Color BgColor   = UiTheme.Card;
     static readonly Color CardBg    = UiTheme.Card;
     static readonly Color SlotBg    = new Color(0.09f,  0.09f,  0.18f,  1f);
     static readonly Color AccGold   = UiTheme.Gold;
@@ -200,7 +199,12 @@ public class PartyLobbyPanelUI : MonoBehaviour
     {
         _pendingMode = mode;
         foreach (var kvp in _modeButtons)
-            kvp.Value.color = kvp.Key == mode ? AccGold : ModeIdle;
+        {
+            bool on = kvp.Key == mode;
+            kvp.Value.color = on ? AccGold : ModeIdle;
+            var label = kvp.Value.GetComponentInChildren<TextMeshProUGUI>();
+            if (label != null) label.color = on ? UiTheme.Ink : Color.white;
+        }
 
         _ffaStepperRoot.SetActive(mode == GameModeType.Ffa);
         UpdateModeSummary();
@@ -440,6 +444,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         if (NetworkManager.Singleton.ConnectedClientsIds.Count < _requiredPlayers) return;
 
         UnsubscribeNetwork();
+        LobbyData.MapName = MapCatalog.RandomId();
         NetworkManager.Singleton.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
     }
 
@@ -497,7 +502,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         rowImg.color = SlotBg;
         UiKit.Round(rowImg, 1.2f);
         var le = row.AddComponent<LayoutElement>();
-        le.minHeight = le.preferredHeight = 64;
+        le.minHeight = le.preferredHeight = 88;
 
         var dot = new GameObject("Dot");
         dot.transform.SetParent(row.transform, false);
@@ -554,7 +559,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         _panelRoot = new GameObject("PartyLobbyRoot");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = BgColor;
+        overlay.color = UiTheme.Backdrop;
         var overlayRt = overlay.rectTransform;
         overlayRt.anchorMin = Vector2.zero;
         overlayRt.anchorMax = Vector2.one;
@@ -582,8 +587,10 @@ public class PartyLobbyPanelUI : MonoBehaviour
         UiKit.Stroke(go, UiTheme.Stroke);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(1080, 800);
+        rt.sizeDelta = new Vector2(UiTheme.PanelW, UiTheme.PanelH);
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Pop(go);
+        UiKit.FitCard(go);
         return go;
     }
 
@@ -611,8 +618,8 @@ public class PartyLobbyPanelUI : MonoBehaviour
         const int   cols     = 4;
         const float colGap   = 24f;
         const float rowGap   = 18f;
-        const float gridTopY = 192f;   // kart merkezine göre ilk satırın y'si
-        Vector2 cellSize = new Vector2(220, 76);
+        const float gridTopY = 150f;   // kart merkezine göre ilk satırın y'si
+        Vector2 cellSize = new Vector2(240, 84);
 
         for (int i = 0; i < modes.Length; i++)
         {
@@ -635,24 +642,24 @@ public class PartyLobbyPanelUI : MonoBehaviour
         _ffaStepperRoot = new GameObject("FfaStepper");
         _ffaStepperRoot.transform.SetParent(_modeSelectRoot.transform, false);
         var stepperRt = _ffaStepperRoot.AddComponent<RectTransform>();
-        stepperRt.anchorMin = stepperRt.anchorMax = new Vector2(0.5f, 0.46f);
-        stepperRt.sizeDelta = new Vector2(360, 60);
+        stepperRt.anchorMin = stepperRt.anchorMax = new Vector2(0.5f, 0.445f);
+        stepperRt.sizeDelta = new Vector2(400, 76);
         stepperRt.anchoredPosition = Vector2.zero;
 
-        MakeButton(_ffaStepperRoot, "btn_ffa_minus", "-", ModeIdle, new Vector2(0.18f, 0.5f), new Vector2(60, 60), OnFfaMinus);
+        MakeButton(_ffaStepperRoot, "btn_ffa_minus", "-", ModeIdle, new Vector2(0.18f, 0.5f), new Vector2(76, 76), OnFfaMinus);
         _ffaCountText = MakeText(_ffaStepperRoot, "count", _pendingFfaCount.ToString(), 26,
             new Vector2(0.5f, 0.5f), new Vector2(100, 50), Color.white);
-        MakeButton(_ffaStepperRoot, "btn_ffa_plus", "+", ModeIdle, new Vector2(0.82f, 0.5f), new Vector2(60, 60), OnFfaPlus);
+        MakeButton(_ffaStepperRoot, "btn_ffa_plus", "+", ModeIdle, new Vector2(0.82f, 0.5f), new Vector2(76, 76), OnFfaPlus);
         _ffaStepperRoot.SetActive(false);
 
         _modeSummaryText = MakeText(_modeSelectRoot, "Summary", "", 17,
-            new Vector2(0.5f, 0.34f), new Vector2(700, 30), TextSec);
+            new Vector2(0.5f, 0.32f), new Vector2(900, 34), TextSec);
 
         MakeButton(_modeSelectRoot, "btn_create", Loc.T("CREATE PARTY"), AccGold,
-            new Vector2(0.5f, 0.20f), new Vector2(340, 78), OnCreatePartyClicked);
+            new Vector2(0.62f, 0.14f), new Vector2(440, 92), OnCreatePartyClicked);
 
         MakeButton(_modeSelectRoot, "btn_cancel_mode", Loc.T("CANCEL"), new Color(0.30f, 0.30f, 0.45f, 1f),
-            new Vector2(0.5f, 0.10f), new Vector2(220, 72), OnCancelClicked);
+            new Vector2(0.28f, 0.14f), new Vector2(260, 92), OnCancelClicked);
     }
 
     void BuildRosterRoot()
@@ -663,26 +670,26 @@ public class PartyLobbyPanelUI : MonoBehaviour
             new Vector2(0.5f, 0.93f), new Vector2(500, 48), AccGold);
         UiKit.BrawlText(title);
 
-        // 3x3 slot ızgarası (8 dolu + 1 boş kalır) — projedeki en büyük mod 8 oyuncu.
+        // 4x2 slot ızgarası — projedeki en büyük mod 8 oyuncu.
         for (int i = 0; i < GameModeCatalog.MaxLobbySize; i++)
         {
-            int col = i % 3;
-            int row = i / 3;
-            var anchor = new Vector2(0.30f + col * 0.20f, 0.74f - row * 0.18f);
+            int col = i % 4;
+            int row = i / 4;
+            var anchor = new Vector2(0.14f + col * 0.24f, 0.725f - row * 0.255f);
             BuildSlot(anchor);
         }
 
         _rosterStatusText = MakeText(_rosterRoot, "Status", "", 17,
-            new Vector2(0.5f, 0.22f), new Vector2(760, 30), AccGold);
+            new Vector2(0.5f, 0.27f), new Vector2(1000, 34), AccGold);
 
         _inviteBtn = MakeButton(_rosterRoot, "btn_invite_friends", Loc.T("INVITE FRIENDS"), AccBlue,
-            new Vector2(0.5f, 0.15f), new Vector2(320, 60), OnToggleInviteList);
+            new Vector2(0.5f, 0.13f), new Vector2(380, 84), OnToggleInviteList);
 
         _startBtn = MakeButton(_rosterRoot, "btn_start", Loc.T("START"), AccGold,
-            new Vector2(0.32f, 0.07f), new Vector2(240, 64), OnStartClicked);
+            new Vector2(0.84f, 0.13f), new Vector2(280, 84), OnStartClicked);
 
         MakeButton(_rosterRoot, "btn_cancel_roster", Loc.T("LEAVE"), new Color(0.30f, 0.30f, 0.45f, 1f),
-            new Vector2(0.68f, 0.07f), new Vector2(240, 64), OnCancelClicked);
+            new Vector2(0.16f, 0.13f), new Vector2(280, 84), OnCancelClicked);
 
         BuildInviteListRoot();
 
@@ -704,7 +711,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         UiKit.Stroke(slot, new Color(1f, 1f, 1f, 0.08f));
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = anchor;
-        rt.sizeDelta = new Vector2(220, 130);
+        rt.sizeDelta = new Vector2(250, 150);
         rt.anchoredPosition = Vector2.zero;
 
         var avatar = new GameObject("Avatar");
@@ -715,11 +722,11 @@ public class PartyLobbyPanelUI : MonoBehaviour
         avImg.raycastTarget = false;
         var avRt = avImg.rectTransform;
         avRt.anchorMin = avRt.anchorMax = new Vector2(0.5f, 0.66f);
-        avRt.sizeDelta = new Vector2(50, 50);
+        avRt.sizeDelta = new Vector2(70, 70);
         avRt.anchoredPosition = Vector2.zero;
 
         var nameTxt = MakeText(slot, "Name", Loc.T("Empty"), 15,
-            new Vector2(0.5f, 0.24f), new Vector2(200, 26), TextSec);
+            new Vector2(0.5f, 0.20f), new Vector2(230, 30), TextSec);
 
         slot.SetActive(false);
         _slotRoots.Add(slot);
@@ -756,7 +763,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         var scrollRt = scrollImg.rectTransform;
         scrollRt.anchorMin = new Vector2(0.5f, 0.20f);
         scrollRt.anchorMax = new Vector2(0.5f, 0.82f);
-        scrollRt.sizeDelta = new Vector2(760, 0);
+        scrollRt.sizeDelta = new Vector2(1000, 0);
         scrollRt.anchoredPosition = Vector2.zero;
 
         var scroll = scrollGO.AddComponent<ScrollRect>();
@@ -810,7 +817,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         rt.sizeDelta = size;
         rt.anchoredPosition = Vector2.zero;
 
-        var txt = MakeText(go, "Lbl", label, 16, new Vector2(0.5f, 0.5f), new Vector2(size.x - 10, 30), Color.white);
+        var txt = MakeText(go, "Lbl", label, 20, new Vector2(0.5f, 0.5f), new Vector2(size.x - 10, 30), color == AccGold ? UiTheme.Ink : Color.white);
         txt.fontStyle = FontStyles.Bold;
         return go;
     }
@@ -838,6 +845,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 }
