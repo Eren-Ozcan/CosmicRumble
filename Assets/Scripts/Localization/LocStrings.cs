@@ -261,6 +261,15 @@ namespace CosmicRumble.Localization
             ["CANCEL"]           = new[] { "İPTAL", "取消", "CANCELAR", "キャンセル", "취소", "ABBRECHEN" },
 
             // ── Online lobby (Quick Match) ──────────────────────────────────
+            ["Cosmic Arena"] = new[] { "Kozmik Arena", "宇宙竞技场", "Arena cósmica", "コズミックアリーナ", "코스믹 아레나", "Kosmische Arena" },
+            ["Twin Worlds"]  = new[] { "İkiz Dünyalar", "双子星", "Mundos gemelos", "ツインワールド", "쌍둥이 행성", "Zwillingswelten" },
+            ["Triple Orbit"] = new[] { "Üçlü Yörünge", "三重轨道", "Triple órbita", "トリプルオービット", "삼중 궤도", "Dreifach-Orbit" },
+            ["OPPONENTS"]    = new[] { "RAKİPLER", "对手", "RIVALES", "対戦相手", "상대", "GEGNER" },
+            ["You against 1 bot"] = new[] { "Sen ve 1 bot", "你对战1个机器人", "Tú contra 1 bot", "あなた対ボット1体", "나 대 봇 1", "Du gegen 1 Bot" },
+            ["You against {0} bots"] = new[] { "Sen ve {0} bot", "你对战{0}个机器人", "Tú contra {0} bots", "あなた対ボット{0}体", "나 대 봇 {0}", "Du gegen {0} Bots" },
+            ["PLAY AGAIN"]   = new[] { "TEKRAR OYNA", "再来一局", "JUGAR DE NUEVO", "もう一度", "다시 하기", "NOCHMAL SPIELEN" },
+            ["Free Camera"]  = new[] { "Serbest Kamera", "自由视角", "Cámara libre", "フリーカメラ", "자유 카메라", "Freie Kamera" },
+            ["MATCH OVER"]   = new[] { "MAÇ BİTTİ", "比赛结束", "FIN DE LA PARTIDA", "試合終了", "경기 종료", "SPIEL VORBEI" },
             ["LOBBY"] = new[] { "LOBİ", "大厅", "SALA", "ロビー", "로비", "LOBBY" },
             ["CREATE LOBBY"] = new[] { "LOBİ OLUŞTUR", "创建大厅", "CREAR SALA", "ロビーを作成", "로비 생성", "LOBBY ERSTELLEN" },
             ["SELECT MAP"] = new[] { "HARİTA SEÇ", "选择地图", "SELECCIONAR MAPA", "マップを選択", "맵 선택", "KARTE WÄHLEN" },
