@@ -9,14 +9,15 @@ wins. Every item says how it was established: **(code)** was read in the code on
 **(backlog)** is taken from the dated sections below and was not re-run.
 
 ### A. Missing content
-- **A1. Maps.** One gameplay scene (`SampleScene`); the map name is hard-coded to `"CosmicArena"`
-  (`LobbyData.cs:10`, `MainMenuUI.cs:1029`, `LobbyPanelUI.cs:245`). Target: 2-3 planet layouts. The
-  largest remaining code item. (code)
+- **A1. Maps.** Three layouts since 2026-12-23: Cosmic Arena (the scene planet), Twin Worlds and
+  Triple Orbit (`Assets/Scripts/Map/MapCatalog.cs`). The bot match has a map picker, online matches
+  get a random map that the server sends to the clients. Still open: play-test the balance (VISION
+  marks map variety as a test), an online match with two devices. (code)
 - **A2. Costume tiers look the same in a match.** The equipped character is drawn in a match since
-  2026-12-23 (Nova, Ember, Tika, Grav, Vell; `Assets/Art/Sprites/Characters/InMatch/`), but the three
-  tiers of a character share one sprite: 10 tier sprites are missing. The 15 wardrobe portraits in
-  `Assets/Art/Sprites/Costumes/` still show the old characters. Not tried yet: walking, aiming with a
-  weapon, an online match, a phone. (code and image)
+  2026-12-23 (Nova, Ember, Tika, Grav, Vell; `Assets/Art/Sprites/Characters/InMatch/`) and the 15
+  wardrobe portraits show the same cast, but the three tiers of a character share one match sprite:
+  10 tier sprites are missing. Not tried yet: walking, aiming with a weapon, an online match, a
+  phone. (code and image)
 - **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
   (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
 - **A4. The tutorial does not teach the bent shot.** Three tip cards: move, jump, fire
@@ -218,7 +219,7 @@ names into the other 6 languages.
    can be shrunk with a per-tier template + color variations.
 10. Map/planet variety: a single gameplay scene (SampleScene); `LobbyData.MapName` is unused.
     At least 2-3 different planet layouts (multi-planet scenes are the showcase for the gravity).
-    **Still open — this is now the largest remaining code item.**
+    **Done 2026-12-23** — three layouts, see A1 above.
 11. **Done (2026-07-10)** — Tutorial/onboarding: `Assets/Scripts/Tutorial/TutorialManager.cs`
     (new). During the first offline match played on this device (hotseat or Training — the local
     character spawned by `GameInitializer`) it shows 3 tip cards in sequence ("Move with A/D", "Jump

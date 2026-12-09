@@ -33,6 +33,8 @@ The UI is built procedurally (there are no UI prefabs), so the design lives in c
 | Panels (shop, wardrobe, quests, …) | `Assets/Scripts/UI/*PanelUI.cs` |
 | In-match extras (turn banner, aim readout, pause button, slot numbers) | `Assets/Scripts/UI/MatchHudUI.cs` |
 | Pause menu and in-match settings | `Assets/Scripts/Menu/InGameMenu.cs` |
+| Match result and end menu look | `Assets/Scripts/UI/MatchEndStyle.cs` |
+| Space behind the planets in a match | `Assets/Scripts/UI/MatchBackdrop.cs` |
 | Weapon tray slot states | `Assets/Scripts/Managers/UIManager.cs` |
 
 **Rule: no screen defines its own colour.** Every panel reads `UiTheme`, so a design
@@ -44,6 +46,13 @@ so values serialised into `SampleScene` cannot drift away from the design.
 `UiTheme.MinTouchSize` is 72 design units on a canvas whose short reference side is
 1080 — the smallest tappable element the kit uses (34–40px on a 960x540 artboard).
 Every interactive element must meet it on its short side; the audit below enforces it.
+
+### Panel size and text size
+
+Panels are designed at `UiTheme.PanelW` x `UiTheme.PanelH` and call `UiKit.FitCard`, which scales
+the card up to fill the screen (at most `CardMaxScale`) and keeps it inside on narrow ones. Every
+text goes through `UiKit.Readable`, which raises small sizes for phones. Button states come from
+`UiKit.ButtonColors`; no panel builds its own `ColorBlock`.
 
 ## The reserved top-right corner
 
