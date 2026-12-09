@@ -14,8 +14,8 @@ using CosmicRumble.Localization;
 public class RewardPopupManager : MonoBehaviour
 {
     const float ToastLifetime = 3f;
-    const float ToastWidth    = 340f;
-    const float ToastHeight   = 62f;
+    const float ToastWidth    = 460f;
+    const float ToastHeight   = 104f;
     const float ToastGap      = 8f;
 
     static readonly Color BgColor        = UiTheme.Card;
@@ -88,7 +88,7 @@ public class RewardPopupManager : MonoBehaviour
     {
         var parts = new List<string>();
         if (xp   > 0) parts.Add($"+{xp} XP");
-        if (gold > 0) parts.Add($"+{gold} Gold");
+        if (gold > 0) parts.Add(string.Format(Loc.T("+{0} Gold"), gold));
         if (gem  > 0) parts.Add($"+{gem} Gem");
         return string.Join("   ", parts);
     }
@@ -115,6 +115,8 @@ public class RewardPopupManager : MonoBehaviour
         var img = go.AddComponent<Image>();
         img.color = BgColor;
         img.raycastTarget = false;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.Stroke(go, UiTheme.Stroke, UiTheme.CornerPlate);
         var rt = img.rectTransform;
         rt.anchorMin = new Vector2(1f, 1f);
         rt.anchorMax = new Vector2(1f, 1f);
@@ -136,7 +138,7 @@ public class RewardPopupManager : MonoBehaviour
         titleGO.transform.SetParent(go.transform, false);
         var titleTxt = titleGO.AddComponent<TextMeshProUGUI>();
         titleTxt.text = title;
-        titleTxt.fontSize  = 17;
+        titleTxt.fontSize  = 26;
         titleTxt.fontStyle = FontStyles.Bold;
         titleTxt.color     = Color.white;
         titleTxt.raycastTarget = false;
@@ -146,8 +148,8 @@ public class RewardPopupManager : MonoBehaviour
         titleRt.pivot     = new Vector2(0f, 1f);
         titleRt.offsetMin = new Vector2(16, 0);
         titleRt.offsetMax = new Vector2(-10, 0);
-        titleRt.sizeDelta = new Vector2(0, 28);
-        titleRt.anchoredPosition = new Vector2(0, -8);
+        titleRt.sizeDelta = new Vector2(-26, 40);
+        titleRt.anchoredPosition = new Vector2(20, -10);
 
         if (!string.IsNullOrEmpty(detail))
         {
@@ -155,7 +157,7 @@ public class RewardPopupManager : MonoBehaviour
             detailGO.transform.SetParent(go.transform, false);
             var detailTxt = detailGO.AddComponent<TextMeshProUGUI>();
             detailTxt.text = detail;
-            detailTxt.fontSize = 14;
+            detailTxt.fontSize = 22;
             detailTxt.color    = new Color(0.75f, 0.78f, 0.88f, 1f);
             detailTxt.raycastTarget = false;
             var detailRt = detailTxt.rectTransform;
@@ -164,8 +166,8 @@ public class RewardPopupManager : MonoBehaviour
             detailRt.pivot     = new Vector2(0f, 0f);
             detailRt.offsetMin = new Vector2(16, 0);
             detailRt.offsetMax = new Vector2(-10, 0);
-            detailRt.sizeDelta = new Vector2(0, 24);
-            detailRt.anchoredPosition = new Vector2(0, 8);
+            detailRt.sizeDelta = new Vector2(-26, 34);
+            detailRt.anchoredPosition = new Vector2(20, 10);
         }
 
         _activeToasts.Add(rt);
@@ -183,12 +185,12 @@ public class RewardPopupManager : MonoBehaviour
 
     void ReflowToasts()
     {
-        float y = -14f;
+        float y = -140f;   // below the menu top bar and the pause button
         for (int i = _activeToasts.Count - 1; i >= 0; i--)
         {
             var toast = _activeToasts[i];
             if (toast == null) continue;
-            toast.anchoredPosition = new Vector2(-14, y);
+            toast.anchoredPosition = new Vector2(-24, y);
             y -= ToastHeight + ToastGap;
         }
     }

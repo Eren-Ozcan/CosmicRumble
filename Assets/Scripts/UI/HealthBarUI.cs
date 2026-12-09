@@ -12,12 +12,12 @@ public class HealthBarUI : MonoBehaviour
     // CharacterNameTag.verticalOffset bu değerin üstünde kalmalı — ikisi birlikte
     // değiştirilir, yoksa etiketler tekrar üst üste biner.
     [Tooltip("Karakterin merkezinden dikey ofset (yerel birim)")]
-    public float verticalOffset = 1.72f;
+    public float verticalOffset = 1.10f;
 
     // Bar gövdesinin dünya birimi ölçüsü ve içindeki HP yazısının punto karşılığı.
     const float BarWidth  = 1.6f;
-    const float BarHeight = 0.34f;
-    const float TextSize  = 0.26f;
+    const float BarHeight = 0.28f;
+    const float TextSize  = 2.2f;    // TextMeshPro world size: 10 points are one unit
 
     private CharacterHealth _characterHealth;
     private Image _fillImage;

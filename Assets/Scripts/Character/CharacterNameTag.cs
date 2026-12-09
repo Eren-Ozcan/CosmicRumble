@@ -15,13 +15,13 @@ public class CharacterNameTag : MonoBehaviour
     // (1.72) + barın yarım yüksekliği (0.17) üstünde kalacak şekilde seçildi; ikisi
     // birlikte değiştirilir, yoksa etiketler tekrar üst üste biner.
     [Tooltip("Karakterin merkezinden dikey ofseti (yerel birim).")]
-    public float verticalOffset = 2.22f;
+    public float verticalOffset = 1.47f;
 
     // Etiket kutusunun dünya birimi ölçüsü ve yazının punto karşılığı. Eski 3f punto
     // 0.6 birimlik kutuya sığmıyordu ve taşan yazı can barının üzerine düşüyordu.
     const float TagWidth  = 3f;
     const float TagHeight = 0.5f;
-    const float TextSize  = 0.42f;
+    const float TextSize  = 3f;      // TextMeshPro world size: 10 points are one unit
 
     TextMeshPro _label;
     Transform   _canvasTransform;

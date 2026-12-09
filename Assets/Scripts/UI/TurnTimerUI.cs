@@ -27,6 +27,22 @@ public class TurnTimerUI : MonoBehaviour
     {
         BuildTrackRing();
         BuildSkipButton();
+        StyleTimer();
+    }
+
+    /// <summary>Kit font and size for the number; the scene object still has the default font.</summary>
+    private void StyleTimer()
+    {
+        startColor  = UiTheme.GreenBright;
+        dangerColor = UiTheme.Danger;
+        if (radialImage != null) radialImage.rectTransform.sizeDelta = new Vector2(120f, 120f);
+        if (timerText == null) return;
+        timerText.font = TMP_Settings.defaultFontAsset;
+        UiKit.BrawlText(timerText);
+        timerText.enableAutoSizing = false;
+        timerText.fontSize         = 46f;
+        timerText.alignment        = TextAlignmentOptions.Center;
+        timerText.rectTransform.sizeDelta = new Vector2(100f, 70f);
     }
 
     /// <summary>
@@ -49,7 +65,9 @@ public class TurnTimerUI : MonoBehaviour
         var rt = img.rectTransform;
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        // A disc smaller than the ring: it is drawn over its parent and would hide it otherwise.
+        rt.offsetMin = new Vector2(11f, 11f);
+        rt.offsetMax = new Vector2(-11f, -11f);
     }
 
     // Dokunmatik/fare için tur pas butonu — Tab kısayolunun mobilde karşılığı yoktu ve online
@@ -64,17 +82,20 @@ public class TurnTimerUI : MonoBehaviour
         go.transform.SetParent(radialImage.transform, false);
 
         var img = go.AddComponent<Image>();
-        img.color = new Color(0f, 0f, 0f, 0.55f);
-        UiKit.Round(img);
+        img.color = UiTheme.Plate;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.BottomEdge(go, UiTheme.PlateEdge, 5f, UiTheme.CornerPlate);
 
         var rt = img.rectTransform;
         rt.anchorMin = new Vector2(0.5f, 0f);
         rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 1f);
         rt.anchoredPosition = new Vector2(0f, -10f);
-        rt.sizeDelta = new Vector2(120f, 38f);
+        rt.sizeDelta = new Vector2(180f, UiTheme.MinTouchSize);
 
         var btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.colors = UiKit.ButtonColors(UiTheme.Plate);
         btn.onClick.AddListener(() =>
         {
             AudioManager.Instance?.PlayClick();
@@ -87,9 +108,10 @@ public class TurnTimerUI : MonoBehaviour
         txtGO.transform.SetParent(go.transform, false);
         var txt = txtGO.AddComponent<TextMeshProUGUI>();
         txt.text = Loc.T("SKIP");
-        txt.fontSize = 20f;
+        txt.fontSize = 30f;
         txt.alignment = TextAlignmentOptions.Center;
         txt.color = Color.white;
+        UiKit.BrawlText(txt);
         var trt = txt.rectTransform;
         trt.anchorMin = Vector2.zero;
         trt.anchorMax = Vector2.one;

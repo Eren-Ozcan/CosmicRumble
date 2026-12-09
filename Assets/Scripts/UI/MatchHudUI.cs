@@ -134,11 +134,11 @@ public class MatchHudUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
         rt.pivot     = new Vector2(1f, 1f);
         rt.anchoredPosition = new Vector2(-24f, -24f);
-        rt.sizeDelta = new Vector2(88f, 88f);
+        rt.sizeDelta = new Vector2(96f, 96f);
 
-        var lbl = MakeText(go, "Lbl", "II", 34f, UiTheme.TextPrimary,
+        var lbl = MakeText(go, "Lbl", "II", 40f, UiTheme.TextPrimary,
                            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f),
-                           Vector2.zero, new Vector2(88f, 88f));
+                           Vector2.zero, new Vector2(96f, 96f));
         UiKit.BrawlText(lbl);
     }
 
@@ -159,8 +159,8 @@ public class MatchHudUI : MonoBehaviour
         // yalnizca ince bir dilim gorunuyordu.
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot     = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(52f, -74f);   // ustteki XP/Gold/Gem seridinin altina
-        rt.sizeDelta = new Vector2(420f, 64f);
+        rt.anchoredPosition = new Vector2(24f, -24f);
+        rt.sizeDelta = new Vector2(560f, 88f);
 
         var edge = go.AddComponent<Image>();
         edge.color = UiTheme.PlateEdge;
@@ -181,15 +181,22 @@ public class MatchHudUI : MonoBehaviour
         _turnPlateImg = face;
         _turnPlate    = rt;
 
-        _turnLabel = MakeText(faceGO, "Label", Loc.T("YOUR TURN"), 20f, UiTheme.Gold,
+        _turnLabel = MakeText(faceGO, "Label", Loc.T("YOUR TURN"), 30f, UiTheme.Gold,
                               TextAlignmentOptions.Left, new Vector2(0f, 0.5f),
-                              new Vector2(22f, 0f), new Vector2(190f, 40f));
+                              new Vector2(22f, 0f), new Vector2(250f, 56f));
         UiKit.BrawlText(_turnLabel);
 
-        _turnName = MakeText(faceGO, "Name", "", 20f, UiTheme.TextPrimary,
+        _turnName = MakeText(faceGO, "Name", "", 26f, UiTheme.TextPrimary,
                              TextAlignmentOptions.Right, new Vector2(1f, 0.5f),
-                             new Vector2(-22f, 0f), new Vector2(210f, 40f));
+                             new Vector2(-22f, 0f), new Vector2(255f, 56f));
         UiKit.BrawlText(_turnName);
+        foreach (var t in new[] { _turnLabel, _turnName })
+        {
+            t.enableAutoSizing = true;
+            t.fontSizeMin      = 16f;
+            t.fontSizeMax      = t.fontSize;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+        }
     }
 
     void BuildAimReadout(RectTransform parent)
@@ -200,16 +207,16 @@ public class MatchHudUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot     = new Vector2(0.5f, 0f);
         rt.anchoredPosition = new Vector2(0f, 250f);   // tepsinin hemen üstü
-        rt.sizeDelta = new Vector2(340f, 52f);
+        rt.sizeDelta = new Vector2(440f, 68f);
 
         var bg = go.AddComponent<Image>();
         bg.color = new Color(UiTheme.BgDeep.r, UiTheme.BgDeep.g, UiTheme.BgDeep.b, 0.82f);
         bg.raycastTarget = false;
         UiKit.Round(bg, UiTheme.CornerChip);
 
-        _aimText = MakeText(go, "Text", "", 22f, UiTheme.TextPrimary,
+        _aimText = MakeText(go, "Text", "", 32f, UiTheme.TextPrimary,
                             TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f),
-                            Vector2.zero, new Vector2(320f, 44f));
+                            Vector2.zero, new Vector2(420f, 60f));
         UiKit.BrawlText(_aimText);
 
         _aimReadout = go;
@@ -315,6 +322,7 @@ public class MatchHudUI : MonoBehaviour
 
         PaintTrayBackground();
         StyleTraySlots();
+        StyleTrayToggle();
         _slotLabelsDone = true;
     }
 
@@ -405,7 +413,7 @@ public class MatchHudUI : MonoBehaviour
                     var numTxt = number.GetComponent<TextMeshProUGUI>();
                     if (numTxt != null)
                     {
-                        numTxt.fontSize     = 18f;
+                        numTxt.fontSize     = 22f;
                         numTxt.color        = UiTheme.TextFaint;
                         numTxt.alignment    = TextAlignmentOptions.TopLeft;
                         numTxt.raycastTarget = false;
@@ -418,7 +426,8 @@ public class MatchHudUI : MonoBehaviour
                 Corner(count.rectTransform, new Vector2(1f, 0f), new Vector2(-8f, 6f), 56f);
                 // Sahnedeki sayaclar 0.5 olceke kucultulmus buyuk puntolardi; olcegi 1'e
                 // cekince telefonda "Lv10" plakanin disina tasti. Punto acikca verilir.
-                count.fontSize      = 22f;
+                count.font          = TMP_Settings.defaultFontAsset;
+                count.fontSize      = 26f;
                 count.alignment     = TextAlignmentOptions.BottomRight;
                 count.raycastTarget = false;
 
@@ -437,6 +446,33 @@ public class MatchHudUI : MonoBehaviour
             crt.pivot     = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(totalW, slotSize);
             crt.anchoredPosition = Vector2.zero;
+        }
+    }
+
+    /// <summary>The scene's tray toggle is a plain white box; give it the pause button's plate.</summary>
+    static void StyleTrayToggle()
+    {
+        var toggle = GameObject.Find("SkillTrayToggleButton");
+        if (toggle == null || !toggle.TryGetComponent<Button>(out var btn)) return;
+
+        var img = btn.GetComponent<Image>();
+        if (img == null) return;
+        img.sprite = null;
+        img.color  = UiTheme.Blue;
+        UiKit.Round(img, UiTheme.CornerPlate);
+        UiKit.BottomEdge(btn.gameObject, UiKit.EdgeOf(UiTheme.Blue), 6f, UiTheme.CornerPlate);
+        btn.targetGraphic = img;
+        btn.colors        = UiKit.ButtonColors(UiTheme.Blue);
+        UiKit.Press(btn.gameObject);
+        ((RectTransform)btn.transform).sizeDelta = new Vector2(96f, 96f);
+
+        foreach (var t in btn.GetComponentsInChildren<TextMeshProUGUI>(true))
+        {
+            t.color     = UiTheme.TextPrimary;
+            t.fontSize  = 44f;
+            t.alignment = TextAlignmentOptions.Center;
+            UiKit.BrawlText(t);
+            t.transform.SetAsLastSibling();
         }
     }
 
@@ -488,7 +524,7 @@ public class MatchHudUI : MonoBehaviour
     {
         rt.anchorMin = rt.anchorMax = corner;
         rt.pivot     = corner;
-        rt.sizeDelta = new Vector2(width, 26f);
+        rt.sizeDelta = new Vector2(width, 30f);
         rt.anchoredPosition = offset;
         rt.localScale = Vector3.one;
     }

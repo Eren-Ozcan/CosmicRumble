@@ -5996,7 +5996,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1261766364}
-  - component: {fileID: 1261766363}
   - component: {fileID: 1261766362}
   m_Layer: 0
   m_Name: RewardUI
@@ -6015,18 +6014,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1e02639671b05c4c99411bde7090bcd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1261766363
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1261766361}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 231cc29491579ec4ba6df5d0c2bd5a0b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!4 &1261766364

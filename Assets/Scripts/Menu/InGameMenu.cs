@@ -67,28 +67,22 @@ public class InGameMenu : MonoBehaviour
 
     // Dokunmatik ölçüler: mobilde her hedef UiTheme.MinTouchSize'ı (72 birim ≈ 48dp) geçer,
     // masaüstünde fareye uygun küçük plakalar korunur.
-#if UNITY_ANDROID || UNITY_IOS
     const float BtnW = 420f, BtnH = 92f, BtnGap = 112f;
     const float TabW = 210f, TabH = UiTheme.MinTouchSize;
     const float RowW = 520f, SliderH = 26f, HandleSize = 52f;
     const float ArrowSide = UiTheme.MinTouchSize, ArrowX = 210f;
     static readonly Vector2 ToggleSize = new Vector2(120f, UiTheme.MinTouchSize);
     const float MainPanelW = 560f, MainPanelH = 480f;
-    const float SetPanelW  = 720f, SetPanelH  = 700f;
+    const float MainShift  = 34f;       // the three buttons are centred below the title
+    const float SetPanelW  = 760f;
     const float RebindW = 240f, RebindH = UiTheme.MinTouchSize;
     const float RowGap = 116f;
-    const int   QualityRowIndex = 0;   // mobilde çözünürlük satırı yok
+#if UNITY_ANDROID || UNITY_IOS
+    const float SetPanelH = 700f;
+    const int   QualityRowIndex = 0;   // no resolution row on phones
 #else
-    const float BtnW = 320f, BtnH = 76f, BtnGap = 92f;
-    const float TabW = 160f, TabH = 52f;
-    const float RowW = 420f, SliderH = 20f, HandleSize = 28f;
-    const float ArrowSide = 34f, ArrowX = 160f;
-    static readonly Vector2 ToggleSize = new Vector2(56f, 30f);
-    const float MainPanelW = 460f, MainPanelH = 420f;
-    const float SetPanelW  = 560f, SetPanelH  = 600f;
-    const float RebindW = 180f, RebindH = 44f;
-    const float RowGap = 96f;
-    const int   QualityRowIndex = 1;   // masaüstünde çözünürlük satırından sonra gelir
+    const float SetPanelH = 830f;
+    const int   QualityRowIndex = 1;   // after the resolution row
 #endif
 
     // ═════════════════════════════════════════════════════════════
@@ -267,6 +261,7 @@ public class InGameMenu : MonoBehaviour
         var scaler  = canvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode        = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight  = 0.5f;
         canvasGO.AddComponent<GraphicRaycaster>();
 
         if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
@@ -289,9 +284,9 @@ public class InGameMenu : MonoBehaviour
         _mainPanel.transform.SetParent(_root.transform, false);
 
         MakeTitle(_mainPanel, Loc.T("GAME MENU"));
-        MakeBtn(_mainPanel, Loc.T("Resume"),               BtnGap,  OnResume,     BtnResume);
-        MakeBtn(_mainPanel, Loc.T("Settings"),             0f,      ShowSettings, BtnColor);
-        MakeBtn(_mainPanel, Loc.T("Return to Main Menu"), -BtnGap,  OnQuitToMenu, BtnDanger);
+        MakeBtn(_mainPanel, Loc.T("Resume"),               BtnGap - MainShift,  OnResume,     BtnResume);
+        MakeBtn(_mainPanel, Loc.T("Settings"),             -MainShift,          ShowSettings, BtnColor);
+        MakeBtn(_mainPanel, Loc.T("Return to Main Menu"), -BtnGap - MainShift, OnQuitToMenu, BtnDanger);
 
         // ── Settings Panel ───────────────────────────────────────
         _settingsPanel = MakeCenteredPanel("SettingsPanel", SetPanelW, SetPanelH);
@@ -468,6 +463,7 @@ public class InGameMenu : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(w, h);
         rt.anchoredPosition = Vector2.zero;
+        UiKit.FitCard(go);
         return go;
     }
 
