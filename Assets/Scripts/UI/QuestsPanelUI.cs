@@ -104,15 +104,16 @@ public class QuestsPanelUI : MonoBehaviour
         _panelRoot = new GameObject("QuestsPanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
-            new Vector2(820, 600), new Vector2(0.5f, 0.5f));
+            new Vector2(UiTheme.PanelW, UiTheme.PanelH), new Vector2(0.5f, 0.5f));
         UiKit.Round(card.GetComponent<Image>());
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, StrokeCol);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
 
         // Başlık sekme sırasının hemen üstünde durur; 0.925'te 72 px yüksekliğindeki
         // sekmelerle çakışıp yarısı örtülüyordu.
@@ -126,7 +127,7 @@ public class QuestsPanelUI : MonoBehaviour
         BuildTabs(card);
 
         _resetText = MakeTxt(card, "ResetInfo", "", 13, TextSec,
-            new Vector2(0.5f, 0.745f), new Vector2(680, 20));
+            new Vector2(0.5f, 0.725f), new Vector2(680, 26));
 
         BuildScrollView(card);
 
@@ -136,10 +137,10 @@ public class QuestsPanelUI : MonoBehaviour
 
     void BuildTabs(GameObject parent)
     {
-        float y = 0.830f;
-        _tabDailyBtn   = MakeTabBtn(parent, "tab_daily",   Loc.T("DAILY"),   new Vector2(0.29f, y), () => SwitchTab(Tab.Daily));
+        float y = 0.815f;
+        _tabDailyBtn   = MakeTabBtn(parent, "tab_daily",   Loc.T("DAILY"),   new Vector2(0.27f, y), () => SwitchTab(Tab.Daily));
         _tabWeeklyBtn  = MakeTabBtn(parent, "tab_weekly",  Loc.T("WEEKLY"), new Vector2(0.50f, y), () => SwitchTab(Tab.Weekly));
-        _tabMonthlyBtn = MakeTabBtn(parent, "tab_monthly", Loc.T("MONTHLY"),    new Vector2(0.71f, y), () => SwitchTab(Tab.Monthly));
+        _tabMonthlyBtn = MakeTabBtn(parent, "tab_monthly", Loc.T("MONTHLY"),    new Vector2(0.73f, y), () => SwitchTab(Tab.Monthly));
     }
 
     Button MakeTabBtn(GameObject parent, string name, string label, Vector2 anchor, UnityEngine.Events.UnityAction cb)
@@ -155,10 +156,10 @@ public class QuestsPanelUI : MonoBehaviour
         UiKit.Hover(go);
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = anchor;
-        rt.sizeDelta        = new Vector2(176, 72);
+        rt.sizeDelta        = new Vector2(240, 72);
         rt.anchoredPosition = Vector2.zero;
 
-        var lbl = MakeTxt(go, "Lbl", label, 15, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero);
+        var lbl = MakeTxt(go, "Lbl", label, 19, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero);
         lbl.fontStyle = FontStyles.Bold;
         StretchFull(lbl.rectTransform);
         return btn;
@@ -182,8 +183,8 @@ public class QuestsPanelUI : MonoBehaviour
         var scrollRt = scrollGO.GetComponent<RectTransform>();
         scrollRt.anchorMin = new Vector2(0.5f, 0.5f);
         scrollRt.anchorMax = new Vector2(0.5f, 0.5f);
-        scrollRt.sizeDelta        = new Vector2(770, 400);
-        scrollRt.anchoredPosition = new Vector2(0, -70);
+        scrollRt.sizeDelta        = new Vector2(1050, 420);
+        scrollRt.anchoredPosition = new Vector2(0, -94);
 
         var vpGO  = new GameObject("Viewport");
         vpGO.transform.SetParent(scrollGO.transform, false);
@@ -299,8 +300,8 @@ public class QuestsPanelUI : MonoBehaviour
         UiKit.Round(rowImg, 2f);
 
         var rowLE = row.AddComponent<LayoutElement>();
-        rowLE.preferredHeight = 88;
-        rowLE.minHeight       = 88;
+        rowLE.preferredHeight = 126;
+        rowLE.minHeight       = 126;
 
         var rowVLG = row.AddComponent<VerticalLayoutGroup>();
         rowVLG.spacing              = 5;
@@ -314,17 +315,17 @@ public class QuestsPanelUI : MonoBehaviour
         var topRowGO = new GameObject("TopRow");
         topRowGO.transform.SetParent(row.transform, false);
         var topLE = topRowGO.AddComponent<LayoutElement>();
-        topLE.preferredHeight = 24;
+        topLE.preferredHeight = 34;
         var topHLG = topRowGO.AddComponent<HorizontalLayoutGroup>();
         topHLG.childControlWidth = true; topHLG.childControlHeight = true;
         topHLG.childForceExpandWidth = true; topHLG.childForceExpandHeight = false;
 
-        var nameTxt = MakeTxtLE(topRowGO, "Name", Loc.T(def.displayName), 16,
+        var nameTxt = MakeTxtLE(topRowGO, "Name", Loc.T(def.displayName), 19,
             completed ? CompletedGr : Color.white, TextAlignmentOptions.Left);
         nameTxt.fontStyle = FontStyles.Bold;
 
         string rewardStr = BuildRewardString(def);
-        MakeTxtLE(topRowGO, "Reward", rewardStr, 13, new Color(1f, 0.80f, 0.20f, 1f),
+        MakeTxtLE(topRowGO, "Reward", rewardStr, 17, UiTheme.Gold,
             TextAlignmentOptions.Right);
 
         // Açıklama
@@ -334,7 +335,7 @@ public class QuestsPanelUI : MonoBehaviour
         var barRowGO = new GameObject("BarRow");
         barRowGO.transform.SetParent(row.transform, false);
         var barRowLE = barRowGO.AddComponent<LayoutElement>();
-        barRowLE.preferredHeight = 16;
+        barRowLE.preferredHeight = 24;
         var barHLG = barRowGO.AddComponent<HorizontalLayoutGroup>();
         barHLG.spacing = 10;
         barHLG.childControlWidth = true; barHLG.childControlHeight = true;
@@ -345,7 +346,7 @@ public class QuestsPanelUI : MonoBehaviour
         var barBgLE = barBgGO.AddComponent<LayoutElement>();
         barBgLE.flexibleWidth = 1;
         var barBg = barBgGO.AddComponent<Image>();
-        barBg.color = new Color(0.2f, 0.2f, 0.32f);
+        barBg.color = UiTheme.SliderTrack;
         UiKit.Round(barBg, 4f);
 
         int clamped = Mathf.Clamp(progress, 0, Mathf.Max(1, def.targetValue));
@@ -363,7 +364,7 @@ public class QuestsPanelUI : MonoBehaviour
             fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
         }
 
-        var countCol = ColFixed(barRowGO, "Count", 80);
+        var countCol = ColFixed(barRowGO, "Count", 110);
         MakeTxt(countCol, "CountLbl",
             completed ? Loc.T("DONE") : $"{clamped}/{def.targetValue}",
             13, completed ? CompletedGr : TextSec,
@@ -375,7 +376,7 @@ public class QuestsPanelUI : MonoBehaviour
     {
         var parts = new List<string>();
         if (def.rewardXP   > 0) parts.Add($"+{def.rewardXP} XP");
-        if (def.rewardGold > 0) parts.Add($"+{def.rewardGold} Gold");
+        if (def.rewardGold > 0) parts.Add(string.Format(Loc.T("+{0} Gold"), def.rewardGold));
         if (def.rewardGem  > 0) parts.Add($"+{def.rewardGem} Gem");
         return string.Join(" · ", parts);
     }
@@ -388,7 +389,7 @@ public class QuestsPanelUI : MonoBehaviour
         img.color = RowBg;
         UiKit.Round(img, 2f);
         var le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = 64;
+        le.preferredHeight = 90;
 
         var txt = MakeTxt(go, "Msg", msg, 15, TextSec,
             new Vector2(0.5f, 0.5f), Vector2.zero);
@@ -473,6 +474,7 @@ public class QuestsPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta        = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -488,8 +490,9 @@ public class QuestsPanelUI : MonoBehaviour
         txt.alignment    = alignment;
         txt.overflowMode = TextOverflowModes.Ellipsis;
         var le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = size * 1.6f;
+        le.preferredHeight = UiTheme.Readable(size) * 1.4f;
         le.flexibleWidth   = 1;
+        UiKit.Readable(txt);
         return txt;
     }
 

@@ -79,16 +79,16 @@ public class AchievementsPanelUI : MonoBehaviour
         _panelRoot = new GameObject("AchievementsPanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
-        // Kart 820 × 600
-        var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
-            new Vector2(820, 600), new Vector2(0.5f, 0.5f));
+                var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
+            new Vector2(UiTheme.PanelW, UiTheme.PanelH), new Vector2(0.5f, 0.5f));
         UiKit.Round(card.GetComponent<Image>());
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, StrokeCol);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
 
         var title = MakeTxt(card, "Title", Loc.T("ACHIEVEMENTS"), 30, Color.white,
             new Vector2(0.5f, 0.925f), new Vector2(680, 46));
@@ -121,8 +121,8 @@ public class AchievementsPanelUI : MonoBehaviour
         var scrollRt = scrollGO.GetComponent<RectTransform>();
         scrollRt.anchorMin = new Vector2(0.5f, 0.5f);
         scrollRt.anchorMax = new Vector2(0.5f, 0.5f);
-        scrollRt.sizeDelta        = new Vector2(770, 450);
-        scrollRt.anchoredPosition = new Vector2(0, -36);
+        scrollRt.sizeDelta        = new Vector2(1050, 490);
+        scrollRt.anchoredPosition = new Vector2(0, -56);
 
         var vpGO  = new GameObject("Viewport");
         vpGO.transform.SetParent(scrollGO.transform, false);
@@ -211,8 +211,8 @@ public class AchievementsPanelUI : MonoBehaviour
         UiKit.Round(rowImg, 2f);
 
         var rowLE = row.AddComponent<LayoutElement>();
-        rowLE.preferredHeight = 76;
-        rowLE.minHeight       = 76;
+        rowLE.preferredHeight = 100;
+        rowLE.minHeight       = 100;
 
         var rowHLG = row.AddComponent<HorizontalLayoutGroup>();
         rowHLG.spacing              = 10;
@@ -223,7 +223,7 @@ public class AchievementsPanelUI : MonoBehaviour
         rowHLG.childForceExpandHeight = true;
 
         // ── Sütun 1: Nadirlik renkli ikon dairesi ────────────────────────
-        var iconCol = ColFixed(row, "IconCol", 60);
+        var iconCol = ColFixed(row, "IconCol", 84);
 
         var iconBgGO = new GameObject("IconBg");
         iconBgGO.transform.SetParent(iconCol.transform, false);
@@ -234,12 +234,12 @@ public class AchievementsPanelUI : MonoBehaviour
             : new Color(0.18f, 0.18f, 0.28f, 1f);
         var iconBgRt = iconBg.rectTransform;
         iconBgRt.anchorMin = iconBgRt.anchorMax = new Vector2(0.5f, 0.5f);
-        iconBgRt.sizeDelta = new Vector2(52, 52);
+        iconBgRt.sizeDelta = new Vector2(70, 70);
         iconBgRt.anchoredPosition = Vector2.zero;
 
         var iconLbl = MakeTxt(iconBgGO, "IconLbl",
             unlocked ? GetRaritySymbol(def.rarity) : "?",
-            22, unlocked ? rarityColor : LockedGray,
+            30, unlocked ? rarityColor : LockedGray,
             new Vector2(0.5f, 0.5f), Vector2.zero);
         iconLbl.fontStyle = FontStyles.Bold;
         StretchFull(iconLbl.rectTransform);
@@ -258,28 +258,28 @@ public class AchievementsPanelUI : MonoBehaviour
         string displayName = isSecret ? "???" : Loc.T(def.displayName);
         string desc        = isSecret ? Loc.T("Secret achievement") : Loc.T(def.description);
 
-        var nameTxt = MakeTxtLE(infoCol, "Name", displayName, 16,
-            unlocked ? Color.white : LockedGray, TextAlignmentOptions.Left);
+        var nameTxt = MakeTxtLE(infoCol, "Name", displayName, 19,
+            unlocked ? Color.white : UiTheme.TextDim, TextAlignmentOptions.Left);
         nameTxt.fontStyle = unlocked ? FontStyles.Bold : FontStyles.Normal;
 
         MakeTxtLE(infoCol, "Desc", desc, 12,
-            unlocked ? TextSec : new Color(0.28f, 0.28f, 0.38f),
+            TextSec,
             TextAlignmentOptions.Left);
 
         // ── Sütun 3: Nadirlik etiketi ────────────────────────────────────
-        var rarityCol = ColFixed(row, "RarityCol", 96);
+        var rarityCol = ColFixed(row, "RarityCol", 160);
         var rarityTxt = MakeTxt(rarityCol, "RarityLbl", GetRarityLabel(def.rarity), 12,
-            unlocked ? rarityColor : LockedGray,
+            new Color(rarityColor.r, rarityColor.g, rarityColor.b, unlocked ? 1f : 0.75f),
             new Vector2(0.5f, 0.5f), Vector2.zero);
         rarityTxt.fontStyle = FontStyles.Bold;
         StretchFull(rarityTxt.rectTransform);
 
         // ── Sütun 4: Durum ───────────────────────────────────────────────
-        var statusCol = ColFixed(row, "StatusCol", 130);
+        var statusCol = ColFixed(row, "StatusCol", 200);
 
         var statusVLG = statusCol.AddComponent<VerticalLayoutGroup>();
         statusVLG.spacing              = 4;
-        statusVLG.padding              = new RectOffset(4, 4, 16, 16);
+        statusVLG.padding              = new RectOffset(4, 4, 22, 18);
         statusVLG.childControlWidth    = true;
         statusVLG.childControlHeight   = true;
         statusVLG.childForceExpandWidth  = true;
@@ -312,11 +312,11 @@ public class AchievementsPanelUI : MonoBehaviour
         var barLE = new GameObject("BarLE");
         barLE.transform.SetParent(parent.transform, false);
         var barLEComp = barLE.AddComponent<LayoutElement>();
-        barLEComp.preferredHeight = 8;
+        barLEComp.preferredHeight = 14;
         barLEComp.flexibleWidth   = 1;
 
         var barBg = barLE.AddComponent<Image>();
-        barBg.color = new Color(0.2f, 0.2f, 0.32f);
+        barBg.color = UiTheme.SliderTrack;
         UiKit.Round(barBg, 4f);
 
         float fill = Mathf.Clamp01(fill01);
@@ -404,6 +404,7 @@ public class AchievementsPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta        = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -420,8 +421,9 @@ public class AchievementsPanelUI : MonoBehaviour
         txt.alignment    = alignment;
         txt.overflowMode = TextOverflowModes.Ellipsis;
         var le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = size * 1.6f;
+        le.preferredHeight = UiTheme.Readable(size) * 1.4f;
         le.flexibleWidth   = 1;
+        UiKit.Readable(txt);
         return txt;
     }
 

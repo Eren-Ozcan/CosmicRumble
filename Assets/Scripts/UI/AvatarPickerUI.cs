@@ -74,7 +74,7 @@ public class AvatarPickerUI : MonoBehaviour
         _panelRoot = new GameObject("AvatarPickerPanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
@@ -83,6 +83,7 @@ public class AvatarPickerUI : MonoBehaviour
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, StrokeCol);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
 
         var title = MakeTxt(card, "Title", Loc.T("CHOOSE AVATAR"), 28, TitleGold,
             new Vector2(0.5f, 0.92f), new Vector2(600, 44));
@@ -257,6 +258,7 @@ public class AvatarPickerUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta        = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 

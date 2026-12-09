@@ -82,15 +82,16 @@ public class LeaderboardPanelUI : MonoBehaviour
         _panelRoot = new GameObject("LeaderboardPanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
-            new Vector2(820, 600), new Vector2(0.5f, 0.5f));
+            new Vector2(UiTheme.PanelW, UiTheme.PanelH), new Vector2(0.5f, 0.5f));
         UiKit.Round(card.GetComponent<Image>());
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, new Color(1f, 1f, 1f, 0.09f));
         UiKit.Pop(card);
+        UiKit.FitCard(card);
 
         var title = MakeTxt(card, "Title", Loc.T("LEADERBOARD"), 30, GoldRank,
             new Vector2(0.5f, 0.925f), new Vector2(600, 46));
@@ -102,7 +103,7 @@ public class LeaderboardPanelUI : MonoBehaviour
         // tasarimda baslik satirinin sagindaki kucuk bir plaka. Sag-ust kose kapatma butonuna
         // AYRILMIStir (UiKit.CloseButtonReserve): buton oradan tasiyor ve eskiden X ile YENILE
         // ust uste biniyordu, o yuzden plaka rezerv kadar daha icerde duruyor.
-        const float cardW = 820f, refreshW = 150f;
+        const float cardW = UiTheme.PanelW, refreshW = 190f;
         float refreshX = 0.5f + (cardW * 0.5f - UiKit.CloseButtonReserve - refreshW * 0.5f) / cardW;
         MakeBtn(card, "btn_refresh", Loc.T("REFRESH"),
             new Vector2(refreshX, 0.925f), new Vector2(refreshW, 72),
@@ -110,7 +111,7 @@ public class LeaderboardPanelUI : MonoBehaviour
 
         // "Senin siran" satiri tasarimda listenin altinda sabit durur (basligin altinda degil).
         _statusText = MakeTxt(card, "Status", "", 15, TextSec,
-            new Vector2(0.5f, 0.075f), new Vector2(760, 26));
+            new Vector2(0.5f, 0.065f), new Vector2(1040, 30));
 
         BuildScrollView(card);
 
@@ -130,8 +131,8 @@ public class LeaderboardPanelUI : MonoBehaviour
         var scrollRt = scrollGO.GetComponent<RectTransform>();
         scrollRt.anchorMin = new Vector2(0.5f, 0.5f);
         scrollRt.anchorMax = new Vector2(0.5f, 0.5f);
-        scrollRt.sizeDelta        = new Vector2(770, 430);
-        scrollRt.anchoredPosition = new Vector2(0, -44);
+        scrollRt.sizeDelta        = new Vector2(1050, 450);
+        scrollRt.anchoredPosition = new Vector2(0, -20);
 
         var vpGO  = new GameObject("Viewport");
         vpGO.transform.SetParent(scrollGO.transform, false);
@@ -239,8 +240,8 @@ public class LeaderboardPanelUI : MonoBehaviour
         UiKit.Round(rowImg, 2f);
 
         var rowLE = row.AddComponent<LayoutElement>();
-        rowLE.preferredHeight = 52;
-        rowLE.minHeight       = 52;
+        rowLE.preferredHeight = 70;
+        rowLE.minHeight       = 70;
 
         var hlg = row.AddComponent<HorizontalLayoutGroup>();
         hlg.padding              = new RectOffset(12, 12, 0, 0);
@@ -257,7 +258,7 @@ public class LeaderboardPanelUI : MonoBehaviour
             _ => TextSec
         };
 
-        var rankCol = ColFixed(row, "RankCol", 70);
+        var rankCol = ColFixed(row, "RankCol", 100);
         var rankTxt = MakeTxt(rankCol, "Rank", $"#{rank}", 17, rankColor,
             new Vector2(0.5f, 0.5f), Vector2.zero);
         rankTxt.fontStyle = rank <= 3 ? FontStyles.Bold : FontStyles.Normal;
@@ -272,14 +273,14 @@ public class LeaderboardPanelUI : MonoBehaviour
         StretchFull(nameTxt.rectTransform);
 
         // Lig adı (kupa aralığına göre — Clash Royale arena karşılığı)
-        var leagueCol = ColFixed(row, "LeagueCol", 130);
+        var leagueCol = ColFixed(row, "LeagueCol", 260);
         var leagueTxt = MakeTxt(leagueCol, "League",
             LeaderboardManager.GetLeagueName((int)entry.Score), 12,
             isOwn ? new Color(0.75f, 0.95f, 0.75f, 1f) : TextSec,
             new Vector2(0.5f, 0.5f), Vector2.zero);
         StretchFull(leagueTxt.rectTransform);
 
-        var trophyCol = ColFixed(row, "TrophyCol", 110);
+        var trophyCol = ColFixed(row, "TrophyCol", 140);
         var trophyTxt = MakeTxt(trophyCol, "Trophies", $"{(int)entry.Score}", 16,
             isOwn ? Color.white : GoldRank, new Vector2(0.5f, 0.5f), Vector2.zero);
         trophyTxt.fontStyle = FontStyles.Bold;
@@ -303,7 +304,7 @@ public class LeaderboardPanelUI : MonoBehaviour
         emptyImg.color = RowBg;
         UiKit.Round(emptyImg, 2f);
         var le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = 60;
+        le.preferredHeight = 90;
 
         var txt = MakeTxt(go, "Msg", msg, 15, TextSec,
             new Vector2(0.5f, 0.5f), Vector2.zero);
@@ -362,6 +363,7 @@ public class LeaderboardPanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta        = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
@@ -394,6 +396,7 @@ public class LeaderboardPanelUI : MonoBehaviour
         lbl.fontSize  = 13;
         lbl.color     = Color.white;
         lbl.alignment = TextAlignmentOptions.Center;
+        UiKit.Readable(lbl);
         var lrt = lbl.rectTransform;
         lrt.anchorMin = Vector2.zero;
         lrt.anchorMax = Vector2.one;
