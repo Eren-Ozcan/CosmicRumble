@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   questId: daily_damage_500
   displayName: Deal Damage
-  description: 
+  description: Deal 500 damage today
   period: 0
   trackedEventKey: DamageDealt
   targetValue: 500

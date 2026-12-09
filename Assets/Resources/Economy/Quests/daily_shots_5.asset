@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   questId: daily_shots_5
   displayName: Shooting Practice
-  description: 
+  description: Fire 5 shots today
   period: 0
   trackedEventKey: ShotFired
   targetValue: 5

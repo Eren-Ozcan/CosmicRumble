@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   questId: daily_win_1
   displayName: Win Today
-  description: 
+  description: Win 1 match today
   period: 0
   trackedEventKey: MatchWon
   targetValue: 1
