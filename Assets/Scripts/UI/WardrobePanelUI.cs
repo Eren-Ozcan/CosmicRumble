@@ -23,8 +23,8 @@ public class WardrobePanelUI : MonoBehaviour
 
     // Karusel tek karakter gosterdigi icin kartlar sutun duzenindekinden buyuk;
     // hucre icindeki ofsetler bu iki olcuye gore ayarlandi.
-    const float CellW = 230f;
-    const float CellH = 290f;
+    const float CellW = 320f;
+    const float CellH = 384f;
 
     // ── Renk paleti (UiKit mobil teması — QuestsPanelUI ile aynı) ─────────
     static readonly Color CardBg     = UiTheme.Card;
@@ -146,30 +146,30 @@ public class WardrobePanelUI : MonoBehaviour
         _panelRoot = new GameObject("WardrobePanel");
         _panelRoot.transform.SetParent(canvasGO.transform, false);
         var overlay = _panelRoot.AddComponent<Image>();
-        overlay.color = new Color(0, 0, 0, 0.65f);
+        overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
         var card = MakePanel(_panelRoot, "Card", CardBg, Vector2.zero,
-            new Vector2(860, 620), new Vector2(0.5f, 0.5f));
+            new Vector2(UiTheme.PanelW, UiTheme.PanelH), new Vector2(0.5f, 0.5f));
         UiKit.Round(card.GetComponent<Image>());
         UiKit.Shadow(card, 8f, 0.55f);
         UiKit.Stroke(card, StrokeCol);
         UiKit.Pop(card);
+        UiKit.FitCard(card);
 
         var title = MakeTxt(card, "Title", Loc.T("WARDROBE"), 30, TitleGold,
-            new Vector2(0.5f, 0.925f), new Vector2(680, 46));
+            new Vector2(0.5f, 0.925f), new Vector2(460, 46));
         title.fontStyle = FontStyles.Bold;
 
         UiKit.CloseButton(card, Hide);
-        UiKit.ScrollFade(card, CardBg);
 
         _countText = MakeTxt(card, "CountInfo", "", 13, TextSec,
-            new Vector2(0.5f, 0.865f), new Vector2(680, 20));
+            new Vector2(0.14f, 0.925f), new Vector2(240, 26));
 
         // Tasarimda sayacin altinda kusanili kostumun adi yaziyor; panelde hangi kostumun
         // uzerinde oldugu yalnizca kucuk bir cerceveden anlasiliyordu.
         _equippedText = MakeTxt(card, "EquippedInfo", "", 14, EquippedGr,
-            new Vector2(0.5f, 0.815f), new Vector2(680, 22));
+            new Vector2(0.5f, 0.705f), new Vector2(680, 26));
 
         BuildCarousel(card);
         BuildScrollView(card);
@@ -186,19 +186,19 @@ public class WardrobePanelUI : MonoBehaviour
     /// <summary>"◀ CHARACTER n ▶" satiri: iki yon plakasi ve aradaki karakter etiketi.</summary>
     void BuildCarousel(GameObject parent)
     {
-        _carouselLabel = MakeTxt(parent, "CarouselLabel", "", 20, TitleGold,
-            new Vector2(0.5f, 0.755f), new Vector2(300, 34));
+        _carouselLabel = MakeTxt(parent, "CarouselLabel", "", 34, UiTheme.TextPrimary,
+            new Vector2(0.5f, 0.805f), new Vector2(320, 50));
         _carouselLabel.fontStyle = FontStyles.Bold;
 
-        MakeArrow(parent, "PrevChar", "◀", -190f, -1);
-        MakeArrow(parent, "NextChar", "▶",  190f, +1);
+        MakeArrow(parent, "PrevChar", "◀", -220f, -1);
+        MakeArrow(parent, "NextChar", "▶",  220f, +1);
     }
 
     void MakeArrow(GameObject parent, string name, string glyph, float x, int delta)
     {
         // 76x76: buton denetiminin en kucuk dokunma hedefi 72 tasarim birimi.
         var go = MakePanel(parent, name, UiTheme.Plate, new Vector2(x, 0f),
-            new Vector2(76, 76), new Vector2(0.5f, 0.755f));
+            new Vector2(76, 76), new Vector2(0.5f, 0.805f));
         var img = go.GetComponent<Image>();
         UiKit.Round(img, 1.4f);
         // Plakanin kendi rengi koyu; konturu ve golgesi olmadan kitteki X butonu/kartlarin
@@ -232,9 +232,9 @@ public class WardrobePanelUI : MonoBehaviour
         var scrollRt = scrollGO.GetComponent<RectTransform>();
         scrollRt.anchorMin = new Vector2(0.5f, 0.5f);
         scrollRt.anchorMax = new Vector2(0.5f, 0.5f);
-        // Karusel satiri 0.755 ankorunda duruyor; liste onun altindan basliyor.
-        scrollRt.sizeDelta        = new Vector2(800, 400);
-        scrollRt.anchoredPosition = new Vector2(0, -80);
+        // Karusel satiri 0.805 ankorunda duruyor; liste onun altindan basliyor.
+        scrollRt.sizeDelta        = new Vector2(1050, 404);
+        scrollRt.anchoredPosition = new Vector2(0, -104);
 
         var vpGO  = new GameObject("Viewport");
         vpGO.transform.SetParent(scrollGO.transform, false);
@@ -303,11 +303,12 @@ public class WardrobePanelUI : MonoBehaviour
         var equipped = mgr.GetEquipped(CostumeType.Character);
         if (_equippedText != null)
             _equippedText.text = equipped != null
-                ? string.Format(Loc.T("Equipped: {0}"), Loc.T(equipped.displayName))
+                ? string.Format(Loc.T("Equipped: {0}"),
+                    CosmicRumble.Economy.CharacterNames.Get(equipped.characterId) + "  •  " + Loc.T(equipped.displayName))
                 : "";
 
         if (_carouselLabel != null)
-            _carouselLabel.text = string.Format(Loc.T("CHARACTER {0}"), _currentCharacter);
+            _carouselLabel.text = CosmicRumble.Economy.CharacterNames.Get(_currentCharacter).ToUpperInvariant();
 
         var costumes = db.allCostumes
             .Where(c => c != null && c.characterId == _currentCharacter)
@@ -390,7 +391,7 @@ public class WardrobePanelUI : MonoBehaviour
 
         // Önizleme: sprite varsa göster, yoksa rarity renkli daire + baş harf rozeti
         // (kilitlilerde soluk — "henüz senin değil" hissi)
-        float previewAlpha = owned ? 1f : 0.35f;
+        float previewAlpha = owned ? 1f : 0.55f;
         if (def.previewSprite != null)
         {
             var prevGO  = new GameObject("Preview");
@@ -430,7 +431,8 @@ public class WardrobePanelUI : MonoBehaviour
             var lockRt = lockGO.AddComponent<RectTransform>();
             lockRt.anchorMin = lockRt.anchorMax = new Vector2(1f, 1f);
             lockRt.sizeDelta = new Vector2(28, 28);
-            lockRt.anchoredPosition = new Vector2(-18, -18);
+            lockRt.localScale = Vector3.one * 1.6f;
+            lockRt.anchoredPosition = new Vector2(-34, -34);
 
             var body = new GameObject("Body");
             body.transform.SetParent(lockGO.transform, false);
@@ -457,17 +459,26 @@ public class WardrobePanelUI : MonoBehaviour
             shRt.anchorMin = shRt.anchorMax = new Vector2(0.5f, 0.5f);
             shRt.sizeDelta = new Vector2(12, 12);
             shRt.anchoredPosition = new Vector2(0, 6);
+
+            // The opening of the shackle; without it the icon reads as a bottle.
+            var hole = new GameObject("Hole");
+            hole.transform.SetParent(shackle.transform, false);
+            var holeImg = hole.AddComponent<Image>();
+            holeImg.color = CellBgLock;
+            holeImg.raycastTarget = false;
+            holeImg.rectTransform.sizeDelta = new Vector2(6, 7);
+            holeImg.rectTransform.anchoredPosition = new Vector2(0, -1);
         }
 
         var nameTxt = MakeTxt(cell, "Name", Loc.T(def.displayName), 15,
-            owned ? Color.white : TextSec, new Vector2(0.5f, 0f), new Vector2(200, 22));
-        nameTxt.rectTransform.anchoredPosition = new Vector2(0, 104);
+            owned ? Color.white : TextSec, new Vector2(0.5f, 0f), new Vector2(290, 30));
+        nameTxt.rectTransform.anchoredPosition = new Vector2(0, 132);
         nameTxt.fontStyle     = FontStyles.Bold;
         nameTxt.raycastTarget = false;
 
         var rarityTxt = MakeTxt(cell, "Rarity", RarityName(def.rarity), 12, rarityCol,
-            new Vector2(0.5f, 0f), new Vector2(200, 16));
-        rarityTxt.rectTransform.anchoredPosition = new Vector2(0, 84);
+            new Vector2(0.5f, 0f), new Vector2(290, 24));
+        rarityTxt.rectTransform.anchoredPosition = new Vector2(0, 102);
         rarityTxt.raycastTarget = false;
 
         BuildStatePill(cell, def, equipped, owned, purchasable);
@@ -482,8 +493,7 @@ public class WardrobePanelUI : MonoBehaviour
         if (owned)
         {
             label   = equipped ? Loc.T("EQUIPPED") : Loc.T("EQUIP");
-            pillCol = equipped ? EquippedGr : PillOff;
-            if (equipped) lblCol = new Color(0.03f, 0.15f, 0.05f, 1f);
+            pillCol = equipped ? EquippedGr : UiTheme.Blue;
         }
         else if (purchasable && def.unlockMethod == CostumeUnlock.ByGold)
         {
@@ -518,10 +528,10 @@ public class WardrobePanelUI : MonoBehaviour
         UiKit.Round(pillImg, 2.5f);
         var pillRt = pillImg.rectTransform;
         pillRt.anchorMin = pillRt.anchorMax = new Vector2(0.5f, 0f);
-        pillRt.sizeDelta        = new Vector2(190, 32);
-        pillRt.anchoredPosition = new Vector2(0, 26);
+        pillRt.sizeDelta        = new Vector2(280, 58);
+        pillRt.anchoredPosition = new Vector2(0, 46);
 
-        var pillLbl = MakeTxt(pillGO, "Lbl", label, 13, lblCol, new Vector2(0.5f, 0.5f), Vector2.zero);
+        var pillLbl = MakeTxt(pillGO, "Lbl", label, 17, lblCol, new Vector2(0.5f, 0.5f), Vector2.zero);
         pillLbl.fontStyle     = FontStyles.Bold;
         pillLbl.raycastTarget = false;
         StretchFull(pillLbl.rectTransform);
@@ -530,8 +540,8 @@ public class WardrobePanelUI : MonoBehaviour
     static void PlacePreview(RectTransform rt)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.sizeDelta        = new Vector2(128, 128);
-        rt.anchoredPosition = new Vector2(0, -70);
+        rt.sizeDelta        = new Vector2(196, 196);
+        rt.anchoredPosition = new Vector2(0, -114);
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -589,6 +599,7 @@ public class WardrobePanelUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = anchor;
         rt.sizeDelta        = sizeDelta;
         rt.anchoredPosition = Vector2.zero;
+        UiKit.Readable(txt);
         return txt;
     }
 
