@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using Unity.Services.Analytics;
 using Unity.Services.Core;
@@ -19,13 +20,33 @@ namespace CosmicRumble.Analytics
     {
         public static AnalyticsManager Instance { get; private set; }
 
+        // Per-install markers, kept on the device only. Days are UTC day numbers, like the other
+        // daily systems (chests, quests, login streak).
+        const string InstallDayKey    = "cr_analytics_install_day";
+        const string LastReturnDayKey = "cr_analytics_last_return_day";
+        const string FirstMatchKey    = "cr_analytics_first_match";
+
         bool _started;
+
+        static int TodayUtc => (int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerDay);
 
         void Awake()
         {
             if (Instance != null) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
+            if (!PlayerPrefs.HasKey(InstallDayKey))
+            {
+                PlayerPrefs.SetInt(InstallDayKey, TodayUtc);
+                PlayerPrefs.Save();
+            }
+        }
+
+        // A phone can keep the app in memory overnight, so coming back is not always a new launch.
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) RecordReturnIfNewDay();
         }
 
         void OnDestroy()
@@ -48,11 +69,13 @@ namespace CosmicRumble.Analytics
                 Debug.LogWarning($"[AnalyticsManager] StartDataCollection failed: {e.Message}");
 #endif
             }
+            RecordReturnIfNewDay();
         }
 
         /// <summary>Maç sonu — UGS Dashboard'da "match_completed" şeması tanımlanınca aktifleşir.</summary>
         public void RecordMatchCompleted(bool won, bool ranked)
         {
+            RecordFirstMatchOnce();
             if (!_started) return;
             try
             {
@@ -68,6 +91,58 @@ namespace CosmicRumble.Analytics
 #if UNITY_EDITOR
                 Debug.LogWarning($"[AnalyticsManager] RecordEvent failed: {e.Message}");
 #endif
+            }
+        }
+
+        /// <summary>The tutorial ended: by the player's own aimed shot, or by the close button.</summary>
+        public void RecordTutorialFinished(bool skipped)
+        {
+            if (!_started) return;
+            TryRecord(() => new CustomEvent("tutorial_finished") { { "skipped", skipped } });
+        }
+
+        /// <summary>
+        /// Once per install. The marker is set even when analytics is not running, so a later match
+        /// is never reported as the first one.
+        /// </summary>
+        void RecordFirstMatchOnce()
+        {
+            if (PlayerPrefs.GetInt(FirstMatchKey, 0) == 1) return;
+            PlayerPrefs.SetInt(FirstMatchKey, 1);
+            PlayerPrefs.Save();
+
+            if (!_started) return;
+            TryRecord(() => new CustomEvent("first_match_completed"));
+        }
+
+        /// <summary>At most once per UTC day, and never on the install day.</summary>
+        void RecordReturnIfNewDay()
+        {
+            if (!_started) return;
+
+            int today      = TodayUtc;
+            int installDay = PlayerPrefs.GetInt(InstallDayKey, today);
+            if (today <= installDay || today <= PlayerPrefs.GetInt(LastReturnDayKey, 0)) return;
+
+            if (!TryRecord(() => new CustomEvent("player_returned") { { "days_since_install", today - installDay } }))
+                return;
+            PlayerPrefs.SetInt(LastReturnDayKey, today);
+            PlayerPrefs.Save();
+        }
+
+        static bool TryRecord(Func<CustomEvent> build)
+        {
+            try
+            {
+                AnalyticsService.Instance.RecordEvent(build());
+                return true;
+            }
+            catch (System.Exception e)
+            {
+#if UNITY_EDITOR
+                Debug.LogWarning($"[AnalyticsManager] RecordEvent failed: {e.Message}");
+#endif
+                return false;
             }
         }
     }

@@ -65,9 +65,22 @@ wins. Every item says how it was established: **(code)** was read in the code on
   **Code done 2026-12-10** (Android-only validator, product and purchase-state check, a build gate
   that fails an Android build with the define but no usable key, a self-test). What is left needs the
   Play Console owner: `docs/store/iap-receipt-validation.md`. (owner)
-- **E3. One custom analytics event** (`match_completed`, `AnalyticsManager.cs:59`). The vision's
-  retention question is "decided by data", so tutorial-finished, first-match and return events are
-  needed before the closed test produces anything to read. (code)
+- **E3. Retention events: code done 2026-12-23, never seen arriving; the dashboard step is open.**
+  `AnalyticsManager.cs` now sends three more events. Unity drops an event whose schema is missing,
+  so create these in the Unity Dashboard (Analytics > Event Manager, production environment) before
+  the closed test, with exactly these names and types, and enable them: (owner)
+
+  | Event | Parameter | Type | Sent |
+  |---|---|---|---|
+  | `tutorial_finished` | `skipped` | BOOLEAN | once, when the tutorial ends (true = closed with the X) |
+  | `first_match_completed` | none | - | once per install, with the first `match_completed` |
+  | `player_returned` | `days_since_install` | INTEGER | at most once per UTC day, after the install day |
+
+  `match_completed` (`won`, `ranked`, both BOOLEAN) already has its schema. Training never ends as a
+  match, so it sends no match event. An install that predates this build counts its first launch
+  with this build as the install day, and its next match as the first. An event that happens while
+  analytics is not running (services not initialised) is not sent later, except `player_returned`,
+  which is tried again. Left: the schemas, then confirm that one of each event arrives as valid.
 
 ### Suggested order
 1. C2, then C1: confirm the prices and start the closed test, since its 14 days run in parallel.

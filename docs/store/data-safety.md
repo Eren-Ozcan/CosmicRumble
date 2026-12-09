@@ -14,7 +14,7 @@ lives in `C:\Projects\pictures\STUDIO.md` — read that first, it is not repeate
 | Cloud save | `com.unity.services.cloudsave` | Progress: currency, level/XP, costumes, avatar, achievements, quests, login streak |
 | Multiplayer sessions | `com.unity.services.multiplayer` | Session membership, display name, in-match state while a match runs |
 | Friends / presence | `com.unity.services.friends` | Display name (the friend code is the UGS player name, e.g. `Nova731#1234`), online/away status, and a coarse activity string — `in_match` or `in_menu` |
-| Analytics | `com.unity.services.analytics` | Automatic session/engagement events plus one custom `match_completed` event (won, ranked) |
+| Analytics | `com.unity.services.analytics` | Automatic session/engagement events plus four custom events: `match_completed` (won, ranked), `tutorial_finished` (skipped), `first_match_completed` (no parameters), `player_returned` (days since install) |
 | Crash reporting | `com.unity.services.cloud-diagnostics` | Crash and exception reports |
 | Purchases | Unity IAP / Play Billing | Purchase of the five `gem_pack_*` consumables |
 | Local notifications | `com.unity.mobile.notifications` | **Nothing** — scheduled on the device, never sent to a server |
