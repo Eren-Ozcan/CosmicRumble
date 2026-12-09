@@ -93,9 +93,9 @@ public class MatchSmokeTestRunner : MonoBehaviour
 
         var plus = FindButton("btn_botPlus");
         if (plus == null) { Fail("btn_botPlus bulunamadi"); yield break; }
-        plus.onClick.Invoke();                       // 1 bot
+        plus.onClick.Invoke();                       // 1 -> 2 bots
         yield return new WaitForSecondsRealtime(0.2f);
-        Pass("bot sayisi 1'e cikarildi (btn_botPlus tiklandi)");
+        Pass("bot count raised to 2 (btn_botPlus clicked)");
 
         var start = FindButton("btn_start");
         if (start == null) { Fail("btn_start bulunamadi"); yield break; }
@@ -412,6 +412,83 @@ public class MatchSmokeTestRunner : MonoBehaviour
         }
 
         yield return MatchEnd();
+        for (int i = 1; i < MapCatalog.All.Length; i++) yield return MapCheck(i);
+    }
+
+    /// <summary>
+    /// The multi-planet maps: the right planets exist, players start on different big planets and
+    /// stand on them, and an explosion digs into the planet it hits.
+    /// </summary>
+    IEnumerator MapCheck(int index)
+    {
+        var map = MapCatalog.All[index];
+        Step("Map: " + map.Id);
+        LobbyData.IsTraining = false;
+        LobbyData.BotCount   = 1;
+        LobbyData.MapName    = map.Id;
+        var oldManager = TurnManager.Instance;
+        UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Game);
+
+        float deadline = Time.realtimeSinceStartup + 20f;
+        while (Time.realtimeSinceStartup < deadline &&
+               (TurnManager.Instance == null || TurnManager.Instance == oldManager || TurnManager.Instance.CurrentCharacter == null))
+            yield return new WaitForSecondsRealtime(0.2f);
+        if (TurnManager.Instance == null || TurnManager.Instance.CurrentCharacter == null) { Fail("the match did not start"); yield break; }
+        yield return new WaitForSecondsRealtime(1.5f);
+
+        Check(MatchMap.CurrentIndex == index, "the chosen map is active");
+        var planets = FindObjectsByType<DestructiblePlanet>(FindObjectsSortMode.None);
+        Check(planets.Length == map.Planets.Length, "planet count is " + map.Planets.Length + " (got " + planets.Length + ")");
+        for (int i = 0; i < map.Planets.Length; i++)
+        {
+            var planet = DestructiblePlanet.FindByStableIndex(i);
+            var spec   = map.Planets[i];
+            if (planet == null) { Fail("planet " + i + " is missing"); continue; }
+            Check(Vector2.Distance(planet.transform.position, spec.Position) < 0.01f, "planet " + i + " is in its place");
+            float width = planet.GetComponent<PolygonCollider2D>().bounds.size.x;
+            Check(Mathf.Abs(width - spec.Radius * 2f) < spec.Radius * 0.1f, "planet " + i + " collider width " + width.ToString("0.0") + " fits radius " + spec.Radius);
+        }
+
+        var homes = new HashSet<GravitySource>();
+        foreach (var gb in TurnManager.Instance.characters)
+        {
+            if (gb == null) { Fail("a character died right after the start"); continue; }
+            Check(gb.IsGrounded, gb.name + " stands on a planet");
+            if (gb.DominantSource != null) homes.Add(gb.DominantSource);
+        }
+        Check(homes.Count == TurnManager.Instance.characters.Count, "each player starts on another planet");
+
+        // Full lobbies: every slot is on the surface of a big planet and no two slots share a place.
+        var sources = SpawnPositioning.GetSortedPlanets();
+        foreach (int players in new[] { 4, 6, 8 })
+        {
+            var slots = SpawnPositioning.CalculateSpawnPositions(players, sources);
+            bool onPlanets = slots.Count == players, apart = true;
+            for (int a = 0; a < slots.Count; a++)
+            {
+                bool near = false;
+                foreach (var spec in map.Planets)
+                {
+                    float height = Vector2.Distance(slots[a].position, spec.Position) - spec.Radius;
+                    if (spec.GravityRadius >= sources[0].gravityRadius * SpawnPositioning.SpawnPlanetMinShare && height > 0f && height < 1.2f) near = true;
+                }
+                onPlanets &= near;
+                for (int b = a + 1; b < slots.Count; b++)
+                    apart &= Vector2.Distance(slots[a].position, slots[b].position) > 2f;
+            }
+            Check(onPlanets, players + " players: every spawn is on a big planet");
+            Check(apart, players + " players: no two spawns share a place");
+        }
+
+        var target = DestructiblePlanet.FindByStableIndex(0);
+        if (target == null) yield break;
+        var body   = target.GetComponent<PolygonCollider2D>();
+        Vector2 top = (Vector2)target.transform.position + Vector2.down * map.Planets[0].Radius;
+        Vector2 probe = top + Vector2.up * 0.3f;
+        bool solidBefore = body.OverlapPoint(probe);
+        target.ExplodeWithForce(top, 0.6f, 0f);
+        yield return new WaitForSecondsRealtime(0.3f);
+        Check(solidBefore && !body.OverlapPoint(probe), "an explosion digs a hole");
     }
 
     /// <summary>

@@ -52,6 +52,8 @@ public class LoadingScreenUI : MonoBehaviour
         if (_statusText != null) _statusText.text = _baseStatus;
     }
 
+    public bool IsVisible => _root != null && _root.activeSelf;
+
     public void Hide()
     {
         if (_dotsRoutine != null) { StopCoroutine(_dotsRoutine); _dotsRoutine = null; }

@@ -76,6 +76,8 @@ public class UiInteractionAuditor : MonoBehaviour
         // Editörde giriş kapısı açık geliyor: menü ve paneller ancak oturum açılınca kurulur.
         // Test amaçlı misafir butonu (yalnızca editör/dev build'de var) denetimin ön koşulu.
         yield return PassLoginGate();
+        // Without the menu every panel below would be skipped without a word.
+        if (!MenuReady) Add("MainMenu", "(open)", "the menu never appeared, no panel was audited");
 
         yield return AuditScreen("MainMenu", null, null);
 
@@ -164,7 +166,16 @@ public class UiInteractionAuditor : MonoBehaviour
     static IEnumerator AuditGameScene()
     {
         HideAllPanels();
+        // With no opponent the match ends at once and its result screen covers the HUD.
+        LobbyData.IsTraining = false;
+        LobbyData.BotCount   = 1;
         UnityEngine.SceneManagement.SceneManager.LoadScene(SceneNames.Game);
+        // Until the first turn, not a fixed time: loading the scene takes much longer on a busy machine.
+        float deadline = Time.realtimeSinceStartup + 60f;
+        yield return null;
+        while (Time.realtimeSinceStartup < deadline &&
+               (TurnManager.Instance == null || TurnManager.Instance.CurrentCharacter == null))
+            yield return new WaitForSecondsRealtime(0.25f);
         yield return new WaitForSecondsRealtime(3f);
 
         AuditActiveButtons("GameHud");
@@ -185,20 +196,51 @@ public class UiInteractionAuditor : MonoBehaviour
     /// <summary>Giriş ekranı açıksa test misafir butonuna basıp menünün kurulmasını bekler.</summary>
     public static IEnumerator PassLoginGate()
     {
+        // On a slow start neither the login gate nor the menu exists yet: wait for one of them.
         var guest = FindActiveButton("btn_guest_test");
-        if (guest == null) yield break;
+        float start = Time.realtimeSinceStartup;
+        float gateDeadline = start + 120f;   // silent sign-in and cloud save go over the network
+        while (guest == null && !MenuReady && Time.realtimeSinceStartup < gateDeadline)
+        {
+            yield return new WaitForSecondsRealtime(0.25f);
+            guest = FindActiveButton("btn_guest_test");
+        }
+        if (guest == null)
+        {
+            if (!MenuReady) LogStartState("no login gate and no menu", start);
+            yield break;
+        }
 
         guest.onClick.Invoke();
 
         // Misafir girişi ağ üzerinden gider; menü panelinin kurulması birkaç saniye sürebilir.
-        float deadline = Time.realtimeSinceStartup + 20f;
+        float deadline = Time.realtimeSinceStartup + 90f;
         while (Time.realtimeSinceStartup < deadline)
         {
-            if (FindActiveButton("btn_guest_test") == null && ShopPanelUI.Instance != null)
+            if (MenuReady)
                 break;
             yield return new WaitForSecondsRealtime(0.5f);
         }
+
+        if (!MenuReady) LogStartState("the menu did not follow the guest login", start);
         yield return new WaitForSecondsRealtime(1f);
+    }
+
+    /// <summary>
+    /// The shop and lobby panels are in the scene from the first frame; the others are created
+    /// after the sign-in, the avatar picker last, and the splash goes away when the menu is built.
+    /// </summary>
+    static bool MenuReady => AvatarPickerUI.Instance != null &&
+        (LoadingScreenUI.Instance == null || !LoadingScreenUI.Instance.IsVisible);
+
+    /// <summary>Names the step a start is stuck on, so a failed run explains itself.</summary>
+    static void LogStartState(string problem, float start)
+    {
+        string status = "";
+        if (LoadingScreenUI.Instance != null && LoadingScreenUI.Instance.IsVisible)
+            foreach (var t in LoadingScreenUI.Instance.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
+                status += " \"" + t.text + "\"";
+        Debug.LogWarning($"[UI audit] {problem} after {Time.realtimeSinceStartup - start:0} s; loading screen:{(status == "" ? " hidden" : status)}; frames: {Time.frameCount}");
     }
 
     static Button FindActiveButton(string name)
@@ -269,6 +311,7 @@ public class UiInteractionAuditor : MonoBehaviour
         // Modal açıkken arkadaki menü butonlarının "engellenmiş" görünmesi normaldir; denetim
         // yalnızca EN ÖNDEKİ canvas katmanına bakar, arkadaki ekran kendi turunda denetlenir.
         int topOrder = TopCanvasOrder();
+        int before   = AuditedButtons;
 
         foreach (var sel in FindObjectsByType<Selectable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
@@ -320,6 +363,7 @@ public class UiInteractionAuditor : MonoBehaviour
             if (size.x < minSide || size.y < minSide)
                 Add(screen, path, $"dokunmatik hedef küçük ({size.x:0}x{size.y:0} tasarım birimi, en az {minSide:0} olmalı)");
         }
+        Debug.Log($"[UI audit] {screen} {Screen.width}x{Screen.height}: {AuditedButtons - before} buttons, canvas order {topOrder}");
     }
 
     // ── Yardımcılar ──────────────────────────────────────────────────────────
