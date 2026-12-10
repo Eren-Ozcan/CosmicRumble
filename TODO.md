@@ -20,9 +20,15 @@ wins. Every item says how it was established: **(code)** was read in the code on
   phone. (code and image)
 - **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
   (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
-- **A4. The tutorial does not teach the bent shot.** Three tip cards: move, jump, fire
-  (`TutorialManager.cs:30-42`). Reading the gravity, pillar 1, is never explained. (code; the gap
-  is an assessment, not a spec item)
+- **A4. The tutorial teaches the bent shot: done 2026-12-23.** After the move and
+  jump cards, the "pick a weapon and aim" card waits for the player. The first drag that shows the
+  aim dots switches it to "The planet pulls your shot: the dots show the curve", and only the
+  player's own aimed weapon shot completes it (`TutorialManager.cs`). The shotgun draws a cone
+  instead of dots, so it does not complete the step. The card moved to the left, under the turn
+  banner, with larger text. Played in the editor in a bot match: the card waits, the
+  bot's turn and a shot under 15% power do not finish it, an aimed pistol shot does, and the text
+  fits in all seven languages. The aim and the shot were driven by code, not by a finger. Left: try
+  it on a phone, and have a native speaker read the new line. (code)
 
 ### B. Never verified live (backlog, 2026-09-06..08)
 - **B1.** Online FFA and team modes with 3-8 real devices; host migration with 4+ players, an

@@ -26,6 +26,7 @@ namespace CosmicRumble.Localization
             ["Tap the jump button"] = new[] { "Zıplama butonuna dokun", "点击跳跃按钮", "Toca el botón de salto", "ジャンプボタンをタップ", "점프 버튼을 누르세요", "Tippe auf die Sprungtaste" },
             ["Pick a weapon, drag to aim, release to fire"] = new[] { "Bir silah seç, sürükleyerek nişan al, bırak ve ateşle", "选择武器，拖动瞄准，松开开火", "Elige un arma, arrastra para apuntar y suelta para disparar", "武器を選び、ドラッグで狙い、離して発射", "무기를 선택하고 드래그해 조준한 뒤 놓아 발사", "Wähle eine Waffe, ziehe zum Zielen und lass zum Feuern los" },
             ["Pick a weapon, aim with the mouse, then fire"] = new[] { "Bir silah seç, fareyle nişan al, ateş et", "选择武器，用鼠标瞄准后开火", "Elige un arma, apunta con el ratón y dispara", "武器を選び、マウスで狙って撃つ", "무기를 선택하고 마우스로 조준한 뒤 발사", "Wähle eine Waffe, ziele mit der Maus und feuere" },
+            ["The planet pulls your shot: the dots show the curve"] = new[] { "Gezegen atışını çeker: noktalar kavisi gösterir", "行星会牵引你的射击：圆点显示弹道曲线", "El planeta atrae tu disparo: los puntos muestran la curva", "惑星が弾を引き寄せる：点が曲がり方を示す", "행성이 탄을 끌어당겨요: 점이 휘는 궤적을 보여줘요", "Der Planet zieht deinen Schuss an: Die Punkte zeigen die Kurve" },
 
             // ── Local notifications ─────────────────────────────────────────
             ["Don't lose your streak!"] = new[] { "Serini kaybetme!", "不要失去连胜！", "¡No pierdas tu racha!", "連勝を失わないで！", "연승 기록을 잃지 마세요!", "Verliere deine Serie nicht!" },
