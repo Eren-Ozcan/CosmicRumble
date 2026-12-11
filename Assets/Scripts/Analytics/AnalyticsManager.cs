@@ -72,6 +72,17 @@ namespace CosmicRumble.Analytics
             RecordReturnIfNewDay();
         }
 
+        /// <summary>
+        /// Asks Unity Analytics to delete this device's events (the SDK retries when offline) and
+        /// stops collecting until the next app start.
+        /// </summary>
+        public void RequestDataDeletion()
+        {
+            if (!_started) return;
+            try { AnalyticsService.Instance.RequestDataDeletion(); }
+            catch (System.Exception e) { Debug.LogWarning($"[AnalyticsManager] Data deletion request failed: {e.Message}"); }
+        }
+
         /// <summary>Maç sonu — UGS Dashboard'da "match_completed" şeması tanımlanınca aktifleşir.</summary>
         public void RecordMatchCompleted(bool won, bool ranked)
         {

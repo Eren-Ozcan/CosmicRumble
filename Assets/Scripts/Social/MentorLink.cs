@@ -28,6 +28,13 @@ namespace CosmicRumble.Social
         /// <summary>Bu oyuncuyu davet eden mentorun PlayerId'si — yoksa null.</summary>
         public static string MentorId => PlayerPrefs.GetString(MentorIdKey, null);
 
+        /// <summary>Clears the link when the account is deleted.</summary>
+        public static void Forget()
+        {
+            PlayerPrefs.DeleteKey(MentorIdKey);
+            PlayerPrefs.DeleteKey(CreditSentKey);
+        }
+
         static bool CreditDelivered => PlayerPrefs.GetInt(CreditSentKey, 0) == 1;
 
         /// <summary>

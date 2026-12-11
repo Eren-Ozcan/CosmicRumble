@@ -44,7 +44,23 @@ namespace CosmicRumble.Cloud
             { "avatar",   "avatar.json"   },
         };
 
+        /// <summary>Local names of the save files that are not per user.</summary>
+        public static IEnumerable<string> SyncedFileNames => SyncedFiles.Values;
+
         private const string AchievementsKey = "achievements";
+
+        private bool _pushesPaused;
+        private int  _pushesInFlight;
+
+        /// <summary>Stops new uploads and waits (at most 10 s) for the running ones, so that none
+        /// of them lands after the cloud data was deleted.</summary>
+        public async Task PausePushesAsync()
+        {
+            _pushesPaused = true;
+            for (int i = 0; i < 100 && _pushesInFlight > 0; i++) await Task.Delay(100);
+        }
+
+        public void ResumePushes() => _pushesPaused = false;
 
         // achievements_<userFileKey>.json / achievements_guest.json — AchievementManager.SavePath
         // ile birebir aynı mantık, kullanıcıya göre dosya adı değiştiği için sabit sözlükte
@@ -149,12 +165,13 @@ namespace CosmicRumble.Cloud
         /// </summary>
         public void QueuePush(string fileKey, string localFilePath)
         {
-            if (_unavailable) return;
+            if (_unavailable || _pushesPaused) return;
             _ = PushAsync(fileKey, localFilePath);
         }
 
         private async Task PushAsync(string fileKey, string localFilePath)
         {
+            _pushesInFlight++;
             try
             {
                 if (UnityServices.State != ServicesInitializationState.Initialized) return;
@@ -171,6 +188,7 @@ namespace CosmicRumble.Cloud
                 Debug.LogWarning($"[CloudSaveManager] Push failed for '{fileKey}': {e.Message}");
 #endif
             }
+            finally { _pushesInFlight--; }
         }
     }
 }

@@ -35,6 +35,9 @@ public class AuthManager : MonoBehaviour
 
     const string LastUsernamePrefsKey = "cr_last_username";
     const string GuestChoicePrefsKey  = "cr_guest_choice";
+    // Set by an account deletion: a silent Google sign-in at the next start would create a new
+    // account at once, without asking. Cleared when the player signs in with Google on purpose.
+    const string NoSilentPlatformPrefsKey = "cr_no_silent_platform";
 
     public bool          IsLoggedIn      { get; private set; }
     public bool          IsGuest         { get; private set; }
@@ -169,7 +172,8 @@ public class AuthManager : MonoBehaviour
         {
             await RefreshFromSessionAsync();
             var google = GooglePlayAuthProvider.Shared;
-            if (google.IsAvailable && !_linkedProviders.Contains(ProviderGooglePlayGames))
+            if (PlayerPrefs.GetInt(NoSilentPlatformPrefsKey, 0) == 0 &&
+                google.IsAvailable && !_linkedProviders.Contains(ProviderGooglePlayGames))
                 await SignInWithPlatformAsync(google, silent: true);
         }
         catch (Exception e)
@@ -296,6 +300,7 @@ public class AuthManager : MonoBehaviour
             {
                 await LinkWithProviderCredentialAsync(provider.ProviderId, credential);
             }
+            if (!silent) PlayerPrefs.DeleteKey(NoSilentPlatformPrefsKey);
             // Zaten bağlıysa yapılacak bir şey yok — durumu tazelemek yeterli
 
             await RefreshFromSessionAsync();
@@ -311,6 +316,7 @@ public class AuthManager : MonoBehaviour
             {
                 AuthenticationService.Instance.SignOut(clearCredentials: true);
                 await SignInWithProviderCredentialAsync(provider.ProviderId, credential);
+                if (!silent) PlayerPrefs.DeleteKey(NoSilentPlatformPrefsKey);
                 await RefreshFromSessionAsync();
                 OnSignedIn?.Invoke();
                 ReloadSessionScene(); // farklı kimlik = farklı bulut verisi
@@ -448,6 +454,47 @@ public class AuthManager : MonoBehaviour
         _linkedProviders.Clear();
 
         ReloadSessionScene();
+    }
+
+    bool _deletingAccount;
+
+    /// <summary>
+    /// Permanently deletes the signed-in player (guest or named) from the servers and this device,
+    /// then reloads the scene to the login screen. False: nothing on this device was changed and
+    /// the player can try again.
+    /// </summary>
+    public async Task<bool> DeleteAccountAsync()
+    {
+        if (_deletingAccount) return false;
+        if (UnityServices.State != ServicesInitializationState.Initialized ||
+            !AuthenticationService.Instance.IsSignedIn) return false;
+
+        _deletingAccount = true;
+        try
+        {
+            // A lobby left open would keep the deleted player as a member.
+            var network = CosmicRumble.Networking.NetworkBootstrap.Instance;
+            if (network != null) await network.LeaveSessionAsync();
+
+            string fileKey = UserFileKey;
+            var friends    = CosmicRumble.Social.FriendsManager.Instance;
+            var friendIds  = new List<string>();
+            if (friends != null)
+                foreach (var f in friends.Friends) friendIds.Add(f.Member.Id);
+
+            if (!await AccountDeletion.RunServerStepsAsync(AccountDeletion.ServerSteps())) return false;
+
+            // No await from here to the reload: a manager must not save between the wipe and its end.
+            friends?.ForgetSession();
+            CosmicRumble.Analytics.AnalyticsManager.Instance?.RequestDataDeletion();
+            AccountDeletion.WipeLocalFiles(Application.persistentDataPath, fileKey);
+            AccountDeletion.WipeLocalPrefs(fileKey, friendIds);
+            PlayerPrefs.DeleteKey(LastUsernamePrefsKey);
+            PlayerPrefs.SetInt(NoSilentPlatformPrefsKey, 1);
+            Logout();
+            return true;
+        }
+        finally { _deletingAccount = false; }
     }
 
     // ── Internals ────────────────────────────────────────────────────────

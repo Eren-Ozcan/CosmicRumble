@@ -49,6 +49,9 @@ public static class PlayerIdentity
     static readonly string[] Prefixes =
         { "Astro", "Nova", "Kozmo", "Roket", "Meteor", "Pulsar", "Komet", "Galaksi" };
 
+    /// <summary>Drops the generated nickname, when the account is deleted.</summary>
+    public static void Forget() => PlayerPrefs.DeleteKey(PrefKey);
+
     /// <summary>Görünen ad: bağlı hesap adı, yoksa üretilmiş kalıcı takma ad.</summary>
     public static string Get()
     {

@@ -330,6 +330,13 @@ namespace CosmicRumble.Achievements
 
         private const string FriendMatchCountPrefPrefix = "cr_friend_matches_";
 
+        /// <summary>Clears the counters kept outside the save file, when the account is deleted.</summary>
+        public static void ForgetLocalCounters(System.Collections.Generic.IEnumerable<string> friendIds)
+        {
+            PlayerPrefs.DeleteKey(RevengeTargetPrefKey);
+            foreach (string id in friendIds) PlayerPrefs.DeleteKey(FriendMatchCountPrefPrefix + id);
+        }
+
         /// <summary>KOZMIK_EKIP: "aynı 3 kişiyle 5 maç" — bu proje her zaman 1v1 olduğu için "aynı
         /// arkadaşla 5 maç" olarak ölçeklendirildi. Her arkadaş için ayrı sayaç tutulur, ilerleme o
         /// arkadaşın sayacına göre güncellenir (başka bir arkadaşla oynamak ilerlemeyi düşürmez).</summary>

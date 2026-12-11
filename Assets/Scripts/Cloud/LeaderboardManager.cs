@@ -6,6 +6,7 @@ using UnityEngine;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Leaderboards;
+using Unity.Services.Leaderboards.Exceptions;
 using Unity.Services.Leaderboards.Models;
 
 namespace CosmicRumble.Cloud
@@ -44,8 +45,10 @@ namespace CosmicRumble.Cloud
         // Account-scoped: an unscoped key would let a device-local trophy cache from a
         // previously logged-in account leak into whichever account is signed in next.
         private static string AccountSuffix => AuthManager.Instance?.UserFileKey ?? "guest";
-        private static string TrophyPrefKey    => "leaderboard_trophies_" + AccountSuffix;
-        private static string TrophySigPrefKey => "leaderboard_trophies_sig_" + AccountSuffix;
+        private const string TrophyPrefPrefix    = "leaderboard_trophies_";
+        private const string TrophySigPrefPrefix = "leaderboard_trophies_sig_";
+        private static string TrophyPrefKey    => TrophyPrefPrefix + AccountSuffix;
+        private static string TrophySigPrefKey => TrophySigPrefPrefix + AccountSuffix;
 
         /// <summary>
         /// Yerelde bilinen güncel kupa sayısı. Değer, cihaza bağlı bir HMAC ile imzalanır
@@ -266,6 +269,37 @@ namespace CosmicRumble.Cloud
                 Debug.LogWarning($"[LeaderboardManager] Player name sync failed: {e.Message}");
 #endif
             }
+        }
+
+        // ── Account deletion ─────────────────────────────────────────────────
+
+        /// <summary>
+        /// Takes the player out of the ranking before the account is deleted. The client API has no
+        /// call that deletes a score (only the admin API has), so the entry is renamed and set to 0.
+        /// Throws on a network or service error; a player without an entry is not an error.
+        /// </summary>
+        public async Task AnonymiseOwnEntryAsync()
+        {
+            var svc = Service;
+            if (!ServicesReady || svc == null) throw new InvalidOperationException("Leaderboards not ready");
+
+            try { await svc.GetPlayerScoreAsync(LeaderboardId); }
+            catch (LeaderboardsException e) when (e.Reason == LeaderboardsExceptionReason.EntryNotFound ||
+                                                  e.Reason == LeaderboardsExceptionReason.LeaderboardNotFound)
+            {
+                return;
+            }
+
+            await AuthenticationService.Instance.UpdatePlayerNameAsync(AccountDeletion.AnonymousName);
+            await svc.AddPlayerScoreAsync(LeaderboardId, 0);
+        }
+
+        /// <summary>Clears the trophy count cached on this device (null: the guest's).</summary>
+        public static void ForgetLocalTrophies(string userFileKey)
+        {
+            string suffix = userFileKey ?? "guest";
+            PlayerPrefs.DeleteKey(TrophyPrefPrefix + suffix);
+            PlayerPrefs.DeleteKey(TrophySigPrefPrefix + suffix);
         }
 
         // ── Lig/Arena (Clash Royale arena karşılığı, kupa aralığına göre) ────

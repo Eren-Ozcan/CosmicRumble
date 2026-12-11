@@ -327,6 +327,34 @@ namespace CosmicRumble.Social
         }
 
         /// <summary>
+        /// Deletes every relationship of the player (friends, requests both ways, blocks) before the
+        /// account is deleted; the service does not do it by itself. Throws when it cannot finish.
+        /// </summary>
+        public async Task DeleteAllRelationshipsAsync()
+        {
+            await EnsureInitializedAsync();
+            // The usual start also opens the notification connection, and fails when that does
+            // (error 23002). Deleting needs no notifications, so start without them. Throws if the
+            // service itself cannot be reached.
+            if (!IsAvailable)
+            {
+                ClearFailedCleanup();
+                await FriendsService.Instance.InitializeAsync(new Unity.Services.Friends.Options.InitializeOptions().WithEvents(false));
+            }
+
+            foreach (var relationship in new List<Relationship>(FriendsService.Instance.Relationships))
+                await FriendsService.Instance.DeleteRelationshipAsync(relationship.Id);
+            await SetPresenceAsync(Availability.Offline, "");
+        }
+
+        /// <summary>The signed-in player is gone; the next sign-in starts the service again.</summary>
+        public void ForgetSession()
+        {
+            IsAvailable = false;
+            _initializedForPlayerId = null;
+        }
+
+        /// <summary>
         /// UGS hatasını oyuncuya gösterilebilir bir cümleye çevirir. Ham SDK metni (ve kodu)
         /// yalnızca log'a gider: ekranda "Action failed: RelationshipAlreadyExists (24012)"
         /// gibi bir satır görmek oyuncuya hiçbir şey anlatmıyordu. Tanınmayan her durum tek bir
