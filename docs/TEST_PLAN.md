@@ -219,6 +219,7 @@ Requires 3+ players, so MPPM (up to 4) is the practical harness; at least one fu
 | ECO-02 | P0 | L3 | Friendly (code-invite) match | **No** trophy change on either side |
 | ECO-03 | P0 | L2 | XP persists without a level-up | `totalXP` saved on every gain (regression for `fix(economy): persist totalXP`) |
 | ECO-04 | P1 | L4 | Account switch | Trophy cache is per-account; no leakage between accounts (`fix(leaderboard): scope trophy cache`) |
+| ECO-04b | P0 | L2 + L4 | Settings > Account > DELETE ACCOUNT, guest and Google-linked | Two separate taps needed; a failure keeps the local progress; a success lands on the login screen, no silent Google sign-in follows, and a new guest starts from zero. Logic and window: `MatchSmokeSelfTest`. Google-linked: phone only |
 | ECO-05 | P1 | L4 | Cloud save round trip | Currency/progress/costumes/avatar pull correctly on a second device |
 | ECO-06 | P1 | L4 | Quest progress from an online match | Correct quest ticks; weekly reset lands on Monday |
 | ECO-07 | P1 | L4 | IAP purchase, redelivered pending order | Gems granted exactly once (`fix(iap): dedupe redelivered pending orders`) |
@@ -297,7 +298,7 @@ The two-sided flow has never been tested. This is roadmap item 2 and needs two r
 | Id | Pri | Case | Expected |
 |---|---|---|---|
 | STORE-01 | P0 | Signed AAB builds and installs from the Play Console internal track | Clean install and upgrade path |
-| STORE-02 | P0 | Real IAP SKUs (`gem_pack_100..6000`) purchasable in the closed track | Real purchase flow, real receipt, gems granted once |
+| STORE-02 | P0 | Real IAP SKUs (`gem_pack_100`, `gem_pack_550`, `gem_pack_1200`) purchasable in the closed track | Real purchase flow, real receipt, gems granted once |
 | STORE-03 | P0 | Data Safety form matches what the app actually collects | UGS auth, cloud save, analytics all declared |
 | STORE-04 | P0 | Content rating questionnaire submitted | Rating issued |
 | STORE-05 | P1 | Achievement IDs mapped to Play Games | The 50 achievements resolve to real `CgkI...` ids |

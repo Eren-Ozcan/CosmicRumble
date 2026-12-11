@@ -16,7 +16,7 @@ lives in `C:\Projects\pictures\STUDIO.md` — read that first, it is not repeate
 | Friends / presence | `com.unity.services.friends` | Display name (the friend code is the UGS player name, e.g. `Nova731#1234`), online/away status, and a coarse activity string — `in_match` or `in_menu` |
 | Analytics | `com.unity.services.analytics` | Automatic session/engagement events plus four custom events: `match_completed` (won, ranked), `tutorial_finished` (skipped), `first_match_completed` (no parameters), `player_returned` (days since install) |
 | Crash reporting | `com.unity.services.cloud-diagnostics` | Crash and exception reports |
-| Purchases | Unity IAP / Play Billing | Purchase of the five `gem_pack_*` consumables |
+| Purchases | Unity IAP / Play Billing | Purchase of the `gem_pack_*` consumables (three on sale) |
 | Local notifications | `com.unity.mobile.notifications` | **Nothing** — scheduled on the device, never sent to a server |
 
 **No advertising SDK is integrated** (no AdMob, no GoogleMobileAds, no Unity Ads anywhere in
@@ -52,6 +52,24 @@ Traps, all three of which have bitten this studio before (see STUDIO.md):
 | Privacy policy | `https://yilkgames.com/privacy-policy/` |
 | Account deletion | `https://yilkgames.com/account-deletion/` |
 | Data deletion | `https://yilkgames.com/account-deletion/#data-only` |
+
+## Account deletion in the game
+
+Settings > Account > DELETE ACCOUNT, with two separate taps. It runs in this order and wipes the
+device only after every server step succeeded, so a failed attempt can be repeated:
+
+1. Friends: every relationship (friends, requests, blocks); presence set to offline.
+2. Leaderboard: the entry is renamed to "Deleted" and set to 0 trophies. The client API cannot delete
+   a score; the row that stays holds only the old random player id. Remove it from the dashboard or
+   with the admin API if a player asks for it.
+3. Cloud Save: all of the player's data.
+4. Authentication: the player, with the linked Google or Cosmic ID login.
+5. Analytics: a deletion request for the device's events, repeated by the SDK when offline. Nothing is
+   collected again until the next app start.
+6. The device: save files, nickname, cached trophies. Sound, language, key settings, the tutorial
+   marker and the ids of already granted purchases stay.
+
+Purchase records stay with Google Play.
 
 **Before pointing Play at those URLs**, the studio privacy page has to describe what CosmicRumble
 collects — friends/display name and purchases in particular. Otherwise the app is bound to a policy

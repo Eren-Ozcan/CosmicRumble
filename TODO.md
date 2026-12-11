@@ -40,9 +40,13 @@ wins. Every item says how it was established: **(code)** was read in the code on
   owner's `ugs login`); until then ranked trophies can still be inflated by a cheating client.
 
 ### C. Store and accounts
-- **C1. Closed test (12 testers x 14 days).** No record that it has started; the Play Console was
-  not checked on 2026-12-10. It sets the release date, so it goes first.
-- **C2.** Gem prices are a draft awaiting the owner (`docs/store/iap-pricing.md`).
+- **C1. Closed test (12 testers x 14 days).** Not started: the Play app exists but has no release on
+  any track (Play API, 2026-12-23). The owner decided on 2026-12-23 to start it. What is left:
+  `docs/store/closed-test-checklist.md`; the app icon blocks it. In-game account deletion exists
+  since 2026-12-23 (Settings > Account); try it once on a phone with a Google-linked test account.
+- **C2. Gem prices: decided 2026-12-23** (owner): $0.99 / $4.99 / $9.99 for the closed test, the
+  $19.99 and $39.99 packs stay off sale (`docs/store/iap-pricing.md`). Left: create the three
+  products in the Console. (owner)
 - **C3.** After the first AAB upload: a second Android credential with the Play App Signing SHA-1,
   or sign-in fails silently. (backlog, item 1)
 - **C4.** The children's-privacy clause, which depends on the content rating. (backlog, item 7)
@@ -56,9 +60,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
   `docs/HOST_MIGRATION_PLAN.md` section 7)
 - **D2. Quick Match with an empty pool.** After 30 s the match starts against a fill bot and is
   unranked. At launch the pool is empty, so most matches move no trophies, which starves pillar 3;
-  "no bots in ranked" is on the Never list, so this needs the user's call. (backlog, item 12)
+  "no bots in ranked" is on the Never list. **Decided 2026-12-23** (owner): it stays this way.
 - **D3. Chest odds: done 2026-12-10,** an ODDS button in the shop opens a panel fed by
-  `ChestConfig.cs`. Whether the odds themselves are right is still an open question in the vision.
+  `ChestConfig.cs`. **Decided 2026-12-23** (owner): the odds stay until the closed test
+  has produced data.
 - **D4. Paid costumes change nothing in a match** (c2_3: 50 gems, c4_3: 80 gems): the tiers share one
   sprite until the tier art exists (A2). Fix before real money flows.
 
@@ -171,9 +176,8 @@ names into the other 6 languages.
    `Builds/Android/CosmicRumble-1.0-1.aab`, upload keystore in the private studio-private repo, and three
    new docs — `docs/store/play-console-setup.md` (order of operations), `docs/store/data-safety.md`
    (form answers derived from the code), `docs/store/store-listing.md` (EN/TR copy).
-5. Real IAP SKUs: `gem_pack_100..6000` in the Console with exactly the same IDs. **Pricing drafted
-   2026-09-06** in `docs/store/iap-pricing.md` ($0.99 / $4.99 / $9.99 / $19.99 / $39.99, gems per
-   dollar rising at every step) — awaiting the account owner's confirmation, then Console entry.
+5. Real IAP SKUs: `gem_pack_100/550/1200` in the Console with exactly the same IDs. **Prices approved
+   2026-12-23** (`docs/store/iap-pricing.md`); the two larger packs are off sale. Console entry is left.
 6. Achievement ID mapping: **code side done (2026-07-11)** — `AchievementDefinition` now carries
    `steamId`/`googlePlayId`/`gameCenterId` fields (falls back to `achievementId` when empty), and
    `AchievementManager.ResolvePlatformId()` picks the right ID for the active provider and sends that
