@@ -13,10 +13,10 @@ Play limits: app name 30 chars, short description 80 chars, full description 400
 Cosmic Rumble
 ```
 
-**Short description** (77 chars)
+**Short description** (80 chars)
 
 ```
-Turn-based artillery duels on tiny planets. Aim around gravity. Outlast them all.
+Turn-based artillery duels on tiny planets. Aim around gravity, outlast them all
 ```
 
 **Full description**
@@ -47,8 +47,7 @@ Trophies, a leaderboard, daily quests, chests, achievements and costumes — all
 cloud, so they follow you to a new phone.
 
 PLAY YOUR WAY
-Practise offline against training dummies, or pass one device around in hotseat mode. Seven
-languages. No ads.
+Practise against training dummies, or pick a map and take on the bots. Seven languages. No ads.
 ```
 
 ## Türkçe
@@ -59,7 +58,7 @@ languages. No ads.
 Cosmic Rumble
 ```
 
-**Kısa açıklama** (72 karakter)
+**Kısa açıklama** (71 karakter)
 
 ```
 Küçük gezegenlerde sıra tabanlı topçu düellosu. Yerçekimini hesaba kat.
@@ -75,8 +74,8 @@ etrafında tam tur at, nişan al ve merminin nasıl kıvrıldığını izle. Isk
 atanın kendisini vurabilir. Tam isabet alan zemin artık zemin değildir.
 
 SIRA SENDE
-Dokuz silah ve yetenek, her biri ayrı bir amaç için: tabanca, pompalı, RPG, el bombası, bomba,
-sopa-çekiç, ışınlanma, kalkan ve herkesin sahasını yeniden çizen bir kara delik. Sürükleyerek nişan
+On silah ve yetenek, her biri ayrı bir amaç için: tabanca, pompalı, RPG, el bombası, bomba,
+sopa-çekiç, ışınlanma, kalkan, süper zıplama ve herkesin sahasını yeniden çizen bir kara delik. Sürükleyerek nişan
 al, yörüngenin büküldüğünü gör ve ateşle.
 
 BAŞKALARIYLA OYNA
@@ -93,7 +92,7 @@ Kupalar, lider tablosu, günlük görevler, sandıklar, başarımlar ve kostüml
 yedeklenir, yeni telefonuna seninle gelir.
 
 NASIL İSTERSEN
-Çevrimdışı antrenman modunda çalış ya da tek cihazı sırayla paylaşarak oyna. Yedi dil. Reklam yok.
+Antrenman hedeflerine karşı çalış ya da haritanı seçip botlara karşı oyna. Yedi dil. Reklam yok.
 ```
 
 ## Notes for whoever fills the Console form

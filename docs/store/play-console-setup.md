@@ -8,6 +8,8 @@ account; this is only the new app listing for CosmicRumble.
 "create a developer account" or signup screen appears, you are in the wrong Google account — back
 out, do not fill that form.
 
+What is still open, with its state on 2026-12-23: `closed-test-checklist.md`.
+
 ## Facts this app needs
 
 | Field | Value |
@@ -21,7 +23,7 @@ out, do not fill that form.
 | Account deletion | `https://yilkgames.com/account-deletion/` |
 | Data deletion | `https://yilkgames.com/account-deletion/#data-only` |
 | Contains ads | **No** — no ad SDK is integrated |
-| In-app purchases | Yes — five consumables, `gem_pack_100/550/1200/2500/6000` |
+| In-app purchases | Yes — three consumables, `gem_pack_100/550/1200` (the two larger packs are off sale) |
 
 ## Order of operations
 
@@ -32,15 +34,10 @@ out, do not fill that form.
 3. **App content forms**: privacy policy URL, ads declaration (no ads), content rating
    questionnaire, target audience, data safety, government-app and financial-features declarations.
    Data safety answers: `docs/store/data-safety.md` in this repo — do not re-derive them.
-4. **In-app products**: create the five consumables with the exact IDs above. Prices:
+4. **In-app products**: create the three consumables with the exact IDs above. Prices:
    `docs/store/iap-pricing.md`. A product ID cannot be renamed or reused later.
-5. **Play Games Services**: create the game project, link the app, then paste the resulting
-   Application ID and Web client ID into the Unity project (Window → Google Play Games → Setup).
-   `Assets/GooglePlayGames/.../GameInfo.cs` currently has both empty, which is why sign-in cannot be
-   tested on a device yet.
-6. **Achievements**: create the 50 achievements, then copy each generated `CgkI...` id into the
-   matching `AchievementDefinition.googlePlayId` field in the Unity Inspector. Code side is done;
-   this is data entry only.
+5. **Play Games Services**: done 2026-09-07; both IDs are in `GameInfo.cs`.
+6. **Achievements**: done 2026-09-07, with placeholder icons (`TODO.md`).
 7. **Store listing**: icon, feature graphic, screenshots, short and full description. Assets live in
    the private pictures repo, never in this one (see this repo's CLAUDE.md).
 
