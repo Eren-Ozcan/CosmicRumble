@@ -17,11 +17,15 @@ namespace CosmicRumble.Economy.IAP
         public int gemAmount;
         public string displayName;
 
-        public GemPackDefinition(string productId, int gemAmount, string displayName)
+        /// <summary>False: not shown in the shop and not requested from the store.</summary>
+        public bool onSale;
+
+        public GemPackDefinition(string productId, int gemAmount, string displayName, bool onSale = true)
         {
             this.productId = productId;
             this.gemAmount = gemAmount;
             this.displayName = displayName;
+            this.onSale = onSale;
         }
     }
 }

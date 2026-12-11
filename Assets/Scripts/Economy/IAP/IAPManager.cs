@@ -24,14 +24,21 @@ namespace CosmicRumble.Economy.IAP
 
         public bool IsInitialized { get; private set; }
 
+        /// <summary>
+        /// Every pack the game can grant. The two largest are off sale (owner decision, 2026-12-23):
+        /// there is not enough to spend that many gems on yet. See docs/store/iap-pricing.md.
+        /// </summary>
         public static readonly GemPackDefinition[] GemPacks =
         {
             new GemPackDefinition("gem_pack_100",  100,  "Small Gem Pack"),
             new GemPackDefinition("gem_pack_550",  550,  "Medium Gem Pack"),
             new GemPackDefinition("gem_pack_1200", 1200, "Large Gem Pack"),
-            new GemPackDefinition("gem_pack_2500", 2500, "Mega Gem Pack"),
-            new GemPackDefinition("gem_pack_6000", 6000, "Ultimate Gem Pack"),
+            new GemPackDefinition("gem_pack_2500", 2500, "Mega Gem Pack",     onSale: false),
+            new GemPackDefinition("gem_pack_6000", 6000, "Ultimate Gem Pack", onSale: false),
         };
+
+        /// <summary>The packs the shop shows and the store is asked for.</summary>
+        public static readonly GemPackDefinition[] PacksOnSale = Array.FindAll(GemPacks, p => p.onSale);
 
         /// <summary>Bir satın alma başarıyla tamamlandığında productId ile tetiklenir.</summary>
         public event Action<string> OnPurchaseSucceeded;
@@ -190,7 +197,7 @@ namespace CosmicRumble.Economy.IAP
                 await _storeController.Connect();
 
                 var toFetch = new List<ProductDefinition>();
-                foreach (var pack in GemPacks)
+                foreach (var pack in PacksOnSale)
                     toFetch.Add(new ProductDefinition(pack.productId, ProductType.Consumable));
 
                 _storeController.FetchProductsWithNoRetries(toFetch);

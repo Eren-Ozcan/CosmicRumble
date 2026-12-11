@@ -864,6 +864,13 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return null;
         PurchaseNoticeUI.Close();
 
+        var shown = new List<string>();
+        foreach (var t in FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (t.name.StartsWith("Pack_gem_pack_")) shown.Add(t.name.Substring("Pack_".Length));
+        shown.Sort(System.StringComparer.Ordinal);
+        Check(string.Join(",", shown) == "gem_pack_100,gem_pack_1200,gem_pack_550",
+              "shop shows only the packs on sale (" + string.Join(", ", shown) + ")");
+
         const string product = "gem_pack_100";
         long amount   = System.Array.Find(CosmicRumble.Economy.IAP.IAPManager.GemPacks, p => p.productId == product).gemAmount;
         string key    = CosmicRumble.Economy.IAP.IAPManager.ProcessedOrdersKey;

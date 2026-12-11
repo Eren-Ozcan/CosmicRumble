@@ -9,7 +9,7 @@ using CosmicRumble.Localization;
 /// <summary>
 /// Ana menüdeki MARKET butonu → Gem satın alma paneli. Modern mobil mağaza düzeni:
 /// yan yana dikey paket kartları (gem ikonu + miktar + fiyatlı satın al butonu), popüler
-/// pakette rozet. IAPManager.GemPacks kataloğunu kullanır; mağaza bağlanmadıysa fiyat "--".
+/// pakette rozet. IAPManager.PacksOnSale kataloğunu kullanır; mağaza bağlanmadıysa fiyat "--".
 /// Alt şeritte Gold/Gem ile sandık satın alma teklifleri (ekonominin harcama yolu —
 /// ChestManager.TryPurchaseChest). UiKit stiliyle programatik Canvas kurar.
 /// </summary>
@@ -26,9 +26,13 @@ public class ShopPanelUI : MonoBehaviour
     static readonly Color TextSec    = UiTheme.TextMuted;
     static readonly Color StrokeCol  = UiTheme.Stroke;
 
-    /// <summary>Rozet gösterilecek paketler (indeks → etiket).</summary>
-    const int PopularPackIndex   = 2; // gem_pack_1200
-    const int BestValuePackIndex = 4; // gem_pack_6000
+    /// <summary>Rozet gösterilecek paketler. By product id, so hiding a pack never moves a badge.</summary>
+    const string PopularPackId   = "gem_pack_1200";
+    const string BestValuePackId = "gem_pack_6000";
+
+    // The row keeps the width five 198-unit cards took; fewer packs get wider cards.
+    const float PackRowWidth = 1046f;
+    const float PackMaxWidth = 280f;
 
     GameObject _panelRoot;
     TextMeshProUGUI[] _priceTexts;
@@ -122,7 +126,7 @@ public class ShopPanelUI : MonoBehaviour
 
     void RefreshPrices()
     {
-        var packs = IAPManager.GemPacks;
+        var packs = IAPManager.PacksOnSale;
         for (int i = 0; i < packs.Length && i < _priceTexts.Length; i++)
         {
             string price = IAPManager.Instance != null
@@ -161,11 +165,11 @@ public class ShopPanelUI : MonoBehaviour
         overlay.color = UiTheme.Backdrop;
         StretchFull(overlay.rectTransform);
 
-        var packs = IAPManager.GemPacks;
+        var packs = IAPManager.PacksOnSale;
         _priceTexts = new TextMeshProUGUI[packs.Length];
         _buyButtons = new Button[packs.Length];
 
-        // Kart: 5 paket yan yana rahat sığsın (yatay telefon ekranı)
+        // Kart: paketler yan yana rahat sığsın (yatay telefon ekranı)
         var card = new GameObject("Card");
         card.transform.SetParent(_panelRoot.transform, false);
         var cardImg = card.AddComponent<Image>();
@@ -189,8 +193,8 @@ public class ShopPanelUI : MonoBehaviour
         UiKit.CloseButton(card, Hide);
 
         // ── Paket kartları: yatay sıra ───────────────────────────────────
-        float packW   = 198f;
-        float gap     = 14f;
+        float gap     = packs.Length > 4 ? 14f : 28f;
+        float packW   = Mathf.Min(PackMaxWidth, (PackRowWidth - (packs.Length - 1) * gap) / packs.Length);
         float totalW  = packs.Length * packW + (packs.Length - 1) * gap;
         float startX  = -totalW * 0.5f + packW * 0.5f;
 
@@ -376,8 +380,8 @@ public class ShopPanelUI : MonoBehaviour
         rt.anchoredPosition = pos;
 
         // Rozet (popüler / en iyi değer)
-        string badge = index == PopularPackIndex   ? Loc.T("POPULAR")
-                     : index == BestValuePackIndex ? Loc.T("BEST VALUE") : null;
+        string badge = pack.productId == PopularPackId   ? Loc.T("POPULAR")
+                     : pack.productId == BestValuePackId ? Loc.T("BEST VALUE") : null;
         if (badge != null)
         {
             var badgeGO = new GameObject("Badge");
