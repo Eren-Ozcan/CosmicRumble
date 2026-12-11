@@ -104,6 +104,7 @@ namespace CosmicRumble.Social
         {
             try
             {
+                ClearFailedCleanup();
                 await FriendsService.Instance.InitializeAsync();
                 _initializedForPlayerId = playerId;
                 IsAvailable = true;
@@ -122,6 +123,22 @@ namespace CosmicRumble.Social
                 Debug.LogWarning($"[FriendsManager] Initialize failed: {e.Message}");
 #endif
             }
+        }
+
+        /// <summary>
+        /// Works around a bug in com.unity.services.friends: on sign-out it unsubscribes from the
+        /// notifications, which fails because the connection is already gone (error 23002). It keeps
+        /// that failed task and awaits it in every later InitializeAsync, so after a log-out or an
+        /// account switch the friends list stayed dead until the app was restarted. There is no
+        /// public way to reset it. If the field is renamed in an update, this does nothing.
+        /// </summary>
+        static void ClearFailedCleanup()
+        {
+            var service = FriendsService.Instance;
+            var field = service.GetType().GetField("m_CleanupTask",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (field?.GetValue(service) is Task { IsFaulted: true })
+                field.SetValue(service, Task.CompletedTask);
         }
 
         void SubscribeEvents()
