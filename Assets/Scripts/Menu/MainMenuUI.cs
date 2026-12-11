@@ -101,7 +101,7 @@ public class MainMenuUI : MonoBehaviour
 
     TextMeshProUGUI _accountStatusText;
     TextMeshProUGUI _googleStatusText, _cosmicStatusText;
-    GameObject _googleLinkBtn, _cosmicLinkBtn, _logoutBtn;
+    GameObject _googleLinkBtn, _cosmicLinkBtn, _logoutBtn, _deleteAccountBtn;
 
     Image           _avatarImg;
     TextMeshProUGUI _avatarInitialTxt;
@@ -1558,7 +1558,10 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0, ProviderRowBot), OnCosmicLinkClicked);
 
         _logoutBtn = MakeSettingsButton(parent, "btn_logout", Loc.T("LOG OUT"), AccRed,
-            new Vector2(0, LogoutY), OnLogoutClicked, new Vector2(300, SettingsCtlH));
+            new Vector2(-AccountBtnX, LogoutY), OnLogoutClicked, new Vector2(300, SettingsCtlH));
+        // Guests too: an anonymous player also has cloud data.
+        _deleteAccountBtn = MakeSettingsButton(parent, "btn_delete_account", Loc.T("DELETE ACCOUNT"), SettingsBtn,
+            new Vector2(AccountBtnX, LogoutY), () => { Click(); AccountDeletionUI.Open(); }, new Vector2(300, SettingsCtlH));
 
         BuildLanguageRow(parent);
 
@@ -1803,6 +1806,8 @@ public class MainMenuUI : MonoBehaviour
         }
 
         _logoutBtn?.SetActive(named);
+        if (_deleteAccountBtn != null)   // centred when it is alone in its row
+            _deleteAccountBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(named ? AccountBtnX : 0f, LogoutY);
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -1878,6 +1883,7 @@ public class MainMenuUI : MonoBehaviour
     const float ProviderRowTop = 90f;
     const float ProviderRowBot = -20f;
     const float LogoutY        = -130f;
+    const float AccountBtnX    = 170f;                   // LOG OUT left, DELETE ACCOUNT right
 
     CyclerControl MakeCycler(GameObject parent, string name, float yOffset, string[] options, int startIndex, System.Action<int> onChanged)
     {

@@ -154,6 +154,13 @@ public class UiInteractionAuditor : MonoBehaviour
             AuditActiveButtons("Settings/" + tab.Substring(4));
         }
 
+        // The audit only looks at the buttons, it never presses DELETE.
+        AccountDeletionUI.Open();
+        yield return new WaitForSecondsRealtime(0.8f);
+        AuditActiveButtons("AccountDeletion");
+        AccountDeletionUI.Close();
+        yield return null;
+
         FindActiveButton("btn_back")?.onClick.Invoke();
         yield return new WaitForSecondsRealtime(0.4f);
     }
@@ -257,6 +264,7 @@ public class UiInteractionAuditor : MonoBehaviour
         ShopPanelUI.Instance?.Hide();
         ChestOddsPanelUI.Close();
         PurchaseNoticeUI.Close();
+        AccountDeletionUI.Close();
         WardrobePanelUI.Instance?.Hide();
         QuestsPanelUI.Instance?.Hide();
         AchievementsPanelUI.Instance?.Hide();

@@ -84,6 +84,7 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return ChestOddsCheck();
         yield return ChestOddsTextFitCheck();
         yield return PurchaseReceiptCheck();
+        yield return AccountDeletionCheck();
         yield return PurchaseNoticeTextFitCheck();
         Step("Menu -> bot maci (devam)");
 
@@ -917,6 +918,151 @@ public class MatchSmokeTestRunner : MonoBehaviour
             shop.Hide();
         }
         Check(currency.Get(CurrencyType.Gem) == gemStart, "gem balance restored");
+    }
+
+    /// <summary>
+    /// Account deletion without touching the real account or the real save files: the server steps
+    /// and the UI run with fakes, and the file wipe runs in a temporary folder.
+    /// </summary>
+    IEnumerator AccountDeletionCheck()
+    {
+        Step("Account deletion");
+
+        // The real order: the account last, because every other step needs the signed-in player.
+        var names = System.Array.ConvertAll(AccountDeletion.ServerSteps(), s => s.Name);
+        Check(string.Join(",", names) == "friends,leaderboard,cloud save,account",
+              "server steps end with the account (" + string.Join(", ", names) + ")");
+
+        for (int failAt = 0; failAt <= 3; failAt++)
+        {
+            int failing = failAt;
+            var ran = new List<int>();
+            var steps = new List<AccountDeletion.ServerStep>();
+            for (int i = 0; i < 3; i++)
+            {
+                int n = i;
+                steps.Add(new AccountDeletion.ServerStep("fake " + n, () =>
+                {
+                    ran.Add(n);
+                    if (n == failing) throw new System.InvalidOperationException("test");
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }));
+            }
+            var run = AccountDeletion.RunServerStepsAsync(steps);
+            while (!run.IsCompleted) yield return null;
+            bool expected = failing == 3;
+            Check(run.Result == expected && ran.Count == (expected ? 3 : failing + 1),
+                  expected ? "all server steps succeed: deletion goes on" : "server step " + failing + " fails: stops there, reports failure");
+        }
+
+        // The wipe removes this player's files and nothing else.
+        string root = System.IO.Path.Combine(Application.temporaryCachePath, "wipe-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(root, "profiles"));
+        try
+        {
+            var mine = new List<string>(CosmicRumble.Cloud.CloudSaveManager.SyncedFileNames)
+                { "achievements_guest.json", "achievements_me.json", "profiles/me.json" };
+            var others = new[] { "achievements_other.json", "profiles/other.json", "unrelated.txt" };
+            foreach (string f in mine)   System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
+            foreach (string f in others) System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
+            AccountDeletion.WipeLocalFiles(root, "me");
+            var left = mine.FindAll(f => System.IO.File.Exists(System.IO.Path.Combine(root, f)));
+            Check(mine.Count == 11 && left.Count == 0, "wipe removes the player's " + mine.Count + " files" +
+                  (left.Count > 0 ? " -- left: " + string.Join(", ", left) : ""));
+            Check(System.Array.TrueForAll(others, f => System.IO.File.Exists(System.IO.Path.Combine(root, f))),
+                  "wipe keeps other accounts' files");
+        }
+        finally { System.IO.Directory.Delete(root, true); }
+
+        // The window: a quick double tap must not delete, a failure must offer a retry.
+        int deletions = 0;
+        AccountDeletionUI.DeleteAction = () => { deletions++; return System.Threading.Tasks.Task.FromResult(deletions > 1); };
+        try
+        {
+            AccountDeletionUI.Open();
+            yield return null;
+            var card   = AccountDeletionUI.Instance.transform.Find("AccountDeletionCanvas/AccountDeletionPanel/Card");
+            var delete = card.Find("btn_account_delete_confirm").GetComponent<UnityEngine.UI.Button>();
+            var cancel = card.Find("btn_account_delete_cancel").GetComponent<UnityEngine.UI.Button>();
+
+            delete.onClick.Invoke();
+            delete.onClick.Invoke();
+            Check(deletions == 0, "double tap on DELETE deletes nothing");
+            yield return new WaitForSecondsRealtime(AccountDeletionUI.ArmDelay + 0.1f);
+            delete.onClick.Invoke();
+            yield return null;
+            Check(deletions == 1 && delete.gameObject.activeSelf, "second tap deletes; a failure offers DELETE again");
+
+            delete.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(AccountDeletionUI.ArmDelay + 0.1f);
+            delete.onClick.Invoke();
+            yield return null;
+            Check(deletions == 2 && !delete.gameObject.activeSelf && cancel.gameObject.activeSelf,
+                  "a success shows only the closing button");
+            cancel.onClick.Invoke();
+            yield return null;
+            Check(AccountDeletionUI.Instance == null, "closing removes the window");
+        }
+        finally { AccountDeletionUI.ResetDeleteAction(); }
+
+        yield return AccountDeletionTextFitCheck();
+    }
+
+    /// <summary>Every state of the deletion window in each language: no label cut.</summary>
+    IEnumerator AccountDeletionTextFitCheck()
+    {
+        var loc = LocalizationManager.Instance;
+        if (loc == null) { Fail("LocalizationManager missing"); yield break; }
+        var original = loc.CurrentLanguage;
+        try
+        {
+            foreach (Language lang in System.Enum.GetValues(typeof(Language)))
+            {
+                loc.SetLanguageForTest(lang);
+                bool ok = false;
+                AccountDeletionUI.DeleteAction = () => System.Threading.Tasks.Task.FromResult(ok);
+                AccountDeletionUI.Open();
+                yield return new WaitForSecondsRealtime(0.3f);   // UiKit.Pop scale-in
+                var delete = AccountDeletionUI.Instance.transform
+                    .Find("AccountDeletionCanvas/AccountDeletionPanel/Card/btn_account_delete_confirm").GetComponent<UnityEngine.UI.Button>();
+
+                var cut = new List<string>();
+                int glyphs = CollectCutLabels(cut);                     // asking
+                delete.onClick.Invoke(); yield return null;
+                glyphs += CollectCutLabels(cut);                        // armed
+                yield return new WaitForSecondsRealtime(AccountDeletionUI.ArmDelay + 0.1f);
+                delete.onClick.Invoke(); yield return null;
+                glyphs += CollectCutLabels(cut);                        // failed
+                ok = true;
+                delete.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(AccountDeletionUI.ArmDelay + 0.1f);
+                delete.onClick.Invoke(); yield return null;
+                glyphs += CollectCutLabels(cut);                        // done
+                AccountDeletionUI.Close();
+                yield return null;
+
+                Check(glyphs > 0 && cut.Count == 0, lang + ": no truncated label in the deletion window (" + glyphs + " glyphs)" +
+                      (cut.Count > 0 ? " -- cut: " + string.Join(", ", cut) : ""));
+            }
+        }
+        finally
+        {
+            AccountDeletionUI.ResetDeleteAction();
+            loc.SetLanguageForTest(original);
+            AccountDeletionUI.Close();
+        }
+    }
+
+    static int CollectCutLabels(List<string> cut)
+    {
+        int glyphs = 0;
+        foreach (var t in AccountDeletionUI.Instance.GetComponentsInChildren<TMP_Text>(false))
+        {
+            t.ForceMeshUpdate();
+            glyphs += VisibleChars(t);
+            if (t.isTextTruncated) cut.Add(t.name + " \"" + t.text + "\"");
+        }
+        return glyphs;
     }
 
     /// <summary>The purchase notice in each of the 7 languages: no label cut.</summary>

@@ -169,6 +169,27 @@ namespace CosmicRumble.Localization
             ["You own all {0} chest costumes, so chests drop no more costumes."] = new[] { "{0} sandık kostümünün hepsine sahipsin; sandıklardan artık kostüm çıkmaz.", "你已拥有全部 {0} 件宝箱装扮，宝箱不会再掉落装扮。", "Ya tienes los {0} disfraces de cofre, así que los cofres ya no dan disfraces.", "チェストコスチューム{0}個をすべて所持しているため、チェストからコスチュームは出ません。", "상자 코스튬 {0}개를 모두 보유하고 있어 더 이상 상자에서 코스튬이 나오지 않습니다.", "Du besitzt alle {0} Truhen-Kostüme, daher geben Truhen keine Kostüme mehr." },
             ["The odds can't be shown right now."] = new[] { "Oranlar şu anda gösterilemiyor.", "暂时无法显示概率。", "Las probabilidades no se pueden mostrar ahora.", "現在、確率を表示できません。", "지금은 확률을 표시할 수 없습니다.", "Die Chancen können gerade nicht angezeigt werden." },
 
+            // ── Account deletion (AccountDeletionUI) ────────────────────────
+            ["DELETE ACCOUNT"] = new[] { "HESABI SİL", "删除账户", "ELIMINAR CUENTA", "アカウントを削除", "계정 삭제", "KONTO LÖSCHEN" },
+            ["This permanently deletes your account, progress, gold, gems, costumes and friends list, on this device and on our servers. Purchases are not refunded. This cannot be undone."] = new[] {
+                "Hesabın, ilerlemen, altının, gemlerin, kostümlerin ve arkadaş listen bu cihazdan ve sunucularımızdan kalıcı olarak silinir. Satın almalar iade edilmez. Bu işlem geri alınamaz.",
+                "此操作将从本设备和我们的服务器上永久删除您的账户、进度、金币、宝石、装扮和好友列表。购买内容不予退款。此操作无法撤销。",
+                "Esto elimina para siempre tu cuenta, progreso, oro, gemas, disfraces y lista de amigos, en este dispositivo y en nuestros servidores. Las compras no se reembolsan. No se puede deshacer.",
+                "アカウント、進行状況、ゴールド、ジェム、コスチューム、フレンドリストを、この端末とサーバーから完全に削除します。購入の返金はありません。この操作は取り消せません。",
+                "계정, 진행 상황, 골드, 젬, 코스튬, 친구 목록이 이 기기와 서버에서 영구적으로 삭제됩니다. 구매는 환불되지 않습니다. 되돌릴 수 없습니다.",
+                "Dein Konto, Fortschritt, Gold, Edelsteine, Kostüme und deine Freundesliste werden auf diesem Gerät und unseren Servern endgültig gelöscht. Käufe werden nicht erstattet. Das lässt sich nicht rückgängig machen." },
+            ["DELETE"] = new[] { "SİL", "删除", "ELIMINAR", "削除", "삭제", "LÖSCHEN" },
+            ["TAP AGAIN TO DELETE"] = new[] { "SİLMEK İÇİN TEKRAR DOKUN", "再次点按以删除", "TOCA OTRA VEZ PARA ELIMINAR", "もう一度タップして削除", "다시 탭하면 삭제", "ZUM LÖSCHEN ERNEUT TIPPEN" },
+            ["Deleting..."] = new[] { "Siliniyor...", "正在删除...", "Eliminando...", "削除しています...", "삭제 중...", "Wird gelöscht..." },
+            ["The deletion could not be finished. Your progress on this device was kept. Check your connection and try again, or use yilkgames.com/account-deletion."] = new[] {
+                "Silme tamamlanamadı. Bu cihazdaki ilerlemen duruyor. Bağlantını kontrol edip tekrar dene ya da yilkgames.com/account-deletion adresini kullan.",
+                "删除未能完成。本设备上的进度已保留。请检查网络后重试，或访问 yilkgames.com/account-deletion。",
+                "No se pudo completar la eliminación. Tu progreso en este dispositivo se conserva. Revisa tu conexión e inténtalo de nuevo, o usa yilkgames.com/account-deletion.",
+                "削除を完了できませんでした。この端末の進行状況は残っています。接続を確認してもう一度試すか、yilkgames.com/account-deletion をご利用ください。",
+                "삭제를 완료하지 못했습니다. 이 기기의 진행 상황은 유지됩니다. 연결을 확인하고 다시 시도하거나 yilkgames.com/account-deletion을 이용하세요.",
+                "Das Löschen konnte nicht abgeschlossen werden. Dein Fortschritt auf diesem Gerät ist noch da. Prüfe die Verbindung und versuche es erneut, oder nutze yilkgames.com/account-deletion." },
+            ["Your account and its data were deleted."] = new[] { "Hesabın ve verileri silindi.", "您的账户及其数据已删除。", "Tu cuenta y sus datos se han eliminado.", "アカウントとデータを削除しました。", "계정과 데이터가 삭제되었습니다.", "Dein Konto und seine Daten wurden gelöscht." },
+
             // ── Purchase notice (PurchaseNoticeUI): a store order whose receipt did not validate
             ["PURCHASE NOT VERIFIED"] = new[] { "SATIN ALMA DOĞRULANAMADI", "购买未能验证", "COMPRA NO VERIFICADA", "購入を確認できませんでした", "구매를 확인할 수 없음", "KAUF NICHT BESTÄTIGT" },
             ["We couldn't verify this purchase, so no gems were added. If you were charged, contact us through the game's Google Play page."] = new[] { "Bu satın alma doğrulanamadı, bu yüzden gem eklenmedi. Ücret alındıysa oyunun Google Play sayfasından bize ulaşın.", "无法验证此次购买，因此未添加宝石。如果您已被扣款，请通过游戏的 Google Play 页面联系我们。", "No pudimos verificar esta compra, así que no se añadieron gemas. Si se te cobró, contáctanos desde la página del juego en Google Play.", "この購入を確認できなかったため、ジェムは追加されていません。請求された場合は、ゲームのGoogle Playページからお問い合わせください。", "이 구매를 확인할 수 없어 젬이 추가되지 않았습니다. 요금이 청구되었다면 게임의 Google Play 페이지를 통해 문의해 주세요.", "Wir konnten diesen Kauf nicht bestätigen, daher wurden keine Edelsteine gutgeschrieben. Falls dir etwas berechnet wurde, kontaktiere uns über die Google-Play-Seite des Spiels." },
