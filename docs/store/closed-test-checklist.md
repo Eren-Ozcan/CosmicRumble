@@ -21,8 +21,9 @@ Steps marked **owner OK** face outward: ask the owner right before doing each on
 
 ## 1. In the project, before the build
 
-- [ ] **App icon.** All 18 Android icon slots in the player settings are empty, so the build ships
-  with Unity's default icon. Needs the final art. (blocker)
+- [x] **App icon.** Nova on a plain sky, chosen by the owner on 2026-12-23. The files are in
+  `Assets/Art/AppIcon/` and fill every Android icon slot (adaptive, round, legacy). Not yet seen on
+  a phone: look at it on the home screen after the first build.
 - [x] **Account deletion inside the game.** Settings > Account > DELETE ACCOUNT, for guests too
   (`AccountDeletion.cs`, `AccountDeletionUI.cs`). What it deletes is in `data-safety.md`.
 - [ ] **Account deletion page.** The live page still sends CosmicRumble players to the email route.
@@ -43,8 +44,9 @@ Steps marked **owner OK** face outward: ask the owner right before doing each on
 
 ## 3. Play Console (studio account)
 
-- [ ] **Store listing:** copy is ready in `store-listing.md` (EN, TR). Icon, feature graphic and
-  phone screenshots do not exist yet; they go to the private pictures repo. (**owner OK** to save)
+- [ ] **Store listing:** copy is ready in `store-listing.md` (EN, TR). The 512x512 icon
+  is ready in the private pictures repo (`CosmicRumble/app-icon/`). The feature graphic and phone
+  screenshots do not exist yet; they go to the same place. (**owner OK** to save)
 - [ ] **App content**, open the Console and look at "Completed" first: privacy policy, ads (none),
   app access, target audience 13+, content rating, data safety (`data-safety.md`), advertising ID
   (none), government, finance, health.
