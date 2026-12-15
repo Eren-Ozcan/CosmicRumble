@@ -490,6 +490,18 @@ public class MatchSmokeTestRunner : MonoBehaviour
         target.ExplodeWithForce(top, 0.6f, 0f);
         yield return new WaitForSecondsRealtime(0.3f);
         Check(solidBefore && !body.OverlapPoint(probe), "an explosion digs a hole");
+
+        // Every hit used to freeze the game for about 70 ms. The best of three keeps a busy machine
+        // from failing this; the normal value is about 4 ms.
+        double best = double.MaxValue;
+        for (int i = 0; i < 3; i++)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            target.ExplodeWithForce(top + Vector2.right * (i + 1) * 0.4f, 0.6f, 0f);
+            best = System.Math.Min(best, clock.Elapsed.TotalMilliseconds);
+            yield return null;
+        }
+        Check(best < 25.0, "an explosion takes " + best.ToString("0.0") + " ms (limit 25)");
     }
 
     /// <summary>

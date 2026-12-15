@@ -2162,8 +2162,9 @@ user decision, so 3v3v3 (which requires 9 players) was left out of scope (there 
 - The old 90 frame PNGs (+ meta) were deleted.
 
 ### Next steps
-- `physicsDownsampleFactor` is currently a fixed Inspector value (8) for all planets — if very small/very
-  large planet variants are added, it can be tuned separately according to the radius/resolution ratio.
+- `physicsDownsampleFactor` is gone (2026-12-24). It had been set to 1 to keep the collider on the art,
+  which brought the ~70 ms freeze per hit back. `AlphaOutline.cs` now traces the outline at full
+  resolution: 65.7 to 3.8 ms per explosion in the editor, 95% of the surface within 0.03 units of the art.
 - The production workflow for the black hole art (alpha-key + grid slicing) is repeatable — in the future
   the user can have other visual effects (explosions, shields, etc.) added the same way from art they
   generate themselves.

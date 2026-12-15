@@ -91,7 +91,6 @@ public static class MatchMap
         var source = root.GetComponentInChildren<GravitySource>(true);
 
         body.name = "Planet_" + index;
-        body.physicsDownsampleFactor = 4;   // several planets are prepared at once
         var art = MapArt.Planet(spec.Art);
         if (art != null) body.GetComponent<SpriteRenderer>().sprite = art;
 
