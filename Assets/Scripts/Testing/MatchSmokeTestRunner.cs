@@ -85,6 +85,7 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return ChestOddsTextFitCheck();
         yield return PurchaseReceiptCheck();
         yield return AccountDeletionCheck();
+        CurrencySaveCheck();
         yield return PurchaseNoticeTextFitCheck();
         Step("Menu -> bot maci (devam)");
 
@@ -932,6 +933,31 @@ public class MatchSmokeTestRunner : MonoBehaviour
         Check(currency.Get(CurrencyType.Gem) == gemStart, "gem balance restored");
     }
 
+    /// <summary>Which currency saves are accepted. Reads strings only, never the real file.</summary>
+    void CurrencySaveCheck()
+    {
+        Step("Currency save signature");
+
+        const string data = "{\"xp\":1,\"gold\":500,\"gem\":2}";
+        string Signed(string body, string signature)
+            => "{\"data\":\"" + body.Replace("\"", "\\\"") + "\",\"hmac\":\"" + signature + "\"}";
+        string current   = Signed(data, CosmicRumble.Utilities.SaveIntegrity.Sign(data));
+        string oldDevice = Signed(data, CosmicRumble.Utilities.SaveIntegrity.SignDeviceBound(data));
+        string edited    = Signed(data.Replace("500", "999999"), CosmicRumble.Utilities.SaveIntegrity.Sign(data));
+
+        void Expect(string raw, bool seen, CurrencyManager.ReadVerdict verdict, long gold, string what)
+        {
+            var got = CurrencyManager.TryRead(raw, seen, out long loaded);
+            Check(got == verdict && loaded == gold, what + " (" + got + ", gold " + loaded + ")");
+        }
+        Expect(data,      false, CurrencyManager.ReadVerdict.OldFormat, 500, "unsigned save, first time: kept");
+        Expect(data,      true,  CurrencyManager.ReadVerdict.Refused,   0,   "unsigned save after a signed one: refused");
+        Expect(current,   false, CurrencyManager.ReadVerdict.Ok,        500, "signed save on a new device: kept");
+        Expect(current,   true,  CurrencyManager.ReadVerdict.Ok,        500, "signed save: kept");
+        Expect(oldDevice, true,  CurrencyManager.ReadVerdict.OldFormat, 500, "older device-bound signature: kept");
+        Expect(edited,    true,  CurrencyManager.ReadVerdict.Refused,   0,   "edited signed save: refused");
+    }
+
     /// <summary>
     /// Account deletion without touching the real account or the real save files: the server steps
     /// and the UI run with fakes, and the file wipe runs in a temporary folder.
@@ -973,13 +999,13 @@ public class MatchSmokeTestRunner : MonoBehaviour
         try
         {
             var mine = new List<string>(CosmicRumble.Cloud.CloudSaveManager.SyncedFileNames)
-                { "achievements_guest.json", "achievements_me.json", "profiles/me.json" };
+                { "achievements_guest.json", "achievements_me.json", "profiles/me.json", CurrencyManager.RejectedFilePrefix + "1.json" };
             var others = new[] { "achievements_other.json", "profiles/other.json", "unrelated.txt" };
             foreach (string f in mine)   System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
             foreach (string f in others) System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
             AccountDeletion.WipeLocalFiles(root, "me");
             var left = mine.FindAll(f => System.IO.File.Exists(System.IO.Path.Combine(root, f)));
-            Check(mine.Count == 11 && left.Count == 0, "wipe removes the player's " + mine.Count + " files" +
+            Check(mine.Count == 12 && left.Count == 0, "wipe removes the player's " + mine.Count + " files" +
                   (left.Count > 0 ? " -- left: " + string.Join(", ", left) : ""));
             Check(System.Array.TrueForAll(others, f => System.IO.File.Exists(System.IO.Path.Combine(root, f))),
                   "wipe keeps other accounts' files");

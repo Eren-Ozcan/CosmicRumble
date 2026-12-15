@@ -36,6 +36,28 @@ namespace CosmicRumble.Economy
         private SaveData _data = new SaveData();
         private string SavePath => Path.Combine(Application.persistentDataPath, "currency.json");
 
+        /// <summary>A refused save is copied to a file with this start and the time, never dropped: a
+        /// wrongly refused balance can be put back by hand.</summary>
+        public const string RejectedFilePrefix = "currency.rejected-";
+
+        // Saves from before 2026-07-14 have no signature. Such a file is accepted once per account
+        // on a device; from the first signed save on, an unsigned one can only be a hand-made file.
+        // Per account, because an old cloud copy of a second account may still be unsigned.
+        private const string SignedSeenPrefPrefix = "currency_signed_";
+        private static string SignedSeenPrefKey(string userFileKey) => SignedSeenPrefPrefix + (userFileKey ?? "guest");
+        private static bool SignedSaveSeen =>
+            PlayerPrefs.GetInt(SignedSeenPrefKey(AuthManager.Instance?.UserFileKey), 0) == 1;
+
+        private static void MarkSignedSave()
+        {
+            if (SignedSaveSeen) return;
+            PlayerPrefs.SetInt(SignedSeenPrefKey(AuthManager.Instance?.UserFileKey), 1);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Clears the marker of one account on this device (null: the guest's).</summary>
+        public static void ForgetSignedSave(string userFileKey) => PlayerPrefs.DeleteKey(SignedSeenPrefKey(userFileKey));
+
         // İmza CİHAZDAN BAĞIMSIZ (SaveIntegrity.Sign): bu dosya CloudSaveManager ile buluta itilip
         // başka bir cihaza aynen iniyor — eski, cihaz kimliği karılmış imza yeni cihazda HER ZAMAN
         // tutmuyor ve meşru bulut geri yüklemesi "kurcalama" sanılıp bakiye SIFIRLANIYOR, üstüne
@@ -100,7 +122,42 @@ namespace CosmicRumble.Economy
             string json = JsonUtility.ToJson(_data);
             var envelope = new SaveEnvelope { data = json, hmac = SaveIntegrity.Sign(json) };
             File.WriteAllText(SavePath, JsonUtility.ToJson(envelope, true));
+            MarkSignedSave();
             CloudSaveManager.Instance?.QueuePush("currency", SavePath);
+        }
+
+        internal enum ReadVerdict { Ok, OldFormat, Refused }
+
+        /// <summary>
+        /// Decides whether a save may be used. Touches no file, so the smoke test can try every case.
+        /// </summary>
+        /// <param name="signedSaveSeen">This account already had a signed save on this device.</param>
+        private static ReadVerdict Read(string raw, bool signedSaveSeen, out SaveData data)
+        {
+            data = new SaveData();
+            var envelope = JsonUtility.FromJson<SaveEnvelope>(raw);
+            if (envelope != null && !string.IsNullOrEmpty(envelope.hmac))
+            {
+                // The second signature is the older, device-bound one; it only fits on the device
+                // that wrote the file.
+                bool current = SaveIntegrity.Sign(envelope.data) == envelope.hmac;
+                if (!current && SaveIntegrity.SignDeviceBound(envelope.data) != envelope.hmac)
+                    return ReadVerdict.Refused;
+                data = JsonUtility.FromJson<SaveData>(envelope.data) ?? new SaveData();
+                return current ? ReadVerdict.Ok : ReadVerdict.OldFormat;
+            }
+
+            if (signedSaveSeen) return ReadVerdict.Refused;
+            data = JsonUtility.FromJson<SaveData>(raw) ?? new SaveData();
+            return ReadVerdict.OldFormat;
+        }
+
+        /// <summary>For the smoke test: the verdict and the gold it would load.</summary>
+        internal static ReadVerdict TryRead(string raw, bool signedSaveSeen, out long gold)
+        {
+            var verdict = Read(raw, signedSaveSeen, out var data);
+            gold = data.gold;
+            return verdict;
         }
 
         private void Load()
@@ -114,37 +171,19 @@ namespace CosmicRumble.Economy
                 }
 
                 string raw = File.ReadAllText(SavePath);
-                var envelope = JsonUtility.FromJson<SaveEnvelope>(raw);
-
-                if (envelope != null && !string.IsNullOrEmpty(envelope.hmac))
+                var verdict = Read(raw, SignedSaveSeen, out _data);
+                if (verdict == ReadVerdict.Refused)
                 {
-                    // Zarflı format — bütünlük doğrulanmalı. Önce güncel (cihazdan bağımsız) imza;
-                    // tutmazsa bu güncellemeden ÖNCE yazılmış cihaz-bağlı imza denenir (geçiş):
-                    // eski imza yalnızca dosyayı yazan cihazda geçerlidir ama mevcut oyuncuların
-                    // ilerlemesini silmemek için kabul edilip hemen yeni formatta yeniden imzalanır.
-                    bool valid = SaveIntegrity.Sign(envelope.data) == envelope.hmac;
-                    bool legacyValid = !valid && SaveIntegrity.SignDeviceBound(envelope.data) == envelope.hmac;
-                    if (!valid && !legacyValid)
-                    {
-#if UNITY_EDITOR
-                        Debug.LogWarning("[CurrencyManager] currency.json HMAC mismatch — muhtemel kurcalama tespit edildi, güvenli varsayılana dönülüyor.");
-#endif
-                        _data = new SaveData();
-                        Save(); // kurcalanmış dosyanın üzerine temiz+imzalı bir kopya yaz
-                        return;
-                    }
-                    _data = JsonUtility.FromJson<SaveData>(envelope.data) ?? new SaveData();
-                    if (legacyValid)
-                        Save(); // yeni (cihazdan bağımsız) imzayla yeniden yaz
+                    string copy = RejectedFilePrefix + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff",
+                                      System.Globalization.CultureInfo.InvariantCulture) + ".json";
+                    File.Copy(SavePath, Path.Combine(Application.persistentDataPath, copy));
+                    Debug.LogWarning("[CurrencyManager] currency.json refused: unsigned or changed by hand. " +
+                                     $"Kept as {copy}, starting from the defaults.");
                 }
-                else
-                {
-                    // Eski (zarfsız) format — bu güncellemeden önce yazılmış dosyalar için geriye
-                    // dönük uyumluluk (mevcut oyuncuların ilerlemesi silinmesin). Okur okumaz yeni
-                    // imzalı formatta yeniden yazılır.
-                    _data = JsonUtility.FromJson<SaveData>(raw) ?? new SaveData();
-                    Save();
-                }
+                // Writes the current signature (old formats, refused files) or records that this
+                // device has a signed save (files that were fine).
+                if (verdict != ReadVerdict.Ok) Save();
+                else MarkSignedSave();
             }
             catch (Exception e)
             {

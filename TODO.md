@@ -40,6 +40,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
   owner's `ugs login`); until then ranked trophies can still be inflated by a cheating client.
 
 ### C. Store and accounts
+- **C0. Unsigned saves (code, 2026-12-24).** `currency.json` is done: an unsigned file is accepted only
+  until the account has a signed save on the device, and a refused file is kept as
+  `currency.rejected-<time>.json`. Open: `unlocks`, `costumes`, `chests`, `progress`, `quests` and
+  `streak` have no signature at all. The key ships in the app, so signing only stops casual editing.
 - **C1. Closed test (12 testers x 14 days).** Not started: the Play app exists but has no release on
   any track (Play API, 2026-12-23). The owner decided on 2026-12-23 to start it. What is left:
   `docs/store/closed-test-checklist.md`; the app icon blocks it. In-game account deletion exists

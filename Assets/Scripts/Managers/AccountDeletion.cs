@@ -9,6 +9,7 @@ using Unity.Services.CloudSave;
 using Unity.Services.CloudSave.Models.Data.Player;
 using CosmicRumble.Achievements;
 using CosmicRumble.Cloud;
+using CosmicRumble.Economy;
 using CosmicRumble.Social;
 
 /// <summary>
@@ -80,6 +81,13 @@ public static class AccountDeletion
     public static void WipeLocalFiles(string root, string userFileKey)
     {
         var names = new List<string>(CloudSaveManager.SyncedFileNames) { "achievements_guest.json" };
+        try
+        {
+            foreach (string path in Directory.GetFiles(root, CurrencyManager.RejectedFilePrefix + "*"))
+                names.Add(Path.GetFileName(path));
+        }
+        catch (Exception e) { Debug.LogWarning($"[AccountDeletion] Could not list {root}: {e.Message}"); }
+
         if (!string.IsNullOrEmpty(userFileKey))
         {
             names.Add($"achievements_{userFileKey}.json");
@@ -103,6 +111,8 @@ public static class AccountDeletion
         LeaderboardManager.ForgetLocalTrophies(userFileKey);
         LeaderboardManager.ForgetLocalTrophies(null);
         AchievementTracker.ForgetLocalCounters(friendIds);
+        CurrencyManager.ForgetSignedSave(userFileKey);
+        CurrencyManager.ForgetSignedSave(null);
         MentorLink.Forget();
         PlayerIdentity.Forget();
         PlayerPrefs.Save();
