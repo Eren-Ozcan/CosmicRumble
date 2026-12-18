@@ -39,6 +39,50 @@ public class AuthManager : MonoBehaviour
     // account at once, without asking. Cleared when the player signs in with Google on purpose.
     const string NoSilentPlatformPrefsKey = "cr_no_silent_platform";
 
+    // Who was signed in last, so that a start without a network knows whose files to use.
+    const string LastIdentityPrefsKey = "cr_last_identity";
+
+    [Serializable]
+    class SavedIdentity { public string username; public string fileKey; public string provider; }
+
+    void RememberIdentity(string provider)
+    {
+        PlayerPrefs.SetString(LastIdentityPrefsKey, JsonUtility.ToJson(
+            new SavedIdentity { username = CurrentUsername, fileKey = UserFileKey, provider = provider }));
+        PlayerPrefs.Save();
+    }
+
+    static void ForgetIdentity() => PlayerPrefs.DeleteKey(LastIdentityPrefsKey);
+
+    /// <summary>Uses the remembered account when the server cannot be asked. Only while its session
+    /// token is still on the device: signing out removes both.</summary>
+    bool RestoreIdentityOffline()
+    {
+        SavedIdentity saved = null;
+        try { saved = JsonUtility.FromJson<SavedIdentity>(PlayerPrefs.GetString(LastIdentityPrefsKey, "")); }
+        catch (Exception) { /* unreadable: ask the player to sign in */ }
+        if (saved == null || string.IsNullOrEmpty(saved.fileKey)) return false;
+
+        IsLoggedIn      = true;
+        IsGuest         = false;
+        CurrentUsername = saved.username;
+        UserFileKey     = saved.fileKey;
+        if (!string.IsNullOrEmpty(saved.provider) && !_linkedProviders.Contains(saved.provider))
+            _linkedProviders.Add(saved.provider);
+        return true;
+    }
+
+    /// <summary>Signs out for good. Works without a network too: then only the stored token goes.</summary>
+    static void EndSession()
+    {
+        ForgetIdentity();
+        if (UnityServices.State != ServicesInitializationState.Initialized) return;
+        if (AuthenticationService.Instance.IsSignedIn)
+            AuthenticationService.Instance.SignOut(clearCredentials: true);
+        else if (AuthenticationService.Instance.SessionTokenExists)
+            AuthenticationService.Instance.ClearSessionToken();
+    }
+
     public bool          IsLoggedIn      { get; private set; }
     public bool          IsGuest         { get; private set; }
     public string        CurrentUsername { get; private set; }
@@ -189,10 +233,19 @@ public class AuthManager : MonoBehaviour
     /// oturumundan yeniden türetir. Sessiz restore sonrası ve her kimlik değişiminde çağrılır.</summary>
     public async Task RefreshFromSessionAsync()
     {
+        string previousKey = UserFileKey;
+        bool   samePlayer  = false;
         _linkedProviders.Clear();
 
         if (!AuthenticationService.Instance.IsSignedIn)
         {
+            // No network at the start: the session token is still there, so this is the same player.
+            if (AuthenticationService.Instance.SessionTokenExists && RestoreIdentityOffline())
+            {
+                LoadProfile();
+                AchievementManager.Instance?.LoadForUser(UserFileKey);
+                return;
+            }
             IsLoggedIn = false;
             IsGuest    = false;
             CurrentUsername = null;
@@ -201,6 +254,8 @@ public class AuthManager : MonoBehaviour
             return;
         }
 
+        samePlayer = _knownPlayerId == AuthenticationService.Instance.PlayerId;
+        _knownPlayerId = AuthenticationService.Instance.PlayerId;
         IsLoggedIn = true;
 
         try
@@ -238,14 +293,22 @@ public class AuthManager : MonoBehaviour
 #if UNITY_EDITOR
             Debug.LogWarning($"[AuthManager] GetPlayerInfo failed: {e.Message}");
 #endif
-            // Kimlikler okunamadı — misafir varsay, giriş kapısı tekrar sorar
-            IsGuest = true;
-            CurrentUsername = "Guest";
-            UserFileKey     = null;
+            // The identities could not be read. The last known account stays; without one the
+            // sign-in screen asks again.
+            if (!RestoreIdentityOffline())
+            {
+                IsGuest = true;
+                CurrentUsername = "Guest";
+                UserFileKey     = null;
+            }
         }
 
         if (HasNamedAccount)
         {
+            RememberIdentity(_linkedProviders.Contains(ProviderUsernamePassword)
+                ? ProviderUsernamePassword : ProviderGooglePlayGames);
+            // The same player got a name (Google or a Cosmic ID linked): the files follow it.
+            if (samePlayer) CarryProgress(previousKey, UserFileKey);
             // Adlı hesaba geçildiyse misafir tercihi artık geçersiz.
             RememberGuestChoice(false);
             LoadProfile();
@@ -258,12 +321,26 @@ public class AuthManager : MonoBehaviour
         }
     }
 
+    string _knownPlayerId;
+
+    /// <summary>Achievements and trophies are stored under the account name. When the same player
+    /// gets a new name they come along, otherwise the player starts at zero and can earn every
+    /// reward again.</summary>
+    static void CarryProgress(string oldKey, string newKey)
+    {
+        if (oldKey == newKey) return;
+        AchievementManager.CarryOver(oldKey, newKey);
+        CosmicRumble.Cloud.LeaderboardManager.CarryOver(oldKey, newKey);
+    }
+
     /// <summary>Platform (Google Play Games vb.) girişi. Anonim oturuma bağlar (ilerleme korunur);
     /// hesap zaten başka bir oyuncuya bağlıysa o hesaba geçer ve sahneyi yeniler.</summary>
     public async Task<(bool success, string error)> SignInWithPlatformAsync(IPlatformAuthProvider provider, bool silent)
     {
         if (provider == null || !provider.IsAvailable)
             return (false, silent ? null : Loc.T("Not available on this platform."));
+        // Playing on without a network: signing in here could end in another account.
+        if (silent && HasNamedAccount && !AuthenticationService.Instance.IsSignedIn) return (false, null);
 
         string credential;
         try
@@ -310,11 +387,14 @@ public class AuthManager : MonoBehaviour
         catch (AuthenticationException e) when (e.ErrorCode == AuthenticationErrorCodes.AccountAlreadyLinked ||
                                                 e.ErrorCode == AuthenticationErrorCodes.AccountLinkLimitExceeded)
         {
+            // A silent attempt must never move the player out of the account they signed in to.
+            if (silent) return (false, null);
+
             // Bu platform hesabı BAŞKA bir oyuncuya bağlı — o hesaba geç (kimlik değişimi).
             // Sign-out geri alınamaz; başarısızlıkta local state "çıkış yapıldı" olur (Login ile aynı).
             try
             {
-                AuthenticationService.Instance.SignOut(clearCredentials: true);
+                EndSession();
                 await SignInWithProviderCredentialAsync(provider.ProviderId, credential);
                 if (!silent) PlayerPrefs.DeleteKey(NoSilentPlatformPrefsKey);
                 await RefreshFromSessionAsync();
@@ -341,7 +421,18 @@ public class AuthManager : MonoBehaviour
 
         try
         {
+            // The sign-in screen comes before the first session: a new account needs one to join.
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+                await UnityServices.InitializeAsync();
+            bool hadSession = AuthenticationService.Instance.IsSignedIn;
+            if (!hadSession)
+            {
+                EnsureDevClientProfile();
+                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            }
+            string previousKey = UserFileKey;
             await AuthenticationService.Instance.AddUsernamePasswordAsync(username, password);
+            _knownPlayerId = AuthenticationService.Instance.PlayerId;
 
             IsLoggedIn      = true;
             IsGuest         = false;
@@ -350,6 +441,8 @@ public class AuthManager : MonoBehaviour
             if (!_linkedProviders.Contains(ProviderUsernamePassword))
                 _linkedProviders.Add(ProviderUsernamePassword);
             PlayerPrefs.SetString(LastUsernamePrefsKey, username);
+            RememberIdentity(ProviderUsernamePassword);
+            if (hadSession) CarryProgress(previousKey, UserFileKey);
             LoadProfile();
             AchievementManager.Instance?.LoadForUser(UserFileKey);
 
@@ -373,12 +466,13 @@ public class AuthManager : MonoBehaviour
         // başarısız olsa bile geri alınamıyor (credentials zaten temizlendi). Bu yüzden hata
         // durumunda local state'i de "çıkış yapıldı" olarak güncellemek gerekiyor, aksi halde
         // IsLoggedIn artık geçersiz olan eski hesabı göstermeye devam eder.
-        bool hadActiveSession = AuthenticationService.Instance.IsSignedIn;
-        if (hadActiveSession)
-            AuthenticationService.Instance.SignOut(clearCredentials: true);
+        bool hadActiveSession = IsLoggedIn;
 
         try
         {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+                await UnityServices.InitializeAsync();
+            EndSession();
             await AuthenticationService.Instance.SignInWithUsernamePasswordAsync(username, password);
 
             IsLoggedIn      = true;
@@ -388,6 +482,8 @@ public class AuthManager : MonoBehaviour
             _linkedProviders.Clear();
             _linkedProviders.Add(ProviderUsernamePassword);
             PlayerPrefs.SetString(LastUsernamePrefsKey, username);
+            _knownPlayerId = AuthenticationService.Instance.PlayerId;
+            RememberIdentity(ProviderUsernamePassword);
             LoadProfile();
             AchievementManager.Instance?.LoadForUser(UserFileKey);
 
@@ -411,7 +507,7 @@ public class AuthManager : MonoBehaviour
         {
             if (wasNamedAccount)
             {
-                AuthenticationService.Instance.SignOut(clearCredentials: true);
+                EndSession();
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
             }
             else if (!AuthenticationService.Instance.IsSignedIn)
@@ -442,9 +538,7 @@ public class AuthManager : MonoBehaviour
     /// oturumla baştan başlar (giriş ekranı yeniden görünür).</summary>
     public void Logout()
     {
-        if (AuthenticationService.Instance.IsSignedIn)
-            AuthenticationService.Instance.SignOut(clearCredentials: true);
-
+        EndSession();
         RememberGuestChoice(false);
         IsLoggedIn      = false;
         IsGuest         = false;

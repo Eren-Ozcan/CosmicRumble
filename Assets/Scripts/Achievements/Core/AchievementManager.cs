@@ -32,9 +32,20 @@ namespace CosmicRumble.Achievements
         [SerializeField] private AchievementDatabase _db;
         private IAchievementProvider _provider;
         private string _currentUsername; // null = misafir
-        private string SavePath => _currentUsername != null
-            ? Path.Combine(Application.persistentDataPath, $"achievements_{_currentUsername}.json")
-            : Path.Combine(Application.persistentDataPath, "achievements_guest.json");
+        private string SavePath => PathFor(_currentUsername);
+
+        private static string PathFor(string username) =>
+            Path.Combine(Application.persistentDataPath, $"achievements_{username ?? "guest"}.json");
+
+        /// <summary>Copies the progress of one name to another (null: the guest). An existing file of
+        /// the new name stays.</summary>
+        public static void CarryOver(string oldUsername, string newUsername)
+        {
+            string from = PathFor(oldUsername), to = PathFor(newUsername);
+            if (from == to || !File.Exists(from) || File.Exists(to)) return;
+            try { File.Copy(from, to); }
+            catch (Exception e) { Debug.LogWarning($"[AchievementManager] Carry over failed: {e.GetType().Name}"); }
+        }
 
         private void Awake()
         {
