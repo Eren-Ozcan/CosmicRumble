@@ -79,6 +79,73 @@ namespace CosmicRumble.Cloud
             }
         }
 
+        // Results of ranked matches the server did not get yet. Without a known total there is only
+        // the sum of the changes, so the total has to be asked first.
+        private const string PendingPrefPrefix = "leaderboard_trophies_pending_";
+        private const string UnsentPrefPrefix  = "leaderboard_trophies_unsent_";
+
+        private static bool TotalKnown(string suffix) => PlayerPrefs.HasKey(TrophyPrefPrefix + suffix);
+
+        /// <summary>What the local total becomes. The server is right unless a result of this device
+        /// has not reached it.</summary>
+        /// <param name="server">Null when the player has no entry yet.</param>
+        public static int Reconcile(bool known, int local, bool unsent, int pending, int? server)
+        {
+            if (known && unsent) return local;
+            return Mathf.Max(0, (server ?? (known ? local : 0)) + pending);
+        }
+
+        /// <summary>The same player got another account name: the trophies come along.</summary>
+        public static void CarryOver(string oldKey, string newKey)
+        {
+            string from = oldKey ?? "guest", to = newKey ?? "guest";
+            if (from == to || TotalKnown(to)) return;
+            foreach (string prefix in new[] { TrophyPrefPrefix, PendingPrefPrefix, UnsentPrefPrefix })
+                if (PlayerPrefs.HasKey(prefix + from))
+                    PlayerPrefs.SetInt(prefix + to, PlayerPrefs.GetInt(prefix + from));
+            if (PlayerPrefs.HasKey(TrophySigPrefPrefix + from))
+                PlayerPrefs.SetString(TrophySigPrefPrefix + to, PlayerPrefs.GetString(TrophySigPrefPrefix + from));
+            // Moved, not copied: the next guest on this device is somebody else.
+            foreach (string prefix in new[] { TrophyPrefPrefix, PendingPrefPrefix, UnsentPrefPrefix, TrophySigPrefPrefix })
+                PlayerPrefs.DeleteKey(prefix + from);
+            PlayerPrefs.Save();
+        }
+
+        private bool _syncing;
+
+        /// <summary>Asks the server for the player's trophies and sends what it did not get. Without it
+        /// the first match after a reinstall replaced the total with the result of that one match.</summary>
+        public async Task SyncTrophiesAsync()
+        {
+            var svc = Service;
+            if (_syncing || !ServicesReady || svc == null) return;
+            _syncing = true;
+            try
+            {
+                string suffix = AccountSuffix, player = AuthenticationService.Instance.PlayerId;
+                int? server = null;
+                try { server = Mathf.RoundToInt((float)(await svc.GetPlayerScoreAsync(LeaderboardId)).Score); }
+                catch (LeaderboardsException e) when (e.Reason == LeaderboardsExceptionReason.EntryNotFound) { }
+                if (suffix != AccountSuffix || player != AuthenticationService.Instance.PlayerId) return;
+
+                int  pending = PlayerPrefs.GetInt(PendingPrefPrefix + suffix, 0);
+                bool unsent  = PlayerPrefs.GetInt(UnsentPrefPrefix + suffix, 0) == 1;
+                int  total   = Reconcile(TotalKnown(suffix), Trophies, unsent, pending, server);
+                StoreTrophies(total);
+                PlayerPrefs.DeleteKey(PendingPrefPrefix + suffix);
+                if (server != total && (server.HasValue || total > 0))
+                {
+                    PlayerPrefs.SetInt(UnsentPrefPrefix + suffix, 1);
+                    await SubmitScoreAsync(total);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LeaderboardManager] Trophy sync failed: {e.GetType().Name}");
+            }
+            finally { _syncing = false; }
+        }
+
         private static void StoreTrophies(int total)
         {
             PlayerPrefs.SetInt(TrophyPrefKey, total);
@@ -149,12 +216,35 @@ namespace CosmicRumble.Cloud
         /// </summary>
         public void ReportOnlineMatchResult(bool localPlayerWon, string matchId, string opponentPlayerId)
         {
-            int delta = localPlayerWon ? +TrophiesPerWin : -TrophiesPerLoss;
-            int total = Mathf.Max(0, Trophies + delta);
+            int    delta  = localPlayerWon ? +TrophiesPerWin : -TrophiesPerLoss;
+            string suffix = AccountSuffix;
+            if (!TotalKnown(suffix))
+            {
+                PlayerPrefs.SetInt(PendingPrefPrefix + suffix, PlayerPrefs.GetInt(PendingPrefPrefix + suffix, 0) + delta);
+                PlayerPrefs.Save();
+                _ = AttestThenSyncAsync(suffix, delta, localPlayerWon, matchId, opponentPlayerId);
+                return;
+            }
 
+            int total = Mathf.Max(0, Trophies + delta);
+            PlayerPrefs.SetInt(UnsentPrefPrefix + suffix, 1);
             StoreTrophies(total);
 
             _ = SubmitResultAsync(total, localPlayerWon, matchId, opponentPlayerId);
+        }
+
+        /// <summary>The total is unknown, but the opponent's report still waits for this one.</summary>
+        private async Task AttestThenSyncAsync(string suffix, int delta, bool localPlayerWon,
+                                               string matchId, string opponentPlayerId)
+        {
+            string pendingKey = PendingPrefPrefix + suffix;
+            if (await MatchAttestation.SubmitAsync(matchId, opponentPlayerId, localPlayerWon) &&
+                PlayerPrefs.HasKey(pendingKey))   // the module writes the trophies itself
+            {
+                PlayerPrefs.SetInt(pendingKey, PlayerPrefs.GetInt(pendingKey) - delta);
+                PlayerPrefs.Save();
+            }
+            await SyncTrophiesAsync();
         }
 
         /// <summary>Önce çift taraflı doğrulama, olmazsa eski tek taraflı gönderim.</summary>
@@ -162,7 +252,11 @@ namespace CosmicRumble.Cloud
                                              string matchId, string opponentPlayerId)
         {
             bool attested = await MatchAttestation.SubmitAsync(matchId, opponentPlayerId, localPlayerWon);
-            if (attested) return;   // modül skoru kendisi yazdı
+            if (attested)           // modül skoru kendisi yazdı
+            {
+                PlayerPrefs.DeleteKey(UnsentPrefPrefix + AccountSuffix);
+                return;
+            }
 
             await SubmitScoreAsync(trophies);
         }
@@ -174,7 +268,14 @@ namespace CosmicRumble.Cloud
             if (svc == null) return;
             try
             {
+                string suffix = AccountSuffix;
                 await svc.AddPlayerScoreAsync(LeaderboardId, trophies);
+                // A later result may be on its way with a newer total.
+                if (suffix == AccountSuffix && Trophies == trophies)
+                {
+                    PlayerPrefs.DeleteKey(UnsentPrefPrefix + suffix);
+                    PlayerPrefs.Save();
+                }
             }
             catch (Exception e)
             {
@@ -300,6 +401,8 @@ namespace CosmicRumble.Cloud
             string suffix = userFileKey ?? "guest";
             PlayerPrefs.DeleteKey(TrophyPrefPrefix + suffix);
             PlayerPrefs.DeleteKey(TrophySigPrefPrefix + suffix);
+            PlayerPrefs.DeleteKey(PendingPrefPrefix + suffix);
+            PlayerPrefs.DeleteKey(UnsentPrefPrefix + suffix);
         }
 
         // ── Lig/Arena (Clash Royale arena karşılığı, kupa aralığına göre) ────

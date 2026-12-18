@@ -217,6 +217,7 @@ public class MainMenuUI : MonoBehaviour
         {
             var nameTask = CosmicRumble.Cloud.LeaderboardManager.Instance.SyncPlayerNameAsync();
             while (!nameTask.IsCompleted) yield return null;
+            _ = CosmicRumble.Cloud.LeaderboardManager.Instance.SyncTrophiesAsync();
         }
 
         // Arkadaş sistemi — oturum kesinleştikten sonra (hesap değişiminde sahne reload'u yine

@@ -1067,6 +1067,11 @@ public class MatchSmokeTestRunner : MonoBehaviour
                   "new account name, first upload failed: the local progress stays");
             Check(!sync.BelongsToOther("me") && sync.BelongsToOther("someone else"), "the files know whose they are");
 
+            // Trophies: unknown total, a match played before the server answered, a lost answer.
+            Check(CosmicRumble.Cloud.LeaderboardManager.Reconcile(false, 0, false, 30, 500) == 530, "trophies: win before the total was known is added");
+            Check(CosmicRumble.Cloud.LeaderboardManager.Reconcile(true, 530, true, 0, 500) == 530, "trophies: unsent local total stays");
+            Check(CosmicRumble.Cloud.LeaderboardManager.Reconcile(true, 530, false, 0, 610) == 610, "trophies: the server's newer total wins");
+
             Check(System.IO.Directory.GetFiles(root, "*.tmp").Length == 0, "no temporary files left");
         }
         catch (System.Exception e) { Check(false, "save check threw " + e); }
