@@ -63,6 +63,11 @@ namespace CosmicRumble.Economy
 
         private void OnDestroy() => UnsubscribeFromEvents();
 
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _data != null) CheckResets();
+        }
+
         // ─── Public API ───────────────────────────────────────────────────────
         public List<QuestDefinition> GetActiveDailyQuests()   => GetDefs(_data.activeDaily);
         public List<QuestDefinition> GetActiveWeeklyQuests()  => GetDefs(_data.activeWeekly);
@@ -72,9 +77,11 @@ namespace CosmicRumble.Economy
         public bool IsCompleted(string questId)  => GetProgressEntry(questId)?.completed ?? false;
 
         // ─── Reset logic ──────────────────────────────────────────────────────
-        private void CheckResets()
+        /// <summary>Starts new quests when their day, week or month is over. Harmless to repeat.</summary>
+        public void CheckResets()
         {
             DateTime now = DateTime.UtcNow;
+            bool changed = false;
 
             // Daily — midnight
             if (!IsSameDay(now, _data.lastDailyReset))
@@ -82,6 +89,7 @@ namespace CosmicRumble.Economy
                 _data.activeDaily = PickRandom(QuestPeriod.Daily, 3);
                 ClearProgress(QuestPeriod.Daily);
                 _data.lastDailyReset = now.ToString("o");
+                changed = true;
             }
 
             // Weekly — Monday midnight
@@ -90,6 +98,7 @@ namespace CosmicRumble.Economy
                 _data.activeWeekly = PickRandom(QuestPeriod.Weekly, 2);
                 ClearProgress(QuestPeriod.Weekly);
                 _data.lastWeeklyReset = now.ToString("o");
+                changed = true;
             }
 
             // Monthly — 1st of month
@@ -99,9 +108,10 @@ namespace CosmicRumble.Economy
                 _data.activeMonthly = monthly.Count > 0 ? monthly[0] : "";
                 ClearProgress(QuestPeriod.Monthly);
                 _data.lastMonthlyReset = now.ToString("o");
+                changed = true;
             }
 
-            Save();
+            if (changed) Save();
         }
 
         // ─── Event wiring ─────────────────────────────────────────────────────
@@ -291,15 +301,20 @@ namespace CosmicRumble.Economy
             return entry;
         }
 
+        // The dates are stored in UTC. A plain TryParse turns them into local time, which moved the resets.
+        private static bool TryParseUtc(string stored, out DateTime utc) =>
+            DateTime.TryParse(stored, System.Globalization.CultureInfo.InvariantCulture,
+                              System.Globalization.DateTimeStyles.RoundtripKind, out utc);
+
         private static bool IsSameDay(DateTime now, string stored)
         {
-            if (!DateTime.TryParse(stored, out DateTime prev)) return false;
+            if (!TryParseUtc(stored, out DateTime prev)) return false;
             return now.Year == prev.Year && now.DayOfYear == prev.DayOfYear;
         }
 
         private static bool IsSameWeek(DateTime now, string stored)
         {
-            if (!DateTime.TryParse(stored, out DateTime prev)) return false;
+            if (!TryParseUtc(stored, out DateTime prev)) return false;
             // Same ISO week: Monday is start
             int daysSinceMonday = (int)now.DayOfWeek == 0 ? 6 : (int)now.DayOfWeek - 1;
             DateTime monday = now.AddDays(-daysSinceMonday);
@@ -308,7 +323,7 @@ namespace CosmicRumble.Economy
 
         private static bool IsSameMonth(DateTime now, string stored)
         {
-            if (!DateTime.TryParse(stored, out DateTime prev)) return false;
+            if (!TryParseUtc(stored, out DateTime prev)) return false;
             return now.Year == prev.Year && now.Month == prev.Month;
         }
 

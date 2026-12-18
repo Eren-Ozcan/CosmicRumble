@@ -53,17 +53,34 @@ namespace CosmicRumble.Economy
         // ─── Public API ───────────────────────────────────────────────────────
         public int GetCurrentStreak() => _data.currentStreak;
 
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _data != null) ProcessLogin();
+        }
+
         // ─── Login logic ──────────────────────────────────────────────────────
-        private void ProcessLogin()
+        /// <summary>Counts today once and pays its reward. Harmless to repeat.</summary>
+        public void ProcessLogin()
         {
             DateTime today = DateTime.UtcNow.Date;
 
-            if (!DateTime.TryParse(_data.lastLoginDate, out DateTime lastLogin))
+            if (!DateTime.TryParse(_data.lastLoginDate, System.Globalization.CultureInfo.InvariantCulture,
+                                   System.Globalization.DateTimeStyles.RoundtripKind, out DateTime lastLogin))
                 lastLogin = DateTime.MinValue;
 
             int daysDiff = (today - lastLogin.Date).Days;
 
-            if (daysDiff == 0)
+            if (daysDiff < 0)
+            {
+                // The clock was set back. A few days: wait, or moving it to and fro would collect
+                // rewards. Far off: the old date was nonsense, start again without a reward.
+                if (daysDiff >= -7) return;
+                _data.currentStreak = 1;
+                _data.lastLoginDate = today.ToString("o");
+                Save();
+                return;
+            }
+            else if (daysDiff == 0)
             {
                 // Already counted today
                 return;

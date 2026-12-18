@@ -263,7 +263,12 @@ public class MainMenuUI : MonoBehaviour
         if (UnlockManager.Instance      == null) new GameObject("UnlockManager").AddComponent<UnlockManager>();
         if (QuestManager.Instance       == null) new GameObject("QuestManager").AddComponent<QuestManager>();
         if (ChestManager.Instance       == null) new GameObject("ChestManager").AddComponent<ChestManager>();
-        if (LoginStreakManager.Instance == null) new GameObject("LoginStreakManager").AddComponent<LoginStreakManager>();
+        bool streakLoaded = LoginStreakManager.Instance != null;
+        if (!streakLoaded) new GameObject("LoginStreakManager").AddComponent<LoginStreakManager>();
+        // They live through every match: a new day may have begun since they were built.
+        QuestManager.Instance.CheckResets();
+        // A new one pays in its Start, once the level manager listens to the XP.
+        if (streakLoaded) LoginStreakManager.Instance.ProcessLogin();
         if (AchievementManager.Instance == null)
         {
             new GameObject("AchievementManager").AddComponent<AchievementManager>();
