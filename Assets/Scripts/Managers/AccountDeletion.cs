@@ -9,6 +9,7 @@ using Unity.Services.CloudSave;
 using Unity.Services.CloudSave.Models.Data.Player;
 using CosmicRumble.Achievements;
 using CosmicRumble.Cloud;
+using CosmicRumble.Utilities;
 using CosmicRumble.Economy;
 using CosmicRumble.Social;
 
@@ -83,8 +84,15 @@ public static class AccountDeletion
         var names = new List<string>(CloudSaveManager.SyncedFileNames) { "achievements_guest.json" };
         try
         {
-            foreach (string path in Directory.GetFiles(root, CurrencyManager.RejectedFilePrefix + "*"))
-                names.Add(Path.GetFileName(path));
+            // Kept copies of refused saves, and what an interrupted write left behind.
+            var own = new List<string>(names);
+            if (!string.IsNullOrEmpty(userFileKey)) own.Add($"achievements_{userFileKey}.json");
+            foreach (string name in own)
+            {
+                names.Add(name + ".tmp");
+                string copies = Path.GetFileNameWithoutExtension(name) + SignedSave.RejectedMark + "*";
+                foreach (string path in Directory.GetFiles(root, copies)) names.Add(Path.GetFileName(path));
+            }
         }
         catch (Exception e) { Debug.LogWarning($"[AccountDeletion] Could not list {root}: {e.Message}"); }
 
@@ -111,8 +119,9 @@ public static class AccountDeletion
         LeaderboardManager.ForgetLocalTrophies(userFileKey);
         LeaderboardManager.ForgetLocalTrophies(null);
         AchievementTracker.ForgetLocalCounters(friendIds);
-        CurrencyManager.ForgetSignedSave(userFileKey);
-        CurrencyManager.ForgetSignedSave(null);
+        foreach (string name in CloudSaveManager.SyncedFileNames) SignedSave.Forget(name);
+        SignedSave.Forget("achievements_guest.json");
+        SignedSave.Forget($"achievements_{userFileKey}.json");
         MentorLink.Forget();
         PlayerIdentity.Forget();
         PlayerPrefs.Save();

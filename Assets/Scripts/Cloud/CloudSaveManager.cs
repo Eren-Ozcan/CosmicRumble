@@ -136,7 +136,7 @@ namespace CosmicRumble.Cloud
                             continue;
 
                         string localPath = Path.Combine(Application.persistentDataPath, fileName);
-                        File.WriteAllText(localPath, kvp.Value.Value.GetAsString());
+                        CosmicRumble.Utilities.SignedSave.WriteFromCloud(localPath, kvp.Value.Value.GetAsString());
                     }
 
                     IsReady = true;

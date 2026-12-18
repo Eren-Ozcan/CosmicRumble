@@ -10,6 +10,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using CosmicRumble.Economy;
 using CosmicRumble.Localization;
+using CosmicRumble.Utilities;
 
 /// <summary>
 /// Canlı maç dumanı testi: menüden bot maçı başlatır, bir turu gerçekten oynar ve maç
@@ -86,6 +87,7 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return PurchaseReceiptCheck();
         yield return AccountDeletionCheck();
         CurrencySaveCheck();
+        SavedFilesCheck();
         yield return PurchaseNoticeTextFitCheck();
         Step("Menu -> bot maci (devam)");
 
@@ -941,21 +943,117 @@ public class MatchSmokeTestRunner : MonoBehaviour
         const string data = "{\"xp\":1,\"gold\":500,\"gem\":2}";
         string Signed(string body, string signature)
             => "{\"data\":\"" + body.Replace("\"", "\\\"") + "\",\"hmac\":\"" + signature + "\"}";
-        string current   = Signed(data, CosmicRumble.Utilities.SaveIntegrity.Sign(data));
-        string oldDevice = Signed(data, CosmicRumble.Utilities.SaveIntegrity.SignDeviceBound(data));
-        string edited    = Signed(data.Replace("500", "999999"), CosmicRumble.Utilities.SaveIntegrity.Sign(data));
+        string current   = Signed(data, SaveIntegrity.Sign(data));
+        string oldDevice = Signed(data, SaveIntegrity.SignDeviceBound(data));
+        string edited    = Signed(data.Replace("500", "999999"), SaveIntegrity.Sign(data));
 
-        void Expect(string raw, bool seen, CurrencyManager.ReadVerdict verdict, long gold, string what)
+        void Expect(string raw, bool seen, SignedSave.Verdict verdict, long gold, string what)
         {
-            var got = CurrencyManager.TryRead(raw, seen, out long loaded);
-            Check(got == verdict && loaded == gold, what + " (" + got + ", gold " + loaded + ")");
+            var got = SignedSave.Read(raw, seen, out string body);
+            bool same = gold == 0 ? body == null : body != null && body.Contains("\"gold\":" + gold + ",");
+            Check(got == verdict && same, what + " (" + got + ")");
         }
-        Expect(data,      false, CurrencyManager.ReadVerdict.OldFormat, 500, "unsigned save, first time: kept");
-        Expect(data,      true,  CurrencyManager.ReadVerdict.Refused,   0,   "unsigned save after a signed one: refused");
-        Expect(current,   false, CurrencyManager.ReadVerdict.Ok,        500, "signed save on a new device: kept");
-        Expect(current,   true,  CurrencyManager.ReadVerdict.Ok,        500, "signed save: kept");
-        Expect(oldDevice, true,  CurrencyManager.ReadVerdict.OldFormat, 500, "older device-bound signature: kept");
-        Expect(edited,    true,  CurrencyManager.ReadVerdict.Refused,   0,   "edited signed save: refused");
+        Expect(data,      false, SignedSave.Verdict.OldFormat, 500, "unsigned save, first time: kept");
+        Expect(data,      true,  SignedSave.Verdict.Refused,   0,   "unsigned save after a signed one: refused");
+        Expect(current,   false, SignedSave.Verdict.Ok,        500, "signed save on a new device: kept");
+        Expect(current,   true,  SignedSave.Verdict.Ok,        500, "signed save: kept");
+        Expect(oldDevice, true,  SignedSave.Verdict.OldFormat, 500, "older device-bound signature: kept");
+        Expect(edited,    true,  SignedSave.Verdict.Refused,   0,   "edited signed save: refused");
+    }
+
+    /// <summary>Every kind of save, as real files in a temporary folder: nothing may be lost.</summary>
+    void SavedFilesCheck()
+    {
+        Step("Saves: old files, damage, cloud");
+
+        string root = System.IO.Path.Combine(Application.temporaryCachePath, "saves-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(root);
+        var touched = new List<string>();
+        try
+        {
+            // A filled old save of each manager must come back the same, then be signed.
+            var managers = new System.Type[]
+            {
+                typeof(CurrencyManager), typeof(PlayerLevelManager), typeof(UnlockManager), typeof(QuestManager),
+                typeof(ChestManager), typeof(LoginStreakManager), typeof(CostumeManager), typeof(AvatarManager),
+                typeof(CosmicRumble.Achievements.AchievementManager)
+            };
+            foreach (var manager in managers)
+            {
+                var type = manager.GetNestedType("SaveData", System.Reflection.BindingFlags.NonPublic);
+                object old = System.Activator.CreateInstance(type);
+                Fill(old, 0);
+                string expected = JsonUtility.ToJson(old);
+                string path = System.IO.Path.Combine(root, "t_" + manager.Name + ".json");
+                touched.Add(System.IO.Path.GetFileName(path));
+                System.IO.File.WriteAllText(path, JsonUtility.ToJson(old, true));
+
+                var load = typeof(SignedSave).GetMethod("Load").MakeGenericMethod(type);
+                string Loaded(out bool lost)
+                {
+                    var args = new object[] { path, null };
+                    string json = JsonUtility.ToJson(load.Invoke(null, args));
+                    lost = (bool)args[1];
+                    return json;
+                }
+                bool first  = Loaded(out bool lost1) == expected && !lost1;
+                bool signed = SignedSave.HasValidSignature(System.IO.File.ReadAllText(path));
+                bool again  = Loaded(out bool lost2) == expected && !lost2;
+                Check(expected.Length > 20 && first && signed && again,
+                      manager.Name + ": old save kept and signed (" + expected.Length + " characters)");
+            }
+
+            string file = System.IO.Path.Combine(root, "t_one.json");
+            touched.Add("t_one.json");
+            int Copies() => System.IO.Directory.GetFiles(root, "t_one" + SignedSave.RejectedMark + "*").Length;
+            string Text(int n) { SignedSave.Write(file, new TestSave { value = n }); return System.IO.File.ReadAllText(file); }
+            int Value(out bool lost) => SignedSave.Load<TestSave>(file, out lost).value;
+
+            string seven = Text(7);
+            System.IO.File.WriteAllText(file, "{\"value\":999}");
+            Check(Value(out bool l1) == 0 && l1 && Copies() == 1, "typed-in save: refused, copy kept");
+            System.Threading.Thread.Sleep(5);
+            System.IO.File.WriteAllText(file, seven.Substring(0, seven.Length / 2));
+            Check(Value(out bool l2) == 0 && l2 && Copies() == 2, "half-written save: defaults, copy kept");
+            SignedSave.WriteFromCloud(file, "{\"value\":7}");
+            Check(Value(out bool l3) == 7 && !l3 && Copies() == 2, "old unsigned cloud copy after a signed save: kept");
+
+            Check(System.IO.Directory.GetFiles(root, "*.tmp").Length == 0, "no temporary files left");
+        }
+        catch (System.Exception e) { Check(false, "save check threw " + e); }
+        finally
+        {
+            foreach (string name in touched) SignedSave.Forget(name);
+            System.IO.Directory.Delete(root, true);
+        }
+    }
+
+    [System.Serializable]
+    class TestSave { public int value; }
+
+    // Gives every field a value that differs from its default, lists included.
+    static void Fill(object target, int depth)
+    {
+        foreach (var field in target.GetType().GetFields())
+        {
+            var type = field.FieldType;
+            if (type == typeof(string)) field.SetValue(target, "text " + field.Name);
+            else if (type == typeof(int)) field.SetValue(target, 41);
+            else if (type == typeof(long)) field.SetValue(target, 5000000000L);
+            else if (type == typeof(bool)) field.SetValue(target, true);
+            else if (typeof(System.Collections.IList).IsAssignableFrom(type) && type.IsGenericType && depth < 3)
+            {
+                var list = (System.Collections.IList)System.Activator.CreateInstance(type);
+                var item = type.GetGenericArguments()[0];
+                for (int i = 0; i < 2; i++)
+                {
+                    object value = item == typeof(string) ? "item " + i : System.Activator.CreateInstance(item);
+                    if (item != typeof(string)) Fill(value, depth + 1);
+                    list.Add(value);
+                }
+                field.SetValue(target, list);
+            }
+        }
     }
 
     /// <summary>
@@ -999,13 +1097,14 @@ public class MatchSmokeTestRunner : MonoBehaviour
         try
         {
             var mine = new List<string>(CosmicRumble.Cloud.CloudSaveManager.SyncedFileNames)
-                { "achievements_guest.json", "achievements_me.json", "profiles/me.json", CurrencyManager.RejectedFilePrefix + "1.json" };
-            var others = new[] { "achievements_other.json", "profiles/other.json", "unrelated.txt" };
+                { "achievements_guest.json", "achievements_me.json", "profiles/me.json", "currency" + SignedSave.RejectedMark + "1.json",
+                  "achievements_me" + SignedSave.RejectedMark + "1.json", "quests.json.tmp" };
+            var others = new[] { "achievements_other.json", "achievements_other" + SignedSave.RejectedMark + "1.json", "profiles/other.json", "unrelated.txt" };
             foreach (string f in mine)   System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
             foreach (string f in others) System.IO.File.WriteAllText(System.IO.Path.Combine(root, f), "x");
             AccountDeletion.WipeLocalFiles(root, "me");
             var left = mine.FindAll(f => System.IO.File.Exists(System.IO.Path.Combine(root, f)));
-            Check(mine.Count == 12 && left.Count == 0, "wipe removes the player's " + mine.Count + " files" +
+            Check(mine.Count == 14 && left.Count == 0, "wipe removes the player's " + mine.Count + " files" +
                   (left.Count > 0 ? " -- left: " + string.Join(", ", left) : ""));
             Check(System.Array.TrueForAll(others, f => System.IO.File.Exists(System.IO.Path.Combine(root, f))),
                   "wipe keeps other accounts' files");

@@ -4,6 +4,7 @@ using System.IO;
 using UnityEngine;
 using CosmicRumble.Achievements;
 using CosmicRumble.Cloud;
+using CosmicRumble.Utilities;
 
 namespace CosmicRumble.Economy
 {
@@ -216,26 +217,13 @@ namespace CosmicRumble.Economy
 
         private void Save()
         {
-            File.WriteAllText(SavePath, JsonUtility.ToJson(_data, true));
+            SignedSave.Write(SavePath, _data);
             CloudSaveManager.Instance?.QueuePush("costumes", SavePath);
         }
 
         private void Load()
         {
-            try
-            {
-                if (File.Exists(SavePath))
-                    _data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
-                else
-                    _data = new SaveData();
-            }
-            catch (Exception e)
-            {
-#if UNITY_EDITOR
-                Debug.LogWarning($"[CostumeManager] Save load failed, using defaults. {e.Message}");
-#endif
-                _data = new SaveData();
-            }
+            _data = SignedSave.Load<SaveData>(SavePath, out _);
         }
     }
 }
