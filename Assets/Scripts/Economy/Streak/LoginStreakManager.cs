@@ -123,7 +123,8 @@ namespace CosmicRumble.Economy
 
         private void Load()
         {
-            _data = SignedSave.Load<SaveData>(SavePath, out _);
+            _data = SignedSave.Load<SaveData>(SavePath, out bool lost);
+            if (lost) CloudSaveManager.Instance?.ForgetSynced("streak", SavePath);
         }
     }
 }

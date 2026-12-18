@@ -568,6 +568,14 @@ public class AuthManager : MonoBehaviour
     /// </summary>
     void ReloadSessionScene()
     {
+        DestroyProgressManagers();
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    /// <summary>Removes the managers that hold a player's progress in memory. The menu's start
+    /// sequence builds them again from the files.</summary>
+    public static void DestroyProgressManagers()
+    {
         DestroyIfExists(CurrencyManager.Instance?.gameObject);
         DestroyIfExists(PlayerLevelManager.Instance?.gameObject);
         DestroyIfExists(UnlockManager.Instance?.gameObject);
@@ -578,8 +586,6 @@ public class AuthManager : MonoBehaviour
         DestroyIfExists(AchievementTracker.Instance?.gameObject);
         DestroyIfExists(AvatarManager.Instance?.gameObject);
         DestroyIfExists(CostumeManager.Instance?.gameObject);
-
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     static void DestroyIfExists(GameObject go)

@@ -191,7 +191,8 @@ namespace CosmicRumble.Achievements
 
         private void Load()
         {
-            _data = SignedSave.Load<SaveData>(SavePath, out _);
+            _data = SignedSave.Load<SaveData>(SavePath, out bool lost);
+            if (lost) CloudSaveManager.Instance?.ForgetSynced("achievements", SavePath);
         }
     }
 }

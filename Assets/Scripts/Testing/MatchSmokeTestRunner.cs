@@ -1018,6 +1018,55 @@ public class MatchSmokeTestRunner : MonoBehaviour
             SignedSave.WriteFromCloud(file, "{\"value\":7}");
             Check(Value(out bool l3) == 7 && !l3 && Copies() == 2, "old unsigned cloud copy after a signed save: kept");
 
+            // The cloud. "Common" is what both sides last agreed on.
+            var sync = new CosmicRumble.Cloud.CloudSyncState();
+            sync.UsePlayer("me");
+            string common = Text(10);
+            sync.Remember("k", "t_one.json", common);
+            string offline = Text(25);
+            Check(sync.Apply("k", file, common, true) == CosmicRumble.Cloud.CloudSyncState.Choice.KeepLocal && Value(out _) == 25,
+                  "played offline, cloud unchanged: local progress kept");
+
+            string other = Text(40);
+            System.IO.File.WriteAllText(file, offline);
+            Check(sync.Apply("k", file, other, false) == CosmicRumble.Cloud.CloudSyncState.Choice.TakeCloud && Value(out _) == 25,
+                  "another device played on, managers loaded: file untouched");
+            Check(sync.Apply("k", file, other, true) == CosmicRumble.Cloud.CloudSyncState.Choice.TakeCloud && Value(out _) == 40,
+                  "another device played on: cloud copy taken");
+            Check(sync.Apply("k", file, other, true) == CosmicRumble.Cloud.CloudSyncState.Choice.Same, "same content: nothing to do");
+
+            System.IO.File.WriteAllText(file, "{\"value\":999}");
+            Check(sync.Apply("k", file, other, true) == CosmicRumble.Cloud.CloudSyncState.Choice.TakeCloud && Value(out _) == 40,
+                  "typed-in save: the cloud copy heals it");
+
+            Text(1);
+            sync.Forget("k", "t_one.json");
+            sync.Apply("k", file, other, true);
+            Check(Value(out _) == 40, "local save was lost: the cloud copy wins");
+
+            Text(50);
+            sync.UsePlayer("someone else");
+            sync.Apply("k", file, other, true);
+            Check(Value(out _) == 40, "another player signs in: the cloud copy wins");
+
+            // An upload whose answer never came: the cloud has it, this device played on.
+            sync.UsePlayer("me");
+            string agreed = Text(60);
+            sync.Remember("k", "t_one.json", agreed);
+            string sent = Text(61);
+            sync.MarkSending("k", "t_one.json", sent);
+            Text(62);
+            Check(sync.Apply("k", file, sent, true) == CosmicRumble.Cloud.CloudSyncState.Choice.KeepLocal && Value(out _) == 62,
+                  "upload without an answer, played on: the newer local progress stays");
+            Check(sync.IsUnsent("k", "t_one.json", System.IO.File.ReadAllText(file)), "that progress still counts as not uploaded");
+            // The account got a name, so the file did too; the upload under the new name failed.
+            sync.Remember("k", "t_guest.json", sent);
+            string renamed = Text(63);
+            sync.MarkSending("k", "t_one.json", renamed);
+            Check(sync.Apply("k", file, sent, true) == CosmicRumble.Cloud.CloudSyncState.Choice.KeepLocal && Value(out _) == 63,
+                  "new account name, first upload failed: the local progress stays");
+            Check(!sync.BelongsToOther("me") && sync.BelongsToOther("someone else"), "the files know whose they are");
+
             Check(System.IO.Directory.GetFiles(root, "*.tmp").Length == 0, "no temporary files left");
         }
         catch (System.Exception e) { Check(false, "save check threw " + e); }

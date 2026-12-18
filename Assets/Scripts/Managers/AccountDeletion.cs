@@ -122,6 +122,7 @@ public static class AccountDeletion
         foreach (string name in CloudSaveManager.SyncedFileNames) SignedSave.Forget(name);
         SignedSave.Forget("achievements_guest.json");
         SignedSave.Forget($"achievements_{userFileKey}.json");
+        CloudSyncState.ForgetAll();
         MentorLink.Forget();
         PlayerIdentity.Forget();
         PlayerPrefs.Save();
