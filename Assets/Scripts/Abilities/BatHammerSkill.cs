@@ -99,12 +99,13 @@ public class BatHammerSkill : AbilityBase
                 AchievementEvents.FireAbilityUsed("skill_bathammer");
                 AudioManager.Instance?.PlaySfx("skill_bathammer_swing");
             }
-#if UNITY_EDITOR
             else
             {
-                Debug.Log("[BatHammer] No target in cone");
+                // A swing at nobody costs nothing: the slot can be picked again.
+                UIManager.Instance?.ClearAllSkillSelections();
             }
-#endif
+            // No projectile will settle, so nothing else gives the walking back.
+            TurnManager.NotifyInstantAbilityUsed();
 
             CancelAim();
             fireAllowed = false;
