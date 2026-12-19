@@ -143,7 +143,8 @@ public class AudioManager : MonoBehaviour
             go.transform.SetParent(target.transform, false);
             holder = go.transform;
         }
-        return holder.GetComponent<AudioSource>() ?? holder.gameObject.AddComponent<AudioSource>();
+        // Not "??": in the editor a missing component is a Unity null, which "??" takes for a real one.
+        return holder.TryGetComponent<AudioSource>(out var source) ? source : holder.gameObject.AddComponent<AudioSource>();
     }
 
     const string SfxChildName = "__sfx";
