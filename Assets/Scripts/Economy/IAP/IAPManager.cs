@@ -280,6 +280,9 @@ namespace CosmicRumble.Economy.IAP
 
         private void OnPurchasePending(PendingOrder pendingOrder)
         {
+            // Nowhere to put the gems yet: leave the order pending, the store delivers it again.
+            if (CurrencyManager.Instance == null) { _purchaseInFlight = false; return; }
+
             var items = pendingOrder.CartOrdered.Items();
             string productId = items.Count > 0 ? items[0].Product.definition.id : null;
             bool known = FindPack(productId) != null;
