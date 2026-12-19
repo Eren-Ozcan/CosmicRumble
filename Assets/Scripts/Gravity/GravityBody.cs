@@ -618,6 +618,16 @@ public class GravityBody : NetworkBehaviour
         }
     }
 
+    /// <summary>Pushes any body with an impulse; a character of another player through its owner,
+    /// because on this machine it is only a kinematic copy.</summary>
+    public static void Push(Rigidbody2D body, Vector2 impulse)
+    {
+        if (!body.TryGetComponent<GravityBody>(out var character)) { body.AddForce(impulse, ForceMode2D.Impulse); return; }
+        // A client's copy of the projectile hits too; the push that counts comes from the server.
+        if (character.IsSpawned && !character.IsServer) return;
+        character.ApplyForce(impulse, ForceMode2D.Impulse);
+    }
+
     [ClientRpc]
     private void ApplyForceClientRpc(Vector2 force, ForceMode2D mode, ClientRpcParams rpcParams = default)
     {

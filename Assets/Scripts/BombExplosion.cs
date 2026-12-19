@@ -64,7 +64,7 @@ public class BombExplosion : MonoBehaviour
                 Vector2 dir = (rbHit.position - explosionPos).normalized;
                 float dist = Vector2.Distance(rbHit.position, explosionPos);
                 float falloff = 1f - Mathf.Clamp01(dist / explosionRadius);
-                rbHit.AddForce(dir * explosionForce * falloff, ForceMode2D.Impulse);
+                GravityBody.Push(rbHit, dir * explosionForce * falloff);
             }
 
             // IDamageable objelere hasar uygula

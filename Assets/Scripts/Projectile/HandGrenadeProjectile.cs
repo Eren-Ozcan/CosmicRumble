@@ -95,7 +95,7 @@ public class HandGrenadeProjectile : MonoBehaviour
             {
                 Vector2 dir = (hit.attachedRigidbody.position - pos).normalized;
                 float force = explosionForce * falloff * gravityForceMultiplier;
-                hit.attachedRigidbody.AddForce(dir * force, ForceMode2D.Impulse);
+                GravityBody.Push(hit.attachedRigidbody, dir * force);
             }
 
             if (hit.TryGetComponent<DestructiblePlanet>(out var dp))

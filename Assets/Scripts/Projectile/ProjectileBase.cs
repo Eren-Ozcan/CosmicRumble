@@ -122,7 +122,7 @@ public class ProjectileBase : MonoBehaviour
                 Vector2 dir = (rbHit.position - center).normalized;
                 float dist = Vector2.Distance(rbHit.position, center);
                 float forceMag = Mathf.Lerp(explosionForce, 0f, dist / explosionRadius);
-                rbHit.AddForce(dir * forceMag, ForceMode2D.Impulse);
+                GravityBody.Push(rbHit, dir * forceMag);
             }
 
             var dp = hit.GetComponent<DestructiblePlanet>();
@@ -145,7 +145,7 @@ public class ProjectileBase : MonoBehaviour
         if (rbHit != null)
         {
             Vector2 dir = (rbHit.position - rb.position).normalized;
-            rbHit.AddForce(dir * explosionForce, ForceMode2D.Impulse);
+            GravityBody.Push(rbHit, dir * explosionForce);
         }
 
         var dmg = collision.gameObject.GetComponent<IDamageable>();

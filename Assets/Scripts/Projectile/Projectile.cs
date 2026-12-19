@@ -236,7 +236,7 @@ public class Projectile : MonoBehaviour
             {
                 Vector2 dir = ((Vector2)targetRb.position - hitPos).normalized;
                 float finalForce = explosionForce * falloff * gravityInfluence;
-                targetRb.AddForce(dir * finalForce, ForceMode2D.Impulse);
+                GravityBody.Push(targetRb, dir * finalForce);
             }
         }
 
