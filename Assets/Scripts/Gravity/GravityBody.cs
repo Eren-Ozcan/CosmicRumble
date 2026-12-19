@@ -46,6 +46,13 @@ public class GravityBody : NetworkBehaviour
     /// </summary>
     [HideInInspector] public bool isBot = false;
 
+    /// <summary>Server only: the player dropped out and may come back. NGO gives the character to the
+    /// host meanwhile, but it is not the host's: it takes no input and earns the host nothing.</summary>
+    [HideInInspector] public bool isAbandoned = false;
+
+    /// <summary>No person steers this character at the moment.</summary>
+    public bool HasNoPlayer => isBot || isAbandoned;
+
     /// <summary>Botun yurume girisi (-1..1) — insan oyuncunun klavye/dokunmatik ekseninin
     /// yerine gecer. BotBrain her karede yazar, tur bitince 0'a doner.
     /// Isaret duzeni klavyeyle ayni: +1 = MoveAxis yonu.</summary>
@@ -278,7 +285,7 @@ public class GravityBody : NetworkBehaviour
         float h = 0f;
         bool  wantsJump;
 
-        if (isBot)
+        if (HasNoPlayer)
         {
             // Bot karakterler klavyeyi/dokunmatigi hic okumaz — yoksa hotseat'te insanin
             // tuslari sira bottayken botu da surerdi. Tek giris kaynagi BotBrain.

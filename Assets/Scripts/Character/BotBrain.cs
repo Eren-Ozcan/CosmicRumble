@@ -193,14 +193,14 @@ public class BotBrain : MonoBehaviour
 
         var tm = TurnManager.Instance;
         if (tm != null && tm.CurrentCharacter == _body)
-            tm.RequestEndTurn();
+            tm.EndBotTurn(_body);
     }
 
     void EndTurn()
     {
         _body.botMoveInput = 0f;
         _turnRoutine       = null;
-        TurnManager.Instance?.RequestEndTurn();
+        TurnManager.Instance?.EndBotTurn(_body);
     }
 
     // ══════════════════════════════════════════════════════════════════════

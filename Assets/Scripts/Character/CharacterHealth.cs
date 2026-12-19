@@ -55,6 +55,9 @@ public class CharacterHealth : NetworkBehaviour, IDamageable
 
     private bool isDead = false;
 
+    /// <summary>True from the killing blow on, also during the delay before the object goes.</summary>
+    public bool IsDead => isDead || (IsSpawned && currentHealth.Value <= 0f);
+
     // Sağlık değiştiğinde dışarıya bildirmek için event
     public event System.Action<float> OnHealthChanged;
 

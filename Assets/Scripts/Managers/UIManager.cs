@@ -263,6 +263,13 @@ public class UIManager : MonoBehaviour
             return;
         }
 
+        var body = currentAb.GetComponent<GravityBody>();
+        if (body != null && (body.isBot || !body.isActive.Value))
+        {
+            UiToast.Show(CosmicRumble.Localization.Loc.T("Wait for your turn"));
+            return;
+        }
+
         if (selectedIndex == idx)
             currentAb.ConfirmSkill(idx);
         else

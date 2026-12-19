@@ -135,6 +135,7 @@ public abstract class AbilityBase : NetworkBehaviour, IAbilitySelectable, ICoold
     public virtual void Confirm()
     {
         if (!isSelected || !awaitingConfirmation) return;
+        if (gravityBody != null && !gravityBody.isActive.Value) return;   // not this character's turn
         fireAllowed = true;
         awaitingConfirmation = false;
         UIManager.Instance?.ConfirmSkill(SlotIndex);
@@ -207,6 +208,9 @@ public abstract class AbilityBase : NetworkBehaviour, IAbilitySelectable, ICoold
         // 3b. Networked modda sadece bu karakterin sahibi input okuyabilir (offline hotseat'te
         // IsSpawned=false olduğu için bu kontrol devre dışı kalır, eski davranış korunur).
         if (gravityBody != null && gravityBody.IsSpawned && !gravityBody.IsOwner) return;
+
+        // 3c. A bot aims through BotFire: the player's keys and finger must not play its turn.
+        if (gravityBody != null && gravityBody.HasNoPlayer) return;
 
         // 4. Cooldown dolmadıysa aim iptal
         if (cooldownTimer > 0f) { CancelAim(); return; }

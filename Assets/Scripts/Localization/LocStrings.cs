@@ -57,6 +57,8 @@ namespace CosmicRumble.Localization
             ["BACK"]             = new[] { "GERİ", "返回", "ATRÁS", "戻る", "뒤로", "ZURÜCK" },
             ["SKIP"]             = new[] { "PAS", "跳过", "SALTAR", "スキップ", "건너뛰기", "PASSEN" },
 
+            ["Wait for your turn"] = new[] { "Sıranı bekle", "请等待你的回合", "Espera tu turno", "自分の番を待とう", "차례를 기다리세요", "Warte, bis du dran bist" },
+
             // ── Maç HUD (tur bandı) ─────────────────────────────────────────
             ["YOUR TURN"] = new[] { "SIRA SENDE", "轮到你了", "TU TURNO", "あなたのターン", "당신의 차례", "DU BIST DRAN" },
             ["TURN"]      = new[] { "SIRA", "回合", "TURNO", "ターン", "차례", "ZUG" },

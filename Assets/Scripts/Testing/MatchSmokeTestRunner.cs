@@ -524,6 +524,8 @@ public class MatchSmokeTestRunner : MonoBehaviour
 
         Check(!ui.gameOverPanel.activeInHierarchy, "mac surerken game-over ekrani kapali (on kosul)");
 
+        yield return TurnChecks(tm);
+
         long xpBefore   = CurrencyManager.Instance != null ? CurrencyManager.Instance.Get(CurrencyType.XP)   : 0;
         long goldBefore = CurrencyManager.Instance != null ? CurrencyManager.Instance.Get(CurrencyType.Gold) : 0;
 
@@ -588,6 +590,51 @@ public class MatchSmokeTestRunner : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.6f);
             Check(ui.endGameMenuPanel.activeInHierarchy, "mac sonu menusu acildi (OnOKButtonClicked)");
         }
+    }
+
+    /// <summary>Whose turn it is and who gets paid: a bot's turn, a death in the own turn.</summary>
+    IEnumerator TurnChecks(TurnManager tm)
+    {
+        Step("Turns: bot turn, death in the own turn");
+        const System.Reflection.BindingFlags Hidden =
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+        IEnumerator WaitForTurn(bool bot)
+        {
+            float until = Time.realtimeSinceStartup + 120f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                var cur = tm.CurrentCharacter;
+                if (cur != null && cur.isBot == bot && !tm.ProjectileInFlight) yield break;
+                yield return null;
+            }
+            Fail("no " + (bot ? "bot" : "human") + " turn within 120 s");
+        }
+
+        yield return WaitForTurn(false);
+        var human = tm.CurrentCharacter;
+        if (human == null || human.isBot) yield break;
+
+        if (tm.CurrentCharacter == human) tm.RequestEndTurn();
+        yield return WaitForTurn(true);
+        var dying = tm.CurrentCharacter;
+        if (dying == null || !dying.isBot) yield break;
+
+        int turn = tm.CurrentTurnIndex;
+        tm.RequestEndTurn();
+        Check(tm.CurrentTurnIndex == turn && tm.CurrentCharacter == dying, "the player cannot end a bot's turn");
+
+        if (tm.characters.Count < 3) { Fail("needs three characters for the turn order"); yield break; }
+        var next = tm.characters[(tm.characters.IndexOf(dying) + 1) % tm.characters.Count];
+        dying.GetComponent<CharacterHealth>().TakeDamage(99999f);
+        float limit = Time.realtimeSinceStartup + 8f;
+        while (tm.CurrentCharacter == null || tm.CurrentCharacter == dying)
+        {
+            if (Time.realtimeSinceStartup > limit) break;
+            yield return null;
+        }
+        Check(tm.CurrentCharacter == next && next.isActive.Value,
+              "a death in the own turn passes the turn to the next in the order (" + next.gameObject.name + ")");
     }
 
     /// <summary>

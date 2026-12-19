@@ -327,6 +327,8 @@ namespace CosmicRumble.Networking
                     go.name = $"Player_orphan_{state.UgsPlayerId}";
                     netObj.Spawn();
 
+                    if (go.TryGetComponent<GravityBody>(out var orphan)) orphan.isAbandoned = true;
+
                     ulong key = syntheticKey--;
                     _orphaned[key]      = netObj;
                     _orphanedSince[key] = Time.time;
@@ -429,6 +431,7 @@ namespace CosmicRumble.Networking
 
             if (orphanObj == null) return; // bu arada despawn olmuş olabilir
 
+            if (orphanObj.TryGetComponent<GravityBody>(out var body)) body.isAbandoned = false;
             orphanObj.ChangeOwnership(clientId);
             _playerObjects[clientId] = orphanObj;
 
@@ -445,6 +448,8 @@ namespace CosmicRumble.Networking
             if (!_playerObjects.TryGetValue(clientId, out var netObj)) return;
             _playerObjects.Remove(clientId);
             if (netObj == null) return; // zaten yok olmuş
+
+            if (netObj.TryGetComponent<GravityBody>(out var body)) body.isAbandoned = true;
 
             string ugsId = CosmicRumble.Utilities.NetworkIdentityRegistry.Get(clientId);
             _orphaned[clientId] = netObj;

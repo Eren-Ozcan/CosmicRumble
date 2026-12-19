@@ -304,7 +304,8 @@ public class MatchHudUI : MonoBehaviour
         // bot slotlarında değil. Bot da aynı klavyeyle oynanır ama band "YOUR TURN /
         // Bot_1" derse hangi karakterin sırası olduğu okunmuyordu.
         if (netObj == null || !netObj.IsSpawned) return !shooter.isBot;
-        return netObj.IsOwner;
+        // The host also owns bots and the characters of players who dropped out.
+        return netObj.IsOwner && !shooter.HasNoPlayer;
     }
 
     static string ShooterName(GravityBody shooter)

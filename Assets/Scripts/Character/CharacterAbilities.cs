@@ -163,6 +163,8 @@ public class CharacterAbilities : NetworkBehaviour
         // UI'ına bu replikasyondan yansır (LockAllSkillsUI'nin gri kilidini kaldırır).
         netHasUsedSkill.OnValueChanged += (oldV, newV) =>
         {
+            // ResetTurnState runs on the server only: here the last weapon would stay on cooldown.
+            if (IsOwner && !IsServer && oldV && !newV) ResetAllCooldowns();
             if (IsOwner && oldV && !newV && UIManager.Instance != null)
             {
                 UIManager.Instance.ClearAllSkillFilters();
@@ -174,9 +176,19 @@ public class CharacterAbilities : NetworkBehaviour
         // yalnızca server'ın ActivateCharacter'ından çağrılıyordu: client makinede panel hiç
         // bağlanmıyor, cephane sayaçları boş kalıyor ve dokunmatik seçim (OnSkillIconTapped)
         // hiç çalışmıyordu — mobil client silah bile seçemezdi.
-        if (IsOwner)
+        // The host also owns fill bots and the characters of players who dropped out: not those.
+        if (IsOwner && (!IsServer || NetworkObject.IsPlayerObject))
             UIManager.Instance?.SetCharacter(this);
 
+        FireAllChangeEvents();
+    }
+
+    /// <summary>A player who comes back gets the character after it was spawned here.</summary>
+    public override void OnGainedOwnership()
+    {
+        base.OnGainedOwnership();
+        if (!IsOwner || IsServer) return;
+        UIManager.Instance?.SetCharacter(this);
         FireAllChangeEvents();
     }
 

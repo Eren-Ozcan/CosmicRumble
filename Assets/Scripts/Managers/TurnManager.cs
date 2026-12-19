@@ -66,7 +66,29 @@ public partial class TurnManager : NetworkBehaviour
     private float _matchStartTime;
     private int   _totalShots = 0;
 
-    private static readonly Predicate<GravityBody> _isNull = gb => gb == null;
+    // Destroyed, or dead and waiting to be destroyed: neither gets a turn.
+    private static readonly Predicate<GravityBody> _isGone = gb =>
+        gb == null || (gb.TryGetComponent<CharacterHealth>(out var health) && health.IsDead);
+
+    // The character whose turn it was is gone; currentIndex already points at the next one.
+    private bool _turnOwnerGone;
+
+    // Who fell in this match. A team wins together, those who fell on the way included.
+    private readonly List<(int team, ulong owner, bool nobody)> _fallen = new List<(int, ulong, bool)>();
+
+    /// <summary>Drops the dead without shifting the turn to somebody else.</summary>
+    private void RemoveGone()
+    {
+        for (int i = characters.Count - 1; i >= 0; i--)
+        {
+            var gb = characters[i];
+            if (!_isGone(gb)) continue;
+            if (gb != null) _fallen.Add((gb.teamId.Value, gb.IsSpawned ? gb.OwnerClientId : 0, gb.HasNoPlayer));
+            characters.RemoveAt(i);
+            if (i < currentIndex) currentIndex--;
+            else if (i == currentIndex) _turnOwnerGone = true;
+        }
+    }
 
     // ── Projectile-wait state ─────────────────────────────────────────────
     // Havada mermi varken tur geçişi ve zamanlayıcı dondurulur.
@@ -96,7 +118,7 @@ public partial class TurnManager : NetworkBehaviour
     /// mantığıyla, client'larda AnnounceMatchResultClientRpc ile yazıldığı için her iki tarafta
     /// da yerel olarak doğru okunur. Bkz. NetworkBootstrap.LeaveSessionAsync, HM-15.</summary>
     public bool IsMatchInProgress => IsSpawned && !gameOver &&
-                                      characters != null && characters.Count >= 2;
+        (IsServer ? characters != null && characters.Count >= 2 : netPlayersInMatch.Value >= 2);
 
     private int _turnNumber = 0;
 
@@ -105,13 +127,45 @@ public partial class TurnManager : NetworkBehaviour
     /// için bir sonraki atışa kadar değişmez). CombatEventReporter'ın dostane ateş filtresi için.</summary>
     public GravityBody CurrentShooter => _currentShooter;
 
+    // Clients do not get the character list: they read who plays and how many started from here.
+    private readonly NetworkVariable<ulong> netTurnOwner =
+        new NetworkVariable<ulong>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private readonly NetworkVariable<int> netPlayersInMatch =
+        new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    private bool IsClientOnly => IsSpawned && !IsServer;
+
     /// <summary>Sırası gelen karakter (turun sahibi). <see cref="CurrentShooter"/>'dan farkı:
     /// shooter yalnızca silah onaylanmış/mermi havadayken doludur, bu ise tur boyunca doludur —
     /// "sıra kimde" sorusunu soran UI bunu okumalı.</summary>
-    public GravityBody CurrentCharacter =>
-        (characters != null && currentIndex >= 0 && currentIndex < characters.Count)
-            ? characters[currentIndex]
-            : null;
+    public GravityBody CurrentCharacter
+    {
+        get
+        {
+            if (IsClientOnly)
+                return netTurnOwner.Value != 0 && NetworkManager != null &&
+                       NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(netTurnOwner.Value, out var obj) && obj != null
+                    ? obj.GetComponent<GravityBody>() : null;
+            return !_turnOwnerGone && characters != null && currentIndex >= 0 && currentIndex < characters.Count
+                ? characters[currentIndex]
+                : null;
+        }
+    }
+
+    /// <summary>May the player at this device end the running turn? A bot's turn is the bot's.</summary>
+    private bool LocalPlayerHasTurn()
+    {
+        var cur = CurrentCharacter;
+        if (cur == null || cur.HasNoPlayer) return false;
+        return !IsSpawned || cur.IsOwner;
+    }
+
+    /// <summary>The bot is done with its turn.</summary>
+    public void EndBotTurn(GravityBody bot)
+    {
+        if (gameOver || IsClientOnly || bot == null || !bot.isBot || CurrentCharacter != bot) return;
+        if (characters.Count >= MinCharactersForTurnLoop) EndTurnEarly();
+    }
 
     /// <summary>ProjectileBase.Start() tarafından çağrılır.</summary>
     public static void NotifyProjectileLaunched()
@@ -121,15 +175,11 @@ public partial class TurnManager : NetworkBehaviour
         Instance._activeProjectiles++;
 
         // Ateş eden karakteri dondur — turn switch'e kadar hareket edemez
-        if (Instance.characters != null &&
-            Instance.currentIndex < Instance.characters.Count)
+        var gb = Instance.CurrentCharacter;
+        if (gb != null)
         {
-            var gb = Instance.characters[Instance.currentIndex];
-            if (gb != null)
-            {
-                Instance._currentShooter = gb;
-                gb.isActive.Value = false;
-            }
+            Instance._currentShooter = gb;
+            gb.isActive.Value = false;
         }
     }
 
@@ -140,8 +190,10 @@ public partial class TurnManager : NetworkBehaviour
         if (Instance.IsSpawned && !Instance.IsServer) return;
         Instance._activeProjectiles = Mathf.Max(0, Instance._activeProjectiles - 1);
         if (Instance._activeProjectiles > 0) return;   // hâlâ havada mermi var
+        if (Instance.gameOver || Instance.characters == null) return;
 
-        if (Instance._pendingNextTurn)
+        Instance.RemoveGone();   // the shot may have killed its own shooter
+        if (Instance._pendingNextTurn || Instance._turnOwnerGone)
         {
             Instance._pendingNextTurn = false;
             // Kilit burada da açılmalı: pending yolunda aşağıdaki else dalı hiç çalışmaz —
@@ -169,8 +221,8 @@ public partial class TurnManager : NetworkBehaviour
     public static void NotifyWeaponConfirmed()
     {
         if (Instance == null) return;
-        if (Instance.characters == null || Instance.currentIndex >= Instance.characters.Count) return;
-        var gb = Instance.characters[Instance.currentIndex];
+        if (Instance.IsClientOnly) return;   // the turn is kept on the server
+        var gb = Instance.CurrentCharacter;
         if (gb == null) return;
         Instance._weaponConfirmed = true;
         Instance._currentShooter = gb;
@@ -199,6 +251,7 @@ public partial class TurnManager : NetworkBehaviour
     public static void NotifyInstantAbilityUsed()
     {
         if (Instance == null) return;
+        Instance._weaponConfirmed = false;
         if (Instance._currentShooter != null)
         {
             Instance._currentShooter.movementLocked = false;
@@ -280,6 +333,8 @@ public partial class TurnManager : NetworkBehaviour
 
         _matchStartTime = Time.time;
         BeginAttestation();
+        _fallen.Clear();
+        if (IsSpawned && IsServer) netPlayersInMatch.Value = characters.Count;
         AchievementEvents.FirePlayerCountInMatch(characters.Count);
         ActivateCharacter(0);
     }
@@ -301,6 +356,7 @@ public partial class TurnManager : NetworkBehaviour
 
         _matchStartTime = Time.time;
         gameOver        = false;
+        if (IsSpawned && IsServer) netPlayersInMatch.Value = characters.Count;
 
         ActivateCharacter(Mathf.Clamp(activeIndex, 0, characters.Count - 1));
 
@@ -349,29 +405,25 @@ public partial class TurnManager : NetworkBehaviour
             return;
         }
 
-        // Yok edilmiş karakterleri her frame temizle (aynı tur içi ölümleri yakala)
-        characters.RemoveAll(_isNull);
-        if (CheckGameOver()) return;
+        // Ölen karakterleri her frame temizle (aynı tur içi ölümleri yakala)
+        RemoveGone();
+        // The shot that ends the match has to land first, or it is missing from the result.
+        if (!ProjectileInFlight && CheckGameOver()) return;
 
         // Antrenman modunda botlar characters'a hiç eklenmiyor: eşik 2 kalırsa tur hiç
         // dönmez, sayaç işlemez ve tek atıştan sonra "turda bir yetenek" kilidi kalıcı olur.
         if (characters.Count < MinCharactersForTurnLoop) return;
 
-        // ── Manuel geçiş ─────────────────────────────────────────────────────
-        if (Input.GetKeyDown(nextTurnKey))
+        // The character died in its own turn. A shot still in the air ends first.
+        if (_turnOwnerGone && !ProjectileInFlight)
         {
-            // Online host yalnız KENDİ turunu pas geçebilir — eskiden Tab, sıra client'tayken de
-            // turu atlıyordu (host rakibin turunu keyfî kesebiliyordu). Offline hotseat'te sıra
-            // kimdeyse klavye zaten onda: eski davranış aynen korunur.
-            bool allowed = true;
-            if (IsSpawned)
-            {
-                var cur = characters[Mathf.Clamp(currentIndex, 0, characters.Count - 1)];
-                allowed = cur != null && NetworkManager.Singleton != null &&
-                          cur.OwnerClientId == NetworkManager.Singleton.LocalClientId;
-            }
-            if (allowed) EndTurnEarly();
+            NextTurn();
+            return;
         }
+
+        // ── Manuel geçiş ─────────────────────────────────────────────────────
+        // Only the player whose turn it is: not in the opponent's turn, and not in a bot's.
+        if (Input.GetKeyDown(nextTurnKey) && LocalPlayerHasTurn()) EndTurnEarly();
 
         // ── Otomatik zamanlayıcı (mermi uçuşu sırasında ve migration grace penceresinde dondurulur) ──
         if (!ProjectileInFlight && turnTimer > 0f && Time.time >= _migrationGraceUntil)
@@ -402,32 +454,19 @@ public partial class TurnManager : NetworkBehaviour
     {
         if (gameOver) return;
 
-        if (!IsSpawned)
-        {
-            if (characters != null && characters.Count >= MinCharactersForTurnLoop) EndTurnEarly();
-            return;
-        }
+        if (IsClientOnly) { RequestEndTurnServerRpc(); return; }
 
-        if (IsServer)
-        {
-            if (characters == null || characters.Count == 0) return;
-            var cur = characters[Mathf.Clamp(currentIndex, 0, characters.Count - 1)];
-            if (cur != null && NetworkManager.Singleton != null &&
-                cur.OwnerClientId == NetworkManager.Singleton.LocalClientId)
-                EndTurnEarly();
-            return;
-        }
-
-        RequestEndTurnServerRpc();
+        if (characters != null && characters.Count >= MinCharactersForTurnLoop && LocalPlayerHasTurn())
+            EndTurnEarly();
     }
 
     [ServerRpc(RequireOwnership = false)]
     private void RequestEndTurnServerRpc(ServerRpcParams rpcParams = default)
     {
-        if (gameOver || characters == null || characters.Count == 0) return;
-        var cur = characters[Mathf.Clamp(currentIndex, 0, characters.Count - 1)];
+        if (gameOver) return;
+        var cur = CurrentCharacter;
         // Yalnızca SIRADAKİ karakterin sahibi kendi turunu pas geçebilir.
-        if (cur == null || cur.OwnerClientId != rpcParams.Receive.SenderClientId) return;
+        if (cur == null || cur.HasNoPlayer || cur.OwnerClientId != rpcParams.Receive.SenderClientId) return;
         EndTurnEarly();
     }
 
@@ -439,7 +478,7 @@ public partial class TurnManager : NetworkBehaviour
     private void ActivateCharacter(int newIndex)
     {
         // 1) Önceki karakteri pasif hale getir
-        GravityBody oldGb = characters[currentIndex];
+        GravityBody oldGb = CurrentCharacter;
         if (oldGb != null)
         {
             var oldAb = oldGb.GetComponent<CharacterAbilities>();
@@ -453,6 +492,8 @@ public partial class TurnManager : NetworkBehaviour
         }
 
         _weaponConfirmed = false;
+        _pendingNextTurn = false;
+        _turnOwnerGone   = false;
 
         // 2) Yeni karakteri aktif et
         currentIndex = newIndex;
@@ -499,6 +540,7 @@ public partial class TurnManager : NetworkBehaviour
         {
             netTurnTimer.Value = turnTimer;
             netTurnDuration.Value = turnDuration;
+            netTurnOwner.Value = newGb != null ? newGb.NetworkObjectId : 0;
         }
 
         // ⏱ UI başlatma (ilk dolu gösterim)
@@ -510,13 +552,12 @@ public partial class TurnManager : NetworkBehaviour
     /// </summary>
     private void NextTurn()
     {
-        characters.RemoveAll(_isNull);
+        RemoveGone();
         if (CheckGameOver()) return;
         if (characters.Count < MinCharactersForTurnLoop) return;
 
-        // currentIndex sınır dışına çıkmış olabilir (ölüm sonrası)
-        currentIndex = Mathf.Clamp(currentIndex, 0, characters.Count - 1);
-        int nextIndex = (currentIndex + 1) % characters.Count;
+        // When the turn's owner died, currentIndex already is the next one in the order.
+        int nextIndex = (_turnOwnerGone ? currentIndex : currentIndex + 1) % characters.Count;
         ActivateCharacter(nextIndex);
     }
 
@@ -564,6 +605,21 @@ public partial class TurnManager : NetworkBehaviour
             if (gb != null) gb.isActive.Value = false;
 
         bool hasWinner = winningTeam != null && winningTeam.Count > 0;
+        if (IsSpawned && IsServer) netPlayersInMatch.Value = 0;
+
+        // The people of the winning team, dead or alive. A bot that won pays nobody.
+        var winners = new List<ulong>();
+        if (hasWinner)
+        {
+            int team = winningTeam[0].teamId.Value;
+            foreach (var gb in winningTeam)
+            {
+                if (gb.HasNoPlayer) continue;
+                winners.Add(gb.IsSpawned ? gb.OwnerClientId : 0);
+            }
+            foreach (var f in _fallen)
+                if (f.team == team && !f.nobody && !winners.Contains(f.owner)) winners.Add(f.owner);
+        }
         string winnerName = hasWinner
             ? string.Join(", ", winningTeam.ConvertAll(gb => gb.gameObject.name))
             : null;
@@ -581,30 +637,27 @@ public partial class TurnManager : NetworkBehaviour
             // host çift ödül alırdı, client ise hiçbir şey görmezdi). Takım modlarında kazanan
             // takımın TÜM üyelerinin OwnerClientId'si taşınır, her client kendi id'sinin listede
             // olup olmadığına bakarak "takımım kazandı mı"yı belirler.
-            ulong[] winnerClientIds = hasWinner
-                ? winningTeam.ConvertAll(gb => gb.OwnerClientId).ToArray()
-                : Array.Empty<ulong>();
             // Kadro sonuçtan ÖNCE gitmeli: her iki taraf da kupa bildirimini yaparken rakibinin
             // gerçek PlayerId'sini bilmek zorunda (bkz. TurnManager.Attestation).
             BroadcastRoster();
-            AnnounceMatchResultClientRpc(winnerClientIds, winnerName ?? "", matchDuration, _totalShots);
+            AnnounceMatchResultClientRpc(winners.ToArray(), !hasWinner, winnerName ?? "", matchDuration, _totalShots);
         }
         else
         {
-            // Offline hotseat: eski davranış — "biri/bir takım kazandıysa" kazanan akışı.
+            // Offline: the match is won when a person's team won it, not when a bot did.
             // Hotseat hiçbir zaman dereceli değildir.
-            FinishMatchLocally(hasWinner, winnerName, matchDuration, _totalShots, ranked: false);
+            FinishMatchLocally(winners.Count > 0, winnerName, matchDuration, _totalShots, ranked: false);
         }
     }
 
     [ClientRpc]
-    private void AnnounceMatchResultClientRpc(ulong[] winnerClientIds, string winnerName, float matchDuration, int totalShots)
+    private void AnnounceMatchResultClientRpc(ulong[] winnerClientIds, bool isDraw, string winnerName, float matchDuration,
+                                              int totalShots)
     {
         gameOver = true;
 
-        bool isDraw   = winnerClientIds == null || winnerClientIds.Length == 0;
         bool localWon = false;
-        if (!isDraw && NetworkManager.Singleton != null)
+        if (!isDraw && winnerClientIds != null && NetworkManager.Singleton != null)
         {
             ulong localId = NetworkManager.Singleton.LocalClientId;
             foreach (var id in winnerClientIds)
@@ -739,6 +792,7 @@ public partial class TurnManager : NetworkBehaviour
     public void RegisterPlayers(List<GravityBody> allPlayers)
     {
         if (allPlayers == null) return;
+        _turnOwnerGone = false;
         characters = new List<GravityBody>(allPlayers);
     }
 
@@ -746,6 +800,7 @@ public partial class TurnManager : NetworkBehaviour
     public void RegisterPlayers(List<GameObject> allPlayers)
     {
         if (allPlayers == null) return;
+        _turnOwnerGone = false;
         characters = new List<GravityBody>();
         foreach (var go in allPlayers)
         {
