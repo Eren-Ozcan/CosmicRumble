@@ -70,6 +70,7 @@ public class UIManager : MonoBehaviour
         else { Destroy(gameObject); return; }
 
         ApplyThemeColors();
+        ApplySlotIcons();
 
         // Skill event handlers
         _onSkillChangedHandler    = OnSkillChanged;
@@ -81,6 +82,22 @@ public class UIManager : MonoBehaviour
         _onShieldChangedHandler    = () => UpdateSlot(5);
 
         // End-game buttons are wired via Inspector OnClick — no AddListener needed here.
+    }
+
+    /// <summary>One icon set for all ten slots (Resources/UI/Icons/slot_0..9). A slot without a picture
+    /// keeps the one from the scene.</summary>
+    private void ApplySlotIcons()
+    {
+        for (int i = 0; i < filterImages.Length; i++)
+        {
+            var sprite = Resources.Load<Sprite>("UI/Icons/slot_" + i);
+            if (sprite == null || filterImages[i] == null) continue;
+            var icon = filterImages[i].transform.parent.GetComponent<Image>();
+            if (icon == null) continue;
+            icon.sprite = sprite;
+            icon.type   = Image.Type.Simple;
+            icon.preserveAspect = true;
+        }
     }
 
     /// <summary>Slot durum renklerini UI Kit paletine sabitler (sahnedeki eski değerleri ezer).</summary>
