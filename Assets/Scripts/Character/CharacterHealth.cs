@@ -1,4 +1,5 @@
 // Assets/Scripts/Character/CharacterHealth.cs
+using CosmicRumble.Achievements;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -61,6 +62,8 @@ public class CharacterHealth : NetworkBehaviour, IDamageable
     // Sağlık değiştiğinde dışarıya bildirmek için event
     public event System.Action<float> OnHealthChanged;
 
+    private float _takenRest;   // damage below one point, kept for the next hit
+
     // Kalkan durumu değiştiğinde dışarıya bildirmek için event (görsel senkron — tüm peer'larda tetiklenir)
     public event System.Action<bool> OnShieldedChanged;
 
@@ -104,7 +107,16 @@ public class CharacterHealth : NetworkBehaviour, IDamageable
 
         // Mevcut canı azalt, 0-maximum aralığında tut
         float newHealth = Mathf.Clamp(currentHealth.Value - finalDamage, 0f, maxHealth);
+        float taken   = currentHealth.Value - newHealth;
         currentHealth.Value = newHealth;
+
+        var body = GetComponent<GravityBody>();
+        _takenRest += taken;
+        int whole = Mathf.FloorToInt(_takenRest);
+        _takenRest -= whole;
+        if (whole > 0) PlayerCredit.Give(body, Credit.DamageTaken, whole);
+        int blocked = Mathf.RoundToInt(amount - finalDamage);
+        if (blocked > 0) PlayerCredit.Give(body, Credit.ShieldBlocked, blocked);
 
         // Offline hotseat'te NetworkVariable.OnValueChanged tetiklenmez (IsSpawned=false), event'i
         // burada da tetikle.

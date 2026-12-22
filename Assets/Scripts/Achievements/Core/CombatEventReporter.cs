@@ -8,6 +8,53 @@ namespace CosmicRumble.Achievements
     /// </summary>
     public static class CombatEventReporter
     {
+        private static string _weapon = "";
+        private static int    _pelletsLeft, _pelletsHit, _pellets;
+        private static float  _damageRest;
+        private static readonly System.Collections.Generic.HashSet<CharacterHealth> _targets =
+            new System.Collections.Generic.HashSet<CharacterHealth>();
+        // Who this attack killed: a second pellet hits the body as well.
+        private static readonly System.Collections.Generic.HashSet<CharacterHealth> _killed =
+            new System.Collections.Generic.HashSet<CharacterHealth>();
+        private static GravityBody _teleported;
+
+        /// <summary>A weapon was fired: the hits from here on belong to it.</summary>
+        public static void BeginAttack(string weaponId)
+        {
+            _weapon = weaponId ?? "";
+            _targets.Clear();
+            _killed.Clear();
+            _pellets = _pelletsLeft = _pelletsHit = 0;
+        }
+
+        /// <summary>The attack is one shotgun blast of this many pellets: one shot, not many.</summary>
+        public static void BeginVolley(int pellets)
+        {
+            _pellets = _pelletsLeft = pellets;
+            _pelletsHit = 0;
+        }
+
+        /// <summary>The character teleported: its next attack counts as the follow-up.</summary>
+        public static void NoteTeleport(GravityBody who) => _teleported = who;
+
+        /// <summary>A projectile is gone. The copies on clients report too and are ignored.</summary>
+        public static void ReportShot(bool hit)
+        {
+            if (_pelletsLeft > 0)
+            {
+                if (hit) _pelletsHit++;
+                if (--_pelletsLeft > 0) return;
+                hit = _pelletsHit > 0;
+                PlayerCredit.GiveShooter(Credit.Volley, _pelletsHit == _pellets ? 1 : 0);
+            }
+            if (_weapon == "weapon_rpg")     PlayerCredit.GiveShooter(Credit.RpgTargets, _targets.Count);
+            if (_weapon == "weapon_grenade") PlayerCredit.GiveShooter(Credit.GrenadeTargets, _targets.Count);
+            PlayerCredit.GiveShooter(Credit.Shot, hit ? 1 : 0);
+            _targets.Clear();
+            var tm = TurnManager.Instance;
+            if (tm != null && _teleported == tm.LastShooter) _teleported = null;
+        }
+
         /// <summary>
         /// Ayrık bir isabeti (hasar + varsa headshot + hedef kimliği + varsa öldürme) raporlar.
         /// impactPoint dünya koordinatında olmalı. Çağrı sırası önemli: her çağıran zaten
@@ -16,57 +63,47 @@ namespace CosmicRumble.Achievements
         /// </summary>
         public static void ReportHit(IDamageable target, float amount, Vector2 impactPoint)
         {
-            AchievementEvents.FireDamageDealt(Mathf.Max(0, Mathf.RoundToInt(amount)));
+            if (!(target is CharacterHealth ch)) return;
 
-            if (target is CharacterHealth ch)
+            var shooter  = TurnManager.Instance != null ? TurnManager.Instance.LastShooter : null;
+            var victim   = ch.GetComponent<GravityBody>();
+            bool friendly = shooter != null && victim != null && shooter.teamId.Value == victim.teamId.Value;
+            bool dead     = ch.GetCurrentHealth() <= 0f;
+
+            // Takım arkadaşına ya da kendine isabet "rakip" sayan başarımları şişirmemeli.
+            if (!friendly)
             {
-                if (IsHeadshot(ch.transform, impactPoint))
-                    AchievementEvents.FireHeadshotLanded();
-
-                // Takım modlarında (2v2 vb.) dostane ateş veya kendine isabet "farklı rakip"
-                // sayan başarımları (HERKESE_MEYDAN, SOSYAL_KELEBEK, INTIKAM'ın hedef ataması)
-                // şişirmemeli — hasar/headshot istatistikleri bundan etkilenmez, sadece kimlik
-                // bazlı event'ler atlanır.
-                if (!IsFriendlyFire(ch))
-                {
-                    AchievementEvents.FireDamagedTarget(ch.gameObject.name);
-                    if (ch.GetCurrentHealth() <= 0f)
-                        AchievementEvents.FirePlayerDefeated(ch.gameObject.name);
-                }
-
-                // INTIKAM: "beni kim öldürdü" — maçın nihai kazananı DEĞİL, doğrudan öldürücü
-                // darbeyi vuran kişi (FFA/takım modlarında bunlar farklı kişiler olabilir).
-                // Dostane ateş/kendine isabet de dahil raporlanır (kim öldürdüğü her zaman
-                // doğru olmalı); AchievementTracker kendi karakterimiz mi diye ayrıca süzer.
-                if (ch.GetCurrentHealth() <= 0f)
-                {
-                    var shooter = TurnManager.Instance != null ? TurnManager.Instance.CurrentShooter : null;
-                    if (shooter != null)
-                        AchievementEvents.FireDefeatedBy(ch.gameObject.name, shooter.gameObject.name);
-                }
+                PlayerCredit.GiveShooter(Credit.Damage, Mathf.Max(0, Mathf.RoundToInt(amount)));
+                if (IsHeadshot(ch.transform, impactPoint)) PlayerCredit.GiveShooter(Credit.Headshot);
+                if (_weapon == "weapon_pistol") PlayerCredit.GiveShooter(Credit.PistolHit);
+                if (shooter != null && _teleported == shooter) PlayerCredit.GiveShooter(Credit.TeleportHit);
+                PlayerCredit.GiveShooter(Credit.DamagedTarget, 0, ch.gameObject.name);
+                if (dead && _killed.Add(ch)) PlayerCredit.GiveShooter(Credit.Defeated, 0, ch.gameObject.name);
+                _targets.Add(ch);
             }
+
+            // INTIKAM: "beni kim öldürdü" — maçın nihai kazananı DEĞİL, öldürücü darbeyi vuran kişi.
+            if (dead && shooter != null && shooter != victim)
+                PlayerCredit.Give(victim, Credit.DefeatedBy, 0, shooter.gameObject.name);
         }
 
-        /// <summary>Şu an ateş eden karakter (TurnManager.CurrentShooter) hedefle aynı takımdaysa
-        /// (takım arkadaşı ya da kendine isabet) true. Atıcı ya da hedefin teamId'si bilinmiyorsa
-        /// (offline kenar durumu) dostane ateş SAYILMAZ — eski davranış (her isabet raporlanır)
-        /// korunur, takımsız modlarda (Duel1v1/Ffa) zaten her karakterin kendi tekil teamId'si
-        /// olduğu için bu kontrol yalnızca gerçek öz-isabette devreye girer.</summary>
-        static bool IsFriendlyFire(CharacterHealth target)
+        /// <summary>Sürekli hasar (DoT) için. Adım başına birden az hasar düşer: biriktirilir.</summary>
+        /// <param name="shooter">Whose effect it is: somebody else may have fired since.</param>
+        public static void ReportDamage(IDamageable target, float amount, GravityBody shooter)
         {
-            var shooter = TurnManager.Instance != null ? TurnManager.Instance.CurrentShooter : null;
-            if (shooter == null) return false;
-
-            var targetGb = target.GetComponent<GravityBody>();
-            if (targetGb == null) return false;
-
-            return shooter.teamId.Value == targetGb.teamId.Value;
-        }
-
-        /// <summary>Konum bilgisi olmayan sürekli hasar (DoT vb.) için — headshot kontrolü yapmaz.</summary>
-        public static void ReportDamage(float amount)
-        {
-            AchievementEvents.FireDamageDealt(Mathf.Max(0, Mathf.RoundToInt(amount)));
+            if (shooter == null || !(target is CharacterHealth ch)) return;
+            var victim = ch.GetComponent<GravityBody>();
+            if (victim == null || victim.teamId.Value == shooter.teamId.Value) return;
+            if (ch.GetCurrentHealth() <= 0f && _killed.Add(ch))
+            {
+                PlayerCredit.Give(shooter, Credit.Defeated, 0, ch.gameObject.name);
+                PlayerCredit.Give(victim, Credit.DefeatedBy, 0, shooter.gameObject.name);
+            }
+            _damageRest += Mathf.Max(0f, amount);
+            int whole = Mathf.FloorToInt(_damageRest);
+            if (whole == 0) return;
+            _damageRest -= whole;
+            PlayerCredit.Give(shooter, Credit.Damage, whole);
         }
 
         // "Head" = karakterin transform.up ekseninde üst yarısı. GravityBody, transform.up'ı her zaman

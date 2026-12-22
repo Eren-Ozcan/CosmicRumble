@@ -1,4 +1,5 @@
-﻿using Unity.Netcode;
+﻿using CosmicRumble.Achievements;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -88,20 +89,21 @@ public abstract class AbilityBase : NetworkBehaviour, IAbilitySelectable, ICoold
     /// </summary>
     protected void AnnounceFire(string sfxId, string achievementId, bool isWeapon)
     {
+        CombatEventReporter.BeginAttack(achievementId);
         if (IsSpawned)
         {
             if (IsServer) FireFxClientRpc(sfxId ?? "", achievementId ?? "", isWeapon);
         }
         else
         {
-            ApplyFireFx(sfxId, achievementId, isWeapon, creditLocalPlayer: true);
+            ApplyFireFx(sfxId, achievementId, isWeapon, creditLocalPlayer: gravityBody == null || !gravityBody.isBot);
         }
     }
 
     [ClientRpc]
     private void FireFxClientRpc(string sfxId, string achievementId, bool isWeapon)
     {
-        ApplyFireFx(sfxId, achievementId, isWeapon, creditLocalPlayer: IsOwner);
+        ApplyFireFx(sfxId, achievementId, isWeapon, creditLocalPlayer: IsOwner && !gravityBody.isBot);
     }
 
     private void ApplyFireFx(string sfxId, string achievementId, bool isWeapon, bool creditLocalPlayer)

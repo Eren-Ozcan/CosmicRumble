@@ -177,6 +177,7 @@ public class BatHammerSkill : AbilityBase
     {
         float finalForce = knockbackForce * Mathf.Clamp01(power01);
         int affected = 0;
+        TurnManager.NoteAttacker(gravityBody);
 
         foreach (var t in targets)
         {
@@ -188,6 +189,9 @@ public class BatHammerSkill : AbilityBase
             if (t.gravityBody != null) t.gravityBody.ApplyForce(force, ForceMode2D.Impulse);
             else t.rb.AddForce(force, ForceMode2D.Impulse);
 
+            if (t.gravityBody != null && t.gravityBody.teamId.Value != gravityBody.teamId.Value)
+                StartCoroutine(WatchVictim(t.gravityBody));
+
             affected++;
 #if UNITY_EDITOR
             Debug.Log($"[BatHammer] Knockback ({finalForce:F2}) -> {t.rb.name}");
@@ -195,6 +199,35 @@ public class BatHammerSkill : AbilityBase
         }
 
         return affected;
+    }
+
+    // Follows a hit enemy for the two bat achievements: thrown off its planet, thrown into another.
+    private System.Collections.IEnumerator WatchVictim(GravityBody victim)
+    {
+        Vector2 start = victim.transform.position;
+        var near = new HashSet<GravityBody>(NearVictim(victim));
+        bool off = false, chain = false;
+        for (float t = 0f; t < 4f && victim != null && !(off && chain); t += 0.1f)
+        {
+            yield return new WaitForSeconds(0.1f);
+            if (victim == null) yield break;
+            if (!off && !victim.IsGrounded && Vector2.Distance(start, victim.transform.position) > 3f)
+            {
+                off = true;
+                PlayerCredit.Give(gravityBody, Credit.KnockOff);
+            }
+            if (chain) continue;
+            foreach (var other in NearVictim(victim))
+                if (!near.Contains(other) && other.teamId.Value != gravityBody.teamId.Value) chain = true;
+            if (chain) PlayerCredit.Give(gravityBody, Credit.KnockChain);
+        }
+    }
+
+    private static IEnumerable<GravityBody> NearVictim(GravityBody victim)
+    {
+        foreach (var hit in Physics2D.OverlapCircleAll(victim.transform.position, 0.8f))
+            if (hit.attachedRigidbody != null && hit.attachedRigidbody.TryGetComponent<GravityBody>(out var other) && other != victim)
+                yield return other;
     }
 
     // ----------------- ÖN İZLEME (doldurulmuş koni mesh) -----------------

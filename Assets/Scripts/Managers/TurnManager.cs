@@ -127,6 +127,21 @@ public partial class TurnManager : NetworkBehaviour
     /// için bir sonraki atışa kadar değişmez). CombatEventReporter'ın dostane ateş filtresi için.</summary>
     public GravityBody CurrentShooter => _currentShooter;
 
+    /// <summary>Who fired last. Unlike <see cref="CurrentShooter"/> it stays until the next shot, so
+    /// late effects (a black hole, a despawned bullet) still know whose they are.</summary>
+    public GravityBody LastShooter { get; private set; }
+
+    /// <summary>The last shooter had less health than every enemy when the shot was fired.</summary>
+    private bool _shotAsUnderdog;
+
+    /// <summary>For effects without a projectile (bat).</summary>
+    public static void NoteAttacker(GravityBody who)
+    {
+        if (Instance == null) return;
+        Instance.LastShooter     = who;
+        Instance._shotAsUnderdog = who != null && Instance.IsUnderdog(who);
+    }
+
     // Clients do not get the character list: they read who plays and how many started from here.
     private readonly NetworkVariable<ulong> netTurnOwner =
         new NetworkVariable<ulong>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -179,8 +194,24 @@ public partial class TurnManager : NetworkBehaviour
         if (gb != null)
         {
             Instance._currentShooter = gb;
+            Instance.LastShooter     = gb;
+            Instance._shotAsUnderdog = Instance.IsUnderdog(gb);
             gb.isActive.Value = false;
         }
+    }
+
+    private bool IsUnderdog(GravityBody who)
+    {
+        if (!who.TryGetComponent<CharacterHealth>(out var mine)) return false;
+        bool enemies = false;
+        foreach (var gb in characters)
+        {
+            if (_isGone(gb) || gb.teamId.Value == who.teamId.Value) continue;
+            if (!gb.TryGetComponent<CharacterHealth>(out var other)) continue;
+            enemies = true;
+            if (other.GetCurrentHealth() <= mine.GetCurrentHealth()) return false;
+        }
+        return enemies;
     }
 
     /// <summary>ProjectileBase'in tüm imha yolları tarafından çağrılır.</summary>
@@ -279,7 +310,14 @@ public partial class TurnManager : NetworkBehaviour
 
         // Before anything reads the planets: explosions and spawns refer to this map.
         if (IsServer) netMapIndex.Value = MatchMap.CurrentIndex;
-        else          MatchMap.Apply(netMapIndex.Value);
+        else
+        {
+            MatchMap.Apply(netMapIndex.Value);
+            // The counters of a match start again on every machine, not only on the host's.
+            netPlayersInMatch.OnValueChanged += (_, _) => StartCountingOnClient();
+            netMatchId.OnValueChanged        += (_, _) => StartCountingOnClient();
+            StartCountingOnClient();
+        }
 
         // Reconnect kimlik doğrulaması: her client (ilk bağlantı + rejoin) game sahnesine
         // senkronize olunca kendi UGS PlayerId'sini server'a bildirir. NetworkPlayerSpawner,
@@ -292,6 +330,18 @@ public partial class TurnManager : NetworkBehaviour
             catch { /* UGS oturumu yoksa (Editor testleri) kimlik bildirilmez */ }
             if (!string.IsNullOrEmpty(ugsId)) SubmitIdentityServerRpc(ugsId);
         }
+    }
+
+    // The match whose counters run on this machine. Static: a player who drops out and comes back
+    // gets a new TurnManager, but it is the same match and the damage taken so far still counts.
+    private static string _countedMatch;
+
+    /// <summary>The two values arrive in no fixed order, so both report here.</summary>
+    private void StartCountingOnClient()
+    {
+        if (IsServer || netPlayersInMatch.Value <= 0 || MatchId.Length == 0 || MatchId == _countedMatch) return;
+        _countedMatch = MatchId;
+        AchievementEvents.FirePlayerCountInMatch(netPlayersInMatch.Value);
     }
 
     [ServerRpc(RequireOwnership = false)]
@@ -616,9 +666,12 @@ public partial class TurnManager : NetworkBehaviour
             {
                 if (gb.HasNoPlayer) continue;
                 winners.Add(gb.IsSpawned ? gb.OwnerClientId : 0);
+                if (gb.TryGetComponent<CharacterHealth>(out var health) && health.GetCurrentHealth() <= 1f)
+                    PlayerCredit.Give(gb, Credit.LastBreath);
             }
             foreach (var f in _fallen)
                 if (f.team == team && !f.nobody && !winners.Contains(f.owner)) winners.Add(f.owner);
+            if (_shotAsUnderdog && winningTeam.Contains(LastShooter)) PlayerCredit.Give(LastShooter, Credit.Underdog);
         }
         string winnerName = hasWinner
             ? string.Join(", ", winningTeam.ConvertAll(gb => gb.gameObject.name))
@@ -640,19 +693,20 @@ public partial class TurnManager : NetworkBehaviour
             // Kadro sonuçtan ÖNCE gitmeli: her iki taraf da kupa bildirimini yaparken rakibinin
             // gerçek PlayerId'sini bilmek zorunda (bkz. TurnManager.Attestation).
             BroadcastRoster();
-            AnnounceMatchResultClientRpc(winners.ToArray(), !hasWinner, winnerName ?? "", matchDuration, _totalShots);
+            AnnounceMatchResultClientRpc(winners.ToArray(), !hasWinner, winnerName ?? "", matchDuration,
+                                         _totalShots, _turnNumber);
         }
         else
         {
             // Offline: the match is won when a person's team won it, not when a bot did.
             // Hotseat hiçbir zaman dereceli değildir.
-            FinishMatchLocally(winners.Count > 0, winnerName, matchDuration, _totalShots, ranked: false);
+            FinishMatchLocally(winners.Count > 0, winnerName, matchDuration, _totalShots, _turnNumber, ranked: false);
         }
     }
 
     [ClientRpc]
     private void AnnounceMatchResultClientRpc(ulong[] winnerClientIds, bool isDraw, string winnerName, float matchDuration,
-                                              int totalShots)
+                                              int totalShots, int turns)
     {
         gameOver = true;
 
@@ -678,15 +732,28 @@ public partial class TurnManager : NetworkBehaviour
         }
 
         FinishMatchLocally(localWon, string.IsNullOrEmpty(winnerName) ? null : winnerName,
-                           matchDuration, totalShots, ranked && !isDraw);
+                           matchDuration, totalShots, turns, ranked && !isDraw);
     }
+
+    /// <summary>Tells one player about something they earned, see <see cref="PlayerCredit"/>.</summary>
+    public void SendCredit(ulong clientId, Credit kind, int amount, string id)
+    {
+        if (!IsSpawned || !IsServer) return;
+        CreditClientRpc(kind, amount, id ?? "", new ClientRpcParams
+            { Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } } });
+    }
+
+    [ClientRpc]
+    private void CreditClientRpc(Credit kind, int amount, string id, ClientRpcParams rpcParams = default)
+        => PlayerCredit.Apply(kind, amount, id);
 
     /// <summary>
     /// Maç sonu yerel işlemleri: başarım event'leri, ses, XP/Gold/sandık ödülleri ve game-over
     /// ekranı. Offline'da server yolundan, online'da her makinede kendi RPC'sinden çağrılır.
     /// </summary>
-    private void FinishMatchLocally(bool isWinner, string winnerName, float matchDuration, int totalShots, bool ranked)
+    private void FinishMatchLocally(bool isWinner, string winnerName, float matchDuration, int totalShots, int turns, bool ranked)
     {
+        AchievementEvents.FireTurnCompleted(turns);
         AchievementEvents.FireMatchCompleted(totalShots);
         if (isWinner) AchievementEvents.FireMatchWon();
         else          AchievementEvents.FireMatchLost(winnerName);

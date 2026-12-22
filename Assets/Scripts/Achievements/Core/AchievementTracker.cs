@@ -12,22 +12,6 @@ namespace CosmicRumble.Achievements
     {
         public static AchievementTracker Instance { get; private set; }
 
-        // ── Cumulative counters (persist across sessions via AchievementManager progress) ──
-        private long _totalMatchesWon;
-        private long _totalMatchesPlayed;
-        private long _totalDamageDealt;
-        private long _totalDamageTaken;
-        private long _totalShotsFired;
-        private long _totalShotsHit;
-        private long _totalHeadshots;
-        private long _totalPlanetsDestroyed;
-        private long _totalBlackHolePulls;
-        private long _totalRpgShots;
-        private long _totalGrenadeShots;
-        private long _totalTeleportUses;
-        private long _shieldBlockedDamage;
-        private long _totalDuelWins;
-
         // ── Per-match state ──
         private int  _matchShotsFired;
         private int  _matchShotsHit;
@@ -85,6 +69,10 @@ namespace CosmicRumble.Achievements
             AchievementEvents.OnPlanetChangedViaJump+= HandlePlanetChangedViaJump;
             AchievementEvents.OnTeleportKill        += HandleTeleportKill;
             AchievementEvents.OnShieldBlocked       += HandleShieldBlocked;
+            AchievementEvents.OnPistolHit           += HandlePistolHit;
+            AchievementEvents.OnBombHitPlanet       += HandleBombHitPlanet;
+            AchievementEvents.OnWonAtLastBreath     += HandleLastBreath;
+            AchievementEvents.OnWonAsUnderdog       += HandleUnderdog;
         }
 
         private void Unsubscribe()
@@ -118,6 +106,10 @@ namespace CosmicRumble.Achievements
             AchievementEvents.OnPlanetChangedViaJump-= HandlePlanetChangedViaJump;
             AchievementEvents.OnTeleportKill        -= HandleTeleportKill;
             AchievementEvents.OnShieldBlocked       -= HandleShieldBlocked;
+            AchievementEvents.OnPistolHit           -= HandlePistolHit;
+            AchievementEvents.OnBombHitPlanet       -= HandleBombHitPlanet;
+            AchievementEvents.OnWonAtLastBreath     -= HandleLastBreath;
+            AchievementEvents.OnWonAsUnderdog       -= HandleUnderdog;
         }
 
         // ── Public reset called by TurnManager at match start ────────────────
@@ -130,6 +122,7 @@ namespace CosmicRumble.Achievements
             _matchTeleportUses        = 0;
             _matchShieldBlocks        = 0;
             _matchPlayerCount         = 0;
+            PlayerCredit.ChangedPlanet = false;
             _consecutiveShotgunVictims = 0;
             _weaponsUsedInMatch.Clear();
             _abilitiesUsedInMatch.Clear();
@@ -140,16 +133,14 @@ namespace CosmicRumble.Achievements
 
         private void HandleMatchWon()
         {
-            _totalMatchesWon++;
-            _totalMatchesPlayed++;
             var am = AchievementManager.Instance;
             if (am == null) return;
 
-            am.UpdateProgress("FIRST_BLOOD",    (int)_totalMatchesWon);
-            am.UpdateProgress("VETERAN_10",     (int)_totalMatchesWon);
-            am.UpdateProgress("SAVAS_MAKINESI", (int)_totalMatchesWon);
-            am.UpdateProgress("EFSANE",         (int)_totalMatchesWon);
-            am.UpdateProgress("COSMIC_100",     (int)_totalMatchesWon);
+            am.UnlockAchievement("FIRST_BLOOD");   // no counter: progress alone never opened it
+            am.Advance("VETERAN_10",     1);
+            am.Advance("SAVAS_MAKINESI", 1);
+            am.Advance("EFSANE",         1);
+            am.Advance("COSMIC_100",     1);
 
             if (_matchDamageTaken == 0)
                 am.UnlockAchievement("FLAWLESS");
@@ -161,10 +152,7 @@ namespace CosmicRumble.Achievements
                 am.UnlockAchievement("SAMPIYONLAR");
 
             if (_matchPlayerCount == 2)
-            {
-                _totalDuelWins++;
-                am.UpdateProgress("DUELLO_SAMPIYONU", (int)_totalDuelWins);
-            }
+                am.Advance("DUELLO_SAMPIYONU", 1);
 
             if (_weaponsUsedInMatch.Count >= 5)
                 am.UnlockAchievement("TAM_CEPHANE");
@@ -175,9 +163,6 @@ namespace CosmicRumble.Achievements
             if (_matchShieldBlocks >= 3)
                 am.UnlockAchievement("KALKAN_DUVARI");
 
-            if (_matchShotsFired >= 30)
-                am.UpdateProgress("TETIKCI", _matchShotsFired);
-
             // Accuracy: min 10 shots, >= 80% hit
             if (_matchShotsFired >= 10)
             {
@@ -187,10 +172,10 @@ namespace CosmicRumble.Achievements
         }
 
         private const string RevengeTargetPrefKey = "cr_intikam_target";
+        private const string OpponentsPrefKey     = "cr_opponents";
 
         private void HandleMatchLost(string winnerName)
         {
-            _totalMatchesPlayed++;
             // INTIKAM'ın hedef ataması artık burada değil, HandleDefeatedBy'da — maçın nihai
             // kazananı FFA/takım modlarında "beni öldüren kişi" ile aynı olmayabilir (bkz. o
             // metodun yorumu). 1v1'de ikisi zaten hep aynı kişiye denk gelir, davranış değişmez.
@@ -210,89 +195,71 @@ namespace CosmicRumble.Achievements
 
         private void HandleDamageDealt(int amount)
         {
-            _totalDamageDealt += amount;
             var am = AchievementManager.Instance;
             if (am == null) return;
-            am.UpdateProgress("DAMAGE_1K",   (int)Mathf.Min(_totalDamageDealt, int.MaxValue));
-            am.UpdateProgress("DAMAGE_50K",  (int)Mathf.Min(_totalDamageDealt, int.MaxValue));
-            am.UpdateProgress("DAMAGE_250K", (int)Mathf.Min(_totalDamageDealt, int.MaxValue));
+            am.Advance("DAMAGE_1K",   amount);
+            am.Advance("DAMAGE_50K",  amount);
+            am.Advance("DAMAGE_250K", amount);
         }
 
         private void HandleDamageTaken(int amount)
         {
             _matchDamageTaken   += amount;
-            _totalDamageTaken   += amount;
-            var am = AchievementManager.Instance;
-            if (am == null) return;
-            am.UpdateProgress("SAGLAMDURUG", (int)Mathf.Min(_totalDamageTaken, int.MaxValue));
+            AchievementManager.Instance?.Advance("SAGLAMDURUG", amount);
         }
 
         private void HandleWeaponUsed(string weaponId)
         {
+            if (PlayerCredit.InTraining) return;
             _weaponsUsedInMatch.Add(weaponId);
             var am = AchievementManager.Instance;
             if (am == null) return;
 
-            if (weaponId == "weapon_pistol")
-            {
-                am.UpdateProgress("TABANCALI", (int)(am.GetProgress("TABANCALI") + 1));
-            }
-            else if (weaponId == "weapon_rpg")
-            {
-                _totalRpgShots++;
-                am.UpdateProgress("PATLAMA_UZMANI", (int)_totalRpgShots);
-            }
-            else if (weaponId == "weapon_grenade")
-            {
-                _totalGrenadeShots++;
-                am.UpdateProgress("PIM_CEKICI", (int)_totalGrenadeShots);
-            }
+            if (weaponId == "weapon_rpg")          am.Advance("PATLAMA_UZMANI", 1);
+            else if (weaponId == "weapon_grenade") am.Advance("PIM_CEKICI", 1);
         }
+
+        private void HandlePistolHit()     => AchievementManager.Instance?.Advance("TABANCALI", 1);
+        private void HandleBombHitPlanet() => AchievementManager.Instance?.UnlockAchievement("BOMBA_IMHA");
+        private void HandleLastBreath()    => AchievementManager.Instance?.UnlockAchievement("SON_NEFES");
+        private void HandleUnderdog()      => AchievementManager.Instance?.UnlockAchievement("UNDERDOG");
 
         private void HandleAbilityUsed(string abilityId)
         {
+            if (PlayerCredit.InTraining) return;
             _abilitiesUsedInMatch.Add(abilityId);
 
             if (abilityId == "skill_teleport")
             {
                 _matchTeleportUses++;
-                _totalTeleportUses++;
             }
         }
 
         private void HandleHeadshot()
         {
-            _totalHeadshots++;
-            AchievementManager.Instance?.UpdateProgress("KESKIN_NISANCI", (int)_totalHeadshots);
+            AchievementManager.Instance?.Advance("KESKIN_NISANCI", 1);
         }
 
         private void HandleMatchCompleted(int shots)
         {
-            _matchShotsFired = shots;
-            var am = AchievementManager.Instance;
-            if (am == null) return;
-            am.UpdateProgress("GALAKSI_TAMIRCISI", (int)_totalMatchesPlayed);
+            // "shots" counts everybody's; the own ones are in _matchShotsFired.
+            AchievementManager.Instance?.Advance("GALAKSI_TAMIRCISI", 1);
         }
 
         private void HandlePlanetDestroyed()
         {
-            _totalPlanetsDestroyed++;
-            AchievementManager.Instance?.UpdateProgress("GEZEGEN_KATILI", (int)_totalPlanetsDestroyed);
+            AchievementManager.Instance?.Advance("GEZEGEN_KATILI", 1);
         }
 
         private void HandleShotFired(bool isHit)
         {
-            _totalShotsFired++;
             _matchShotsFired++;
-            if (isHit)
-            {
-                _totalShotsHit++;
-                _matchShotsHit++;
-            }
+            if (isHit) _matchShotsHit++;
             var am = AchievementManager.Instance;
             if (am == null) return;
-            am.UpdateProgress("SHOTS_100", (int)_totalShotsFired);
-            am.UpdateProgress("SHOTS_1K",  (int)_totalShotsFired);
+            am.Advance("SHOTS_100", 1);
+            am.Advance("SHOTS_1K",  1);
+            if (_matchShotsFired > am.GetProgress("TETIKCI")) am.UpdateProgress("TETIKCI", _matchShotsFired);
         }
 
         private void HandleTurnCompleted(int turnCount)
@@ -302,13 +269,25 @@ namespace CosmicRumble.Achievements
 
         private void HandlePlayerCount(int count)
         {
+            ResetMatchState();   // a new match: nothing of the last one counts
             _matchPlayerCount = count;
         }
 
         private void HandlePlayerDefeated(string playerId)
         {
-            _uniqueOpponents.Add(playerId);
-            AchievementManager.Instance?.UpdateProgress("SOSYAL_KELEBEK", _uniqueOpponents.Count);
+            if (AchievementManager.Instance != null && !AchievementManager.Instance.IsUnlocked("SOSYAL_KELEBEK"))
+            {
+                if (_uniqueOpponents.Count == 0)
+                    _uniqueOpponents.UnionWith(PlayerPrefs.GetString(OpponentsPrefKey, "").Split('\n'));
+                _uniqueOpponents.Remove("");
+                if (_uniqueOpponents.Add(playerId))
+                {
+                    PlayerPrefs.SetString(OpponentsPrefKey, string.Join("\n", _uniqueOpponents));
+                    PlayerPrefs.Save();
+                }
+                AchievementManager.Instance.UpdateProgress("SOSYAL_KELEBEK",
+                    Mathf.Max(AchievementManager.Instance.GetProgress("SOSYAL_KELEBEK"), _uniqueOpponents.Count));
+            }
 
             // INTIKAM: az önce yendiğimiz kişi, önceki maçta bizi yenen kişiyle aynıysa tetiklenir.
             if (playerId == PlayerPrefs.GetString(RevengeTargetPrefKey, ""))
@@ -334,6 +313,7 @@ namespace CosmicRumble.Achievements
         public static void ForgetLocalCounters(System.Collections.Generic.IEnumerable<string> friendIds)
         {
             PlayerPrefs.DeleteKey(RevengeTargetPrefKey);
+            PlayerPrefs.DeleteKey(OpponentsPrefKey);
             foreach (string id in friendIds) PlayerPrefs.DeleteKey(FriendMatchCountPrefPrefix + id);
         }
 
@@ -381,10 +361,9 @@ namespace CosmicRumble.Achievements
 
         private void HandleBlackHolePulled(int count)
         {
-            _totalBlackHolePulls += count;
             var am = AchievementManager.Instance;
             if (am == null) return;
-            am.UpdateProgress("OLAY_UFKU", (int)_totalBlackHolePulls);
+            am.Advance("OLAY_UFKU", count);
             if (count >= 3)
                 am.UnlockAchievement("KARA_DELIK_USTASI");
         }
@@ -446,8 +425,7 @@ namespace CosmicRumble.Achievements
         private void HandleShieldBlocked(int amount)
         {
             _matchShieldBlocks++;
-            _shieldBlockedDamage += amount;
-            AchievementManager.Instance?.UpdateProgress("DOKUNULMAZ", (int)_shieldBlockedDamage);
+            AchievementManager.Instance?.Advance("DOKUNULMAZ", amount);
         }
     }
 }

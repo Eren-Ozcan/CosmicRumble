@@ -133,9 +133,27 @@ namespace CosmicRumble.Achievements
             }
 
             OnAchievementUnlocked?.Invoke(def);
+            CheckAllOthers();
 #if UNITY_EDITOR
             Debug.Log($"[AchievementManager] Unlocked: {def.displayName}");
 #endif
+        }
+
+        /// <summary>Adds to the saved progress. The save is the counter: one kept in memory started at
+        /// zero with every launch and pulled the progress back.</summary>
+        public void Advance(string id, int by)
+        {
+            if (by > 0 && !IsUnlocked(id)) UpdateProgress(id, (int)Math.Min((long)GetProgress(id) + by, int.MaxValue));
+        }
+
+        private const string AllOthersId = "GALAKSININ_EFSANESI";
+
+        private void CheckAllOthers()
+        {
+            if (_db == null || IsUnlocked(AllOthersId)) return;
+            foreach (var def in _db.allAchievements)
+                if (def != null && def.achievementId != AllOthersId && !IsUnlocked(def.achievementId)) return;
+            UnlockAchievement(AllOthersId);
         }
 
         public void UpdateProgress(string id, int value)

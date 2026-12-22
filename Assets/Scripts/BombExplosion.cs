@@ -63,6 +63,7 @@ public class BombExplosion : MonoBehaviour
             if (hit.TryGetComponent<DestructiblePlanet>(out var dp))
             {
                 dp.ExplodeWithForce(explosionPos, explosionRadius, explosionForce);
+                PlayerCredit.GiveShooter(Credit.BombOnPlanet);
             }
 
             // Fiziksel itme (Impulse)
@@ -93,7 +94,7 @@ public class BombExplosion : MonoBehaviour
             Instantiate(explosionEffectPrefab, explosionPos, Quaternion.identity);
         }
 
-        AchievementEvents.FireShotFired(hitAny);
+        CombatEventReporter.ReportShot(hitAny);
 
         // Bombayı yok et — client'ta yalnız görsel olarak kapatılır, gerçek yok etme server'ın
         // despawn'ıyla gelir (bkz. NetworkPhysicsGuard.DespawnOrDestroy).

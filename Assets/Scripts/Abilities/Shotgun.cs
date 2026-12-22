@@ -117,6 +117,7 @@ public class Shotgun : AbilityBase
 
         TurnManager.Instance?.RegisterShot();
         AnnounceFire("weapon_shotgun_fire", "weapon_shotgun", isWeapon: true);
+        CosmicRumble.Achievements.CombatEventReporter.BeginVolley(pelletCount);
 
         for (int i = 0; i < pelletCount; i++)
         {

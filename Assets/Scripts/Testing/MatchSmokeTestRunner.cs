@@ -573,6 +573,9 @@ public class MatchSmokeTestRunner : MonoBehaviour
             Check(goldAfter > goldBefore, "Gold hesaba gecti (" + goldBefore + " -> " + goldAfter + ")");
         }
 
+        var achievements = CosmicRumble.Achievements.AchievementManager.Instance;
+        Check(achievements != null && achievements.IsUnlocked("FIRST_BLOOD"), "a won match opens First Blood");
+
         // OK -> maç sonu menüsü: oyuncunun menuye donebildigi tek yol bu.
         var okBtn = FindButton("btn_ok") ?? FindButton("OKButton");
         if (okBtn != null)
@@ -637,6 +640,20 @@ public class MatchSmokeTestRunner : MonoBehaviour
             Check((int)left.GetValue(planet) < before, "the bomb dug a hole (" + (before - (int)left.GetValue(planet)) + " pixels)");
         }
 
+        // Counters go on from the saved value, and only a person's hits count.
+        var am = CosmicRumble.Achievements.AchievementManager.Instance;
+        if (am != null && !am.IsUnlocked("DAMAGE_250K"))
+        {
+            var bot = tm.characters.Find(gb => gb != null && gb.isBot);
+            int start = am.GetProgress("DAMAGE_250K");
+            TurnManager.NoteAttacker(bot);
+            CosmicRumble.Achievements.PlayerCredit.GiveShooter(CosmicRumble.Achievements.Credit.Damage, 5);
+            Check(am.GetProgress("DAMAGE_250K") == start, "a bot's damage is not the player's");
+            TurnManager.NoteAttacker(human);
+            CosmicRumble.Achievements.PlayerCredit.GiveShooter(CosmicRumble.Achievements.Credit.Damage, 5);
+            Check(am.GetProgress("DAMAGE_250K") == start + 5, "the player's damage adds to the saved counter");
+        }
+
         if (tm.CurrentCharacter == human) tm.RequestEndTurn();
         yield return WaitForTurn(true);
         var dying = tm.CurrentCharacter;
@@ -648,7 +665,19 @@ public class MatchSmokeTestRunner : MonoBehaviour
 
         if (tm.characters.Count < 3) { Fail("needs three characters for the turn order"); yield break; }
         var next = tm.characters[(tm.characters.IndexOf(dying) + 1) % tm.characters.Count];
-        dying.GetComponent<CharacterHealth>().TakeDamage(99999f);
+        // Killed by the second pellet of a blast: one defeat, not none and not two.
+        var dyingHealth = dying.GetComponent<CharacterHealth>();
+        int defeats = 0;
+        System.Action<string> countDefeat = _ => defeats++;
+        CosmicRumble.Achievements.AchievementEvents.OnPlayerDefeated += countDefeat;
+        TurnManager.NoteAttacker(human);
+        CosmicRumble.Achievements.CombatEventReporter.BeginAttack("weapon_shotgun");
+        CosmicRumble.Achievements.CombatEventReporter.ReportHit(dyingHealth, 1f, dying.transform.position);
+        dyingHealth.TakeDamage(99999f);
+        CosmicRumble.Achievements.CombatEventReporter.ReportHit(dyingHealth, 1f, dying.transform.position);
+        CosmicRumble.Achievements.CombatEventReporter.ReportHit(dyingHealth, 1f, dying.transform.position);
+        CosmicRumble.Achievements.AchievementEvents.OnPlayerDefeated -= countDefeat;
+        Check(defeats == 1, "a kill by a later pellet counts once (" + defeats + ")");
         float limit = Time.realtimeSinceStartup + 8f;
         while (tm.CurrentCharacter == null || tm.CurrentCharacter == dying)
         {

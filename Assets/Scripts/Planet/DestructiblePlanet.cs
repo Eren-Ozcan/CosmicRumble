@@ -263,7 +263,7 @@ public class DestructiblePlanet : MonoBehaviour
             destroyedFired = true;
             if (!isReplay)
             {
-                AchievementEvents.FirePlanetDestroyed();
+                PlayerCredit.GiveShooter(Credit.PlanetDestroyed);
                 AudioManager.Instance?.PlaySfx("planet_destroyed");
             }
         }

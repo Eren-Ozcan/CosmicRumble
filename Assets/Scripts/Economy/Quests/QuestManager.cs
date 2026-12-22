@@ -131,10 +131,10 @@ namespace CosmicRumble.Economy
             _hMatchCompleted  = shots => Advance("MatchCompleted", 1);
             _hDamageDealt     = amt   => Advance("DamageDealt", amt);
             _hHeadshotLanded  = ()    => Advance("HeadshotLanded", 1);
-            _hAbilityUsed     = id    => AdvanceById("AbilityUsed", id);
+            _hAbilityUsed     = id    => { if (!PlayerCredit.InTraining) AdvanceById("AbilityUsed", id); };
             _hShotFired       = hit   => Advance("ShotFired", 1);
             _hPlanetDestroyed = ()    => Advance("PlanetDestroyed", 1);
-            _hWeaponUsed      = id    => AdvanceById("WeaponUsed", id);
+            _hWeaponUsed      = id    => { if (!PlayerCredit.InTraining) AdvanceById("WeaponUsed", id); };
 
             AchievementEvents.OnMatchWon        += _hMatchWon;
             AchievementEvents.OnMatchCompleted  += _hMatchCompleted;

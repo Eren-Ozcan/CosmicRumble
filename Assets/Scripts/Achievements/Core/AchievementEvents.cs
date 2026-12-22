@@ -38,7 +38,16 @@ namespace CosmicRumble.Achievements
         public static event Action<string> OnFriendMatchCompleted; // KOZMIK_EKIP — arkadaş daveti ile kurulan maç bitti, arkadaşın PlayerId'si
         public static event Action<int>    OnLeaderboardRankKnown; // BIR_NUMARA/KOZMIK_AVCI — dereceli maç sonrası öğrenilen 0-tabanlı sıralama
 
+        public static event Action         OnPistolHit;            // TABANCALI
+        public static event Action         OnBombHitPlanet;        // BOMBA_IMHA
+        public static event Action         OnWonAtLastBreath;      // SON_NEFES
+        public static event Action         OnWonAsUnderdog;        // UNDERDOG
+
         // Fire methods (null-safe)
+        public static void FirePistolHit()                       => OnPistolHit?.Invoke();
+        public static void FireBombHitPlanet()                   => OnBombHitPlanet?.Invoke();
+        public static void FireWonAtLastBreath()                 => OnWonAtLastBreath?.Invoke();
+        public static void FireWonAsUnderdog()                   => OnWonAsUnderdog?.Invoke();
         public static void FireMatchWon()                        => OnMatchWon?.Invoke();
         public static void FireMatchLost(string winnerName)      => OnMatchLost?.Invoke(winnerName);
         public static void FireDamageDealt(int amount)           => OnDamageDealt?.Invoke(amount);

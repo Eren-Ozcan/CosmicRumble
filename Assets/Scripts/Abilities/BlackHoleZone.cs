@@ -18,6 +18,8 @@ public class BlackHoleZone : MonoBehaviour
 
     readonly List<Collider2D> _hits = new List<Collider2D>(32);
     ContactFilter2D _filter;
+    GravityBody _shooter;
+    readonly HashSet<GravityBody> _pulled = new HashSet<GravityBody>();
 
     // Skill/Projectile runtime’dan dolduruyor
     public void Configure(CircleCollider2D core, CircleCollider2D field, float pull, float dps, float dur)
@@ -46,12 +48,14 @@ public class BlackHoleZone : MonoBehaviour
         if (coreCollider != null) coreCollider.isTrigger = true;
         if (fieldCollider != null) fieldCollider.isTrigger = true;
 
+        _shooter = TurnManager.Instance != null ? TurnManager.Instance.LastShooter : null;
         if (duration > 0f) Destroy(gameObject, duration);
     }
 
     void OnDestroy()
     {
         if (active == this) active = null;
+        if (_pulled.Count > 0) PlayerCredit.Give(_shooter, Credit.BlackHole, _pulled.Count);
     }
 
     void FixedUpdate()
@@ -68,7 +72,7 @@ public class BlackHoleZone : MonoBehaviour
                 {
                     float dmgAmount = damagePerSecond * Time.fixedDeltaTime;
                     dmg.TakeDamage(dmgAmount);
-                    CombatEventReporter.ReportDamage(dmgAmount);
+                    CombatEventReporter.ReportDamage(dmg, dmgAmount, _shooter);
                 }
             }
         }
@@ -97,6 +101,7 @@ public class BlackHoleZone : MonoBehaviour
                 if (gravityBody != null)
                 {
                     gravityBody.ApplyForce(force, ForceMode2D.Force);
+                    if (_shooter != null && gravityBody.teamId.Value != _shooter.teamId.Value) _pulled.Add(gravityBody);
                 }
                 else
                 {

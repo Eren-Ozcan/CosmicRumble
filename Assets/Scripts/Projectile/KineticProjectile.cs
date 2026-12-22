@@ -120,8 +120,8 @@ public class KineticProjectile : MonoBehaviour
     void OnDestroy()
     {
         CameraController.OnProjectileDestroyed();
+        CombatEventReporter.ReportShot(hitCharacter);
         TurnManager.NotifyProjectileSettled();
-        AchievementEvents.FireShotFired(hitCharacter);
     }
 
     void FixedUpdate()

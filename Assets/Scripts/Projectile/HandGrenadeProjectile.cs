@@ -114,7 +114,7 @@ public class HandGrenadeProjectile : MonoBehaviour
     {
         if (_settled) return;
         _settled = true;
-        AchievementEvents.FireShotFired(isHit);
+        CombatEventReporter.ReportShot(isHit);
         TurnManager.NotifyProjectileSettled();
     }
 

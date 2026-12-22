@@ -147,6 +147,7 @@ public class TeleportOrbProjectile : MonoBehaviour
         {
             Vector2 up = hasGravity ? outward : (Vector2)owner.transform.up;
             ownerGravityBody.Teleport(target, up);
+            CosmicRumble.Achievements.CombatEventReporter.NoteTeleport(ownerGravityBody);
         }
         else if (owner != null && owner.TryGetComponent<Rigidbody2D>(out var ownerRb))
         {

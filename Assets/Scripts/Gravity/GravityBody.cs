@@ -97,6 +97,8 @@ public class GravityBody : NetworkBehaviour
     private float cooldownTimer = 0f;
     public bool nextJumpIsSuper = false;
 
+    private GravitySource _superJumpFrom;   // planet left with a super jump, until landing on another
+
     private int jumpCount = 0;
     private bool canDoubleJump = true;
 
@@ -396,6 +398,12 @@ public class GravityBody : NetworkBehaviour
         {
             _isGrounded = true;
             _edgeTimer  = edgeTolerance;
+            if (_superJumpFrom != null && DominantSource != null && DominantSource != _superJumpFrom)
+            {
+                _superJumpFrom = null;
+                if (!HasNoPlayer && !CosmicRumble.Achievements.PlayerCredit.InTraining)
+                    CosmicRumble.Achievements.PlayerCredit.ChangedPlanet = true;
+            }
         }
         else
         {
@@ -565,6 +573,7 @@ public class GravityBody : NetworkBehaviour
         float force = isSuper ? jumpForce * superMultiplier : jumpForce;
         rb.AddForce(outDir * force, ForceMode2D.Impulse);
 
+        if (isSuper) _superJumpFrom = DominantSource;
         if (isSuper)
             onSuperJumpConsumed?.Invoke();
     }
