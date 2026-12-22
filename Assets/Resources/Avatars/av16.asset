@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   avatarId: av16
   displayName: Zenith
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c619b587134547de982dba3a50d16462, type: 3}
   placeholderColor: {r: 0.9, g: 0.3, b: 0.8, a: 1}

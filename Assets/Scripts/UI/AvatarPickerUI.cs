@@ -214,17 +214,17 @@ public class AvatarPickerUI : MonoBehaviour
             StretchFull(lbl.rectTransform);
         }
 
-        var nameTxt = MakeTxt(cell, "Name", def.displayName, 14, Color.white,
-            new Vector2(0.5f, 0f), new Vector2(140, 22));
-        nameTxt.rectTransform.anchoredPosition = new Vector2(0, 34);
+        var nameTxt = MakeTxt(cell, "Name", def.displayName, 20, Color.white,
+            new Vector2(0.5f, 0f), new Vector2(144, 28));
+        nameTxt.rectTransform.anchoredPosition = new Vector2(0, 42);
         nameTxt.fontStyle     = FontStyles.Bold;
         nameTxt.raycastTarget = false;
 
         if (selected)
         {
-            var checkTxt = MakeTxt(cell, "Check", Loc.T("SELECTED"), 11, SelectedGr,
-                new Vector2(0.5f, 0f), new Vector2(140, 16));
-            checkTxt.rectTransform.anchoredPosition = new Vector2(0, 14);
+            var checkTxt = MakeTxt(cell, "Check", Loc.T("SELECTED"), 16, SelectedGr,
+                new Vector2(0.5f, 0f), new Vector2(144, 22));
+            checkTxt.rectTransform.anchoredPosition = new Vector2(0, 17);
             checkTxt.raycastTarget = false;
         }
     }

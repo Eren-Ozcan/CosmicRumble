@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   avatarId: av07
   displayName: Meteor
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 86bfc4da584e4751893094d702bc3462, type: 3}
   placeholderColor: {r: 0.85, g: 0.25, b: 0.55, a: 1}

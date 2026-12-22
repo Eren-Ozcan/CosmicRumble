@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   avatarId: av01
   displayName: Nova
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: ce6f0403cec8465a9d43ad91744a8d67, type: 3}
   placeholderColor: {r: 0.95, g: 0.3, b: 0.35, a: 1}
