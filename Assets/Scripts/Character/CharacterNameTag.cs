@@ -12,10 +12,10 @@ using TMPro;
 public class CharacterNameTag : MonoBehaviour
 {
     // Artboard 16: isim can barının ÜSTÜNDE ayrı bir satır. HealthBarUI.verticalOffset
-    // (1.72) + barın yarım yüksekliği (0.17) üstünde kalacak şekilde seçildi; ikisi
+    // (0.86) + barın yarım yüksekliği (0.14) üstünde kalacak şekilde seçildi; ikisi
     // birlikte değiştirilir, yoksa etiketler tekrar üst üste biner.
     [Tooltip("Karakterin merkezinden dikey ofseti (yerel birim).")]
-    public float verticalOffset = 1.47f;
+    public float verticalOffset = 1.23f;
 
     // Etiket kutusunun dünya birimi ölçüsü ve yazının punto karşılığı. Eski 3f punto
     // 0.6 birimlik kutuya sığmıyordu ve taşan yazı can barının üzerine düşüyordu.
@@ -31,6 +31,7 @@ public class CharacterNameTag : MonoBehaviour
     void Awake()
     {
         BuildTag();
+        if (GetComponent<CharacterHighlight>() == null) gameObject.AddComponent<CharacterHighlight>();
     }
 
     /// <summary>Adı ayarlar ve etiketi gösterir.</summary>

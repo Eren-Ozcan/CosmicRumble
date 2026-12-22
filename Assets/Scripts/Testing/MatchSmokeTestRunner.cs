@@ -167,6 +167,15 @@ public class MatchSmokeTestRunner : MonoBehaviour
             }
         }
 
+        Step("Turn arrow");
+        yield return null;
+        foreach (var body in FindObjectsByType<GravityBody>(FindObjectsSortMode.None))
+        {
+            var highlight = body.GetComponent<CharacterHighlight>();
+            Check(highlight != null && highlight.IsMarked == (TurnManager.Instance.CurrentCharacter == body),
+                  body.name + ": the arrow shows only on the character whose turn it is");
+        }
+
         // -- 3. Karakter etiketleri (isim ustte, can bari altta) --------------
         // Artboard 16: isim ayri bir satir, can bari onun altinda. Ikisi de dunya uzayi
         // canvas'i. Kamera gezegen yuzeyine gore dondugu icin etiketler DUNYA eksenine

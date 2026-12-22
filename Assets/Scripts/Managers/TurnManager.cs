@@ -41,6 +41,7 @@ public partial class TurnManager : NetworkBehaviour
     private int currentIndex = 0;
     private float turnTimer = 0f;
     private bool gameOver = false;
+    public bool IsGameOver => gameOver;
 
     // Bu TurnManager bir kez bile ag uzerinde spawn oldu mu? Host migration sirasinda NGO
     // client tarafinda ag'i tamamen kapatir ve IsSpawned false'a duser; bu bayrak olmadan
