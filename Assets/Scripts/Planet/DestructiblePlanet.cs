@@ -94,10 +94,11 @@ public class DestructiblePlanet : MonoBehaviour
             new Vector2(0.5f, 0.5f),
             ppu,
             0,
-            SpriteMeshType.Tight,
+            SpriteMeshType.FullRect,   // a tight mesh cut the glow around the planet into steps
             Vector4.zero,
             false
         );
+        ApplySurfaceMaterial(w);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 2026-08-01 vakası: bu değerler günlerce beklenenden farklıydı (Unity'nin prefab asset
@@ -116,6 +117,22 @@ public class DestructiblePlanet : MonoBehaviour
 
         // 5) Çekirdek dışındaki yıkılabilir piksel sayısını hesapla (achievement/quest için)
         nonCorePixelsRemaining = CountNonCorePixels();
+    }
+
+    // One tile of the detail texture covers this many world units.
+    private const float DetailTileSize = 8f;
+
+    /// <summary>Smooth edges and fine surface marks (PlanetSurface.shader). Without the material the
+    /// planet keeps the plain sprite look.</summary>
+    private void ApplySurfaceMaterial(int widthPx)
+    {
+        var material = Resources.Load<Material>("Maps/PlanetSurface");
+        if (material == null) return;
+        sr.sharedMaterial = material;
+        var block = new MaterialPropertyBlock();
+        sr.GetPropertyBlock(block);
+        block.SetFloat("_DetailTiling", widthPx / ppu * Mathf.Abs(transform.lossyScale.x) / DetailTileSize);
+        sr.SetPropertyBlock(block);
     }
 
     private void LateUpdate()
