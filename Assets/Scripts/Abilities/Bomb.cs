@@ -103,7 +103,7 @@ public class Bomb : AbilityBase
         // BombBehaviour (fitil + patlama akışı) yalnızca simülasyonu yöneten makinede gerekir;
         // client kopyaları prefab'daki BombExplosion ile yalnızca yerel görsel temas efektini oynatır.
         BombBehaviour bb = bombObj.AddComponent<BombBehaviour>();
-        bb.Init(fuseTime, explosionPrefab);
+        bb.Init(fuseTime, explosionPrefab, gameObject);
         // TurnManager bildirimleri BombBehaviour.Init() içinde yapılıyor
     }
 

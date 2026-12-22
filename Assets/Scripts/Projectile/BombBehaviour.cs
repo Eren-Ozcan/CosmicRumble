@@ -8,8 +8,13 @@ public class BombBehaviour : MonoBehaviour
     private bool hasExploded = false;
     private bool _settled = false;
 
-    public void Init(float fuseTime, GameObject expPrefab)
+    /// <param name="owner">Whoever threw it: the bomb leaves from inside its body and must not go off
+    /// there.</param>
+    public void Init(float fuseTime, GameObject expPrefab, GameObject owner)
     {
+        if (owner != null && TryGetComponent<Collider2D>(out var mine))
+            foreach (var theirs in owner.GetComponentsInChildren<Collider2D>())
+                Physics2D.IgnoreCollision(mine, theirs, true);
         fuse = fuseTime;
         explosionPrefab = expPrefab;
         CameraController.OnProjectileSpawned(transform);
@@ -31,6 +36,8 @@ public class BombBehaviour : MonoBehaviour
         hasExploded = true;
         if (explosionPrefab != null)
             Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+        // The blast (planet, push, damage) is BombExplosion's; it runs before the turn may go on.
+        if (TryGetComponent<BombExplosion>(out var blast)) blast.Explode();
         CameraController.OnProjectileDestroyed();
         SettleOnce();
         NetworkPhysicsGuard.DespawnOrDestroy(gameObject, this);

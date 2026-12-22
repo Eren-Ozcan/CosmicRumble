@@ -38,25 +38,33 @@ public class BombExplosion : MonoBehaviour
         launched = true;
     }
 
+    private bool _exploded;
+
     private void OnCollisionEnter2D(Collision2D col)
     {
-        if (!launched) return;
+        if (launched) Explode();
+    }
+
+    /// <summary>Goes off where it is: on contact, or in the air when the fuse ends.</summary>
+    public void Explode()
+    {
+        if (_exploded) return;
+        _exploded = true;
 
         Vector2 explosionPos = transform.position;
 
         AudioManager.Instance?.PlaySfx("explosion_large");
-
-        // Çarptığı obje DestructiblePlanet ise patlat
-        if (col.collider.TryGetComponent<DestructiblePlanet>(out var dp))
-        {
-            dp.ExplodeWithForce(explosionPos, explosionRadius, explosionForce);
-        }
 
         // Patlama yarıçapındaki tüm objelere hem fiziksel itme hem hasar uygula
         Collider2D[] hits = Physics2D.OverlapCircleAll(explosionPos, explosionRadius);
         bool hitAny = false;
         foreach (var hit in hits)
         {
+            if (hit.TryGetComponent<DestructiblePlanet>(out var dp))
+            {
+                dp.ExplodeWithForce(explosionPos, explosionRadius, explosionForce);
+            }
+
             // Fiziksel itme (Impulse)
             Rigidbody2D rbHit = hit.attachedRigidbody;
             if (rbHit != null)

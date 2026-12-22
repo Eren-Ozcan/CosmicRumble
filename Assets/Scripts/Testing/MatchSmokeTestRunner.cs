@@ -592,10 +592,10 @@ public class MatchSmokeTestRunner : MonoBehaviour
         }
     }
 
-    /// <summary>Whose turn it is and who gets paid: a bot's turn, a death in the own turn.</summary>
+    /// <summary>Whose turn it is and who gets paid: the bomb, a bot's turn, a death in the own turn.</summary>
     IEnumerator TurnChecks(TurnManager tm)
     {
-        Step("Turns: bot turn, death in the own turn");
+        Step("Turns: bomb, bot turn, death in the own turn");
         const System.Reflection.BindingFlags Hidden =
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
@@ -614,6 +614,28 @@ public class MatchSmokeTestRunner : MonoBehaviour
         yield return WaitForTurn(false);
         var human = tm.CurrentCharacter;
         if (human == null || human.isBot) yield break;
+
+        // The bomb: ten weapons are promised, and this one was missing on the character.
+        var bomb = human.GetComponent<Bomb>();
+        Check(bomb != null && bomb.projectilePrefab != null && bomb.firePoint != null, "the character carries the bomb");
+        if (bomb != null)
+        {
+            DestructiblePlanet planet = null;
+            foreach (var p in FindObjectsByType<DestructiblePlanet>(FindObjectsSortMode.None))
+                if (planet == null || Vector2.Distance(p.transform.position, human.transform.position) <
+                                      Vector2.Distance(planet.transform.position, human.transform.position)) planet = p;
+            var left   = typeof(DestructiblePlanet).GetField("nonCorePixelsRemaining", Hidden);
+            int before = (int)left.GetValue(planet);
+            Vector2 side = Vector3.Cross(human.transform.up, Vector3.forward);
+            typeof(Bomb).GetMethod("SpawnAndInit", Hidden).Invoke(bomb, new object[] { (Vector2)human.transform.up * 3f + side * 4f });
+            var thrown = FindFirstObjectByType<BombBehaviour>();
+            Check(thrown != null && thrown.GetComponent<SpriteRenderer>() is SpriteRenderer sr && sr.sprite != null,
+                  "the thrown bomb can be seen");
+            float until = Time.realtimeSinceStartup + 10f;
+            while (tm.ProjectileInFlight && Time.realtimeSinceStartup < until) yield return null;
+            Check(!tm.ProjectileInFlight && FindFirstObjectByType<BombBehaviour>() == null, "the bomb went off and the turn goes on");
+            Check((int)left.GetValue(planet) < before, "the bomb dug a hole (" + (before - (int)left.GetValue(planet)) + " pixels)");
+        }
 
         if (tm.CurrentCharacter == human) tm.RequestEndTurn();
         yield return WaitForTurn(true);

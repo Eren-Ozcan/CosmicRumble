@@ -31,6 +31,7 @@ GameObject:
   - component: {fileID: 2366765372978174547}
   - component: {fileID: 8706851543606781042}
   - component: {fileID: 5940986253954655846}
+  - component: {fileID: 5940986253954655847}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -616,6 +617,27 @@ MonoBehaviour:
   maxDragDistance: 3
   powerMultiplier: 8
   ignoreOwnerDuration: 0.5
+--- !u!114 &5940986253954655847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6939517175187225860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 632595864d560c244bce8f28377847ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
+  activationKey: 48
+  cooldownTime: 8
+  firePoint: {fileID: 4154729560540491929}
+  projectilePrefab: {fileID: 6715512867781080743, guid: cf25431afd502c34e920285fc68c58da, type: 3}
+  maxDragDistance: 3
+  powerMultiplier: 8
+  fuseTime: 2
+  explosionPrefab: {fileID: 0}
 --- !u!1 &8004466955580004848
 GameObject:
   m_ObjectHideFlags: 0
