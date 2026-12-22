@@ -39,6 +39,7 @@ public class DestructiblePlanet : MonoBehaviour
     private float ppu; // pixels per unit
     private AlphaOutline _outline;
     private readonly List<Vector2[]> _paths = new List<Vector2[]>();
+    private CraterRim _rim;
     private bool _textureDirty;   // pixels[] changed, the picture on the GPU did not yet
 
     // Pixels the collider may leave the drawn edge by. On the biggest planet 1 px is 0.04 units.
@@ -83,6 +84,7 @@ public class DestructiblePlanet : MonoBehaviour
 
         // 2) Pixels per unit değerini kaydet
         ppu = baseSprite.pixelsPerUnit;
+        _rim = new CraterRim(pixels, ppu / Mathf.Abs(transform.lossyScale.x), groundAlphaThreshold);
 
         // 3) Yeni Sprite oluştur ve SpriteRenderer'a ata. generateFallbackPhysicsShape=false: the
         // collider comes from RebuildColliderFromAlpha(), and later changes only update runtimeTex.
@@ -231,12 +233,13 @@ public class DestructiblePlanet : MonoBehaviour
         // çağrı, ölçüldü: ~60-150ms/patlama) yerine doğrudan dizi indeksleme kullanılır; texture'a
         // tek seferde SetPixels32 ile geri yazılır (bkz. LateUpdate).
         float coreSqr = minDestructionRadius * minDestructionRadius;
-        for (int y = -radPx; y <= radPx; y++)
+        int outer = radPx + _rim.WidthPx;   // the ground around the hole gets a rim
+        for (int y = -outer; y <= outer; y++)
         {
             int ty = py + y;
             if (ty < 0 || ty >= h) continue;
 
-            int xLimit = Mathf.FloorToInt(Mathf.Sqrt(radPx * radPx - y * y));
+            int xLimit = Mathf.FloorToInt(Mathf.Sqrt(outer * outer - y * y));
             int rowBase = ty * w;
             float dyLocal = (ty - pivot.y) / ppu;
             float dySqr = dyLocal * dyLocal;
@@ -249,9 +252,20 @@ public class DestructiblePlanet : MonoBehaviour
                 // Protect the planet core: skip pixels within minDestructionRadius
                 // of the planet center (pivot). Distances are in local sprite units.
                 float dxLocal = (tx - pivot.x) / ppu;
-                if (dxLocal * dxLocal + dySqr < coreSqr) continue;
+                float centerSqr = dxLocal * dxLocal + dySqr;
+                int   blastSqr  = (tx - px) * (tx - px) + y * y;
+                if (blastSqr > radPx * radPx)
+                {
+                    _rim.Paint(pixels, idx, Mathf.Sqrt(blastSqr) - radPx);
+                    continue;
+                }
+                if (centerSqr < coreSqr)
+                {
+                    _rim.Paint(pixels, idx, (minDestructionRadius - Mathf.Sqrt(centerSqr)) * ppu);
+                    continue;
+                }
 
-                pixels[idx].a = 0;
+                pixels[idx] = CraterRim.Hole;
                 nonCorePixelsRemaining--;
             }
         }
