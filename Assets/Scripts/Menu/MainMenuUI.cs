@@ -637,6 +637,20 @@ public class MainMenuUI : MonoBehaviour
         lbl.raycastTarget = false;
     }
 
+    void MakeIconPicture(GameObject parent, Sprite picture, Vector2 pos, float size)
+    {
+        var go = new GameObject("Icon");
+        go.transform.SetParent(parent.transform, false);
+        var img = go.AddComponent<Image>();
+        img.sprite = picture;
+        img.preserveAspect = true;
+        img.raycastTarget  = false;
+        var rt = img.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.sizeDelta = new Vector2(size, size);
+        rt.anchoredPosition = pos;
+    }
+
     static readonly Color GoldChipColor = UiTheme.GoldChip;
     static readonly Color GemChipColor  = UiTheme.GemChip;
     TextMeshProUGUI _goldText, _gemText, _trophyText;
@@ -1261,7 +1275,11 @@ public class MainMenuUI : MonoBehaviour
 
         // İkon rozeti
         if (!string.IsNullOrEmpty(iconLetter))
-            MakeIconCircle(faceGO, iconColor, iconLetter, new Vector2(52, 0), 54f);
+        {
+            var picture = Resources.Load<Sprite>("UI/Icons/" + name);
+            if (picture != null) MakeIconPicture(faceGO, picture, new Vector2(52, 0), 62f);
+            else                 MakeIconCircle(faceGO, iconColor, iconLetter, new Vector2(52, 0), 54f);
+        }
 
         var txtGO = new GameObject("Label");
         txtGO.transform.SetParent(faceGO.transform, false);
