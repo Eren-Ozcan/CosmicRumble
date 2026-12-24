@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: av02
   m_EditorClassIdentifier: 
   avatarId: av02
-  displayName: Comet
+  displayName: Ember
   icon: {fileID: 21300000, guid: 445b8270f9114856b53b3abfa3bf438a, type: 3}
-  placeholderColor: {r: 0.25, g: 0.7, b: 0.95, a: 1}
+  placeholderColor: {r: 0.91, g: 0.47, b: 0.3, a: 1}

@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: av09
   m_EditorClassIdentifier: 
   avatarId: av09
-  displayName: Solstice
+  displayName: Quackers
   icon: {fileID: 21300000, guid: 7668e7c63e5d42168c5741c9eacea79e, type: 3}
-  placeholderColor: {r: 0.95, g: 0.45, b: 0.2, a: 1}
+  placeholderColor: {r: 0.28, g: 0.52, b: 0.75, a: 1}

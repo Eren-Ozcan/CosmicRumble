@@ -734,9 +734,9 @@ added, no code change needed).
 - **`AvatarDefinition`/`AvatarDatabase`/`AvatarManager`** (exactly the same pattern as the costume
   trio): `AvatarManager.Select(id)` saves the selection to `avatar.json` (like CostumeManager's
   `costumes.json`) and raises an `OnAvatarChanged` event.
-- **`Assets/Editor/AvatarAssetGenerator.cs`**: 16 space-themed avatars (Nova, Comet, Blaze, Nebula,
-  Pulsar, Quasar, Meteor, Orbit, Solstice, Eclipse, Vortex, Cosmos, Photon, Asteroid, Aurora,
-  Zenith), each in its own placeholder color — the small-scale equivalent of `CostumeAssetGenerator.cs`.
+- **`Assets/Editor/AvatarAssetGenerator.cs`**: 16 avatars, not space-themed by the user's choice
+  (2026-12-24): the five character faces, three weapons (Blaster, Boom, Slugger) and eight funny
+  pictures (Quackers, Goggles, Pizza, Toasty, Inky, Hopper, Fuzzy, Banana), each with a fallback color — the small-scale equivalent of `CostumeAssetGenerator.cs`.
 - **`AvatarPickerUI.cs`**: the same grid pattern as `WardrobePanelUI`/`QuestsPanelUI`, a 4-column grid,
   with the selected avatar marked by a green outline + a "SELECTED" label.
 - **Top bar integration**: the avatar circle on the profile plate in `MainMenuUI` now shows the selected

@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: av12
   m_EditorClassIdentifier: 
   avatarId: av12
-  displayName: Cosmos
+  displayName: Toasty
   icon: {fileID: 21300000, guid: 69f40247506c47769d5d78d5d975c192, type: 3}
-  placeholderColor: {r: 0.55, g: 0.2, b: 0.85, a: 1}
+  placeholderColor: {r: 0.28, g: 0.52, b: 0.75, a: 1}

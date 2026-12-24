@@ -20,25 +20,25 @@ public class AvatarAssetGenerator
         const string dir = "Assets/Resources/Avatars";
         EnsureDir(dir);
 
-        // (id, name, color) — placeholder color+letter until real icon art exists.
+        // (id, name, color) — the color+letter is only the fallback for a missing icon.
         var defs = new List<(string id, string name, Color color)>
         {
-            ("av01", "Nova",     new Color(0.95f, 0.30f, 0.35f, 1f)),
-            ("av02", "Comet",    new Color(0.25f, 0.70f, 0.95f, 1f)),
-            ("av03", "Blaze",    new Color(1.00f, 0.60f, 0.15f, 1f)),
-            ("av04", "Nebula",   new Color(0.65f, 0.35f, 1.00f, 1f)),
-            ("av05", "Pulsar",   new Color(0.20f, 0.85f, 0.55f, 1f)),
-            ("av06", "Quasar",   new Color(1.00f, 0.80f, 0.20f, 1f)),
-            ("av07", "Meteor",   new Color(0.85f, 0.25f, 0.55f, 1f)),
-            ("av08", "Orbit",    new Color(0.30f, 0.55f, 0.95f, 1f)),
-            ("av09", "Solstice", new Color(0.95f, 0.45f, 0.20f, 1f)),
-            ("av10", "Eclipse",  new Color(0.40f, 0.40f, 0.48f, 1f)),
-            ("av11", "Vortex",   new Color(0.20f, 0.75f, 0.80f, 1f)),
-            ("av12", "Cosmos",   new Color(0.55f, 0.20f, 0.85f, 1f)),
-            ("av13", "Photon",   new Color(1.00f, 0.90f, 0.30f, 1f)),
-            ("av14", "Asteroid", new Color(0.60f, 0.62f, 0.68f, 1f)),
-            ("av15", "Aurora",   new Color(0.30f, 0.90f, 0.70f, 1f)),
-            ("av16", "Zenith",   new Color(0.90f, 0.30f, 0.80f, 1f)),
+            ("av01", "Nova",     new Color(0.28f, 0.52f, 0.75f, 1f)),
+            ("av02", "Ember",    new Color(0.91f, 0.47f, 0.30f, 1f)),
+            ("av03", "Tika",     new Color(0.51f, 0.81f, 0.77f, 1f)),
+            ("av04", "Grav",     new Color(0.85f, 0.66f, 0.20f, 1f)),
+            ("av05", "Vell",     new Color(0.53f, 0.30f, 0.86f, 1f)),
+            ("av06", "Blaster",  new Color(0.91f, 0.47f, 0.30f, 1f)),
+            ("av07", "Boom",     new Color(0.85f, 0.66f, 0.20f, 1f)),
+            ("av08", "Slugger",  new Color(0.51f, 0.81f, 0.77f, 1f)),
+            ("av09", "Quackers", new Color(0.28f, 0.52f, 0.75f, 1f)),
+            ("av10", "Goggles",  new Color(0.51f, 0.81f, 0.77f, 1f)),
+            ("av11", "Pizza",    new Color(0.53f, 0.30f, 0.86f, 1f)),
+            ("av12", "Toasty",   new Color(0.28f, 0.52f, 0.75f, 1f)),
+            ("av13", "Inky",     new Color(0.91f, 0.47f, 0.30f, 1f)),
+            ("av14", "Hopper",   new Color(0.53f, 0.30f, 0.86f, 1f)),
+            ("av15", "Fuzzy",    new Color(0.47f, 0.72f, 0.36f, 1f)),
+            ("av16", "Banana",   new Color(0.53f, 0.30f, 0.86f, 1f)),
         };
 
         var result = new List<AvatarDefinition>();

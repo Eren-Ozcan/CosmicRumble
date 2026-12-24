@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: av14
   m_EditorClassIdentifier: 
   avatarId: av14
-  displayName: Asteroid
+  displayName: Hopper
   icon: {fileID: 21300000, guid: 18d9c2b43a9f46e2b3be682c69cca8e4, type: 3}
-  placeholderColor: {r: 0.6, g: 0.62, b: 0.68, a: 1}
+  placeholderColor: {r: 0.53, g: 0.3, b: 0.86, a: 1}

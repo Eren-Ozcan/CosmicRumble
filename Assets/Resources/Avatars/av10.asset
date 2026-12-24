@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: av10
   m_EditorClassIdentifier: 
   avatarId: av10
-  displayName: Eclipse
+  displayName: Goggles
   icon: {fileID: 21300000, guid: a4dc0417606145229903f8a8a91715a6, type: 3}
-  placeholderColor: {r: 0.4, g: 0.4, b: 0.48, a: 1}
+  placeholderColor: {r: 0.51, g: 0.81, b: 0.77, a: 1}
