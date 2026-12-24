@@ -115,8 +115,9 @@ user has not confirmed that.
 
 - The three costume tiers of each of the five characters.
 - The match background: today's flat blue or dark space.
-- Planets: destruction cuts 2D holes, so a planet probably has to be drawn as a cross-section
-  with a designed interior, not as a lit ball. Not tested in this style.
+- Planets: since 2026-12-24 a crater has a dark outline, a bright lip and a shadow (`CraterRim.cs`;
+  the holes that `planet_with_hole_1280.png` starts with are baked with the same rim). The user has
+  not seen it yet. A designed interior (cross-section) is still untested.
 - UI look, VFX, avatars: nothing derived yet. (App icon: done, Nova, `Assets/Art/AppIcon/`.)
 - `docs/VISION.md` says "toylike"; this cast reads as cool anime instead. The direction is
   now chosen, so that wording needs the user's decision.

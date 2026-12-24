@@ -18,8 +18,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
   wardrobe portraits show the same cast, but the three tiers of a character share one match sprite:
   10 tier sprites are missing. Not tried yet: walking, aiming with a weapon, an online match, a
   phone. (code and image)
-- **A3. Placeholder art.** The 16 avatars are a colour and an initial (`AvatarPickerUI.cs:200`)
-  (code). The 50 Play Games achievement icons are generated discs (backlog, item 6).
+- **A3. Placeholder art.** The 16 avatars, the ten weapon slots, the seven side-menu icons and the
+  thrown bomb have pictures since 2026-12-24 (one style, generated in the owner's Flow project;
+  `Assets/Resources/UI/Icons`, `Assets/Art/Sprites/UI/Avatars`). The owner has not approved them yet.
+  Left: the 50 Play Games achievement icons are generated discs (backlog, item 6).
 - **A4. The tutorial teaches the bent shot: done 2026-12-23.** After the move and
   jump cards, the "pick a weapon and aim" card waits for the player. The first drag that shows the
   aim dots switches it to "The planet pulls your shot: the dots show the curve", and only the
@@ -36,14 +38,18 @@ wins. Every item says how it was established: **(code)** was read in the code on
 - **B2.** The two-device friend / invite flow, and the OGRETMEN credit hop between two devices.
 - **B3.** A real purchase from the closed track, Play Games sign-in on a device, local notifications
   on a device, and the online fill-bot path.
+- **B5. Online behaviour changed on 2026-12-24, not tried with two devices:** clients read whose turn it
+  is from the server, blast and bullet pushes reach the owner of a character, and achievement signals
+  go to the player who earned them (`PlayerCredit.cs`). (code)
 - **B4.** The `submit-match-result` Cloud Code module is written but not deployed (needs the account
   owner's `ugs login`); until then ranked trophies can still be inflated by a cheating client.
 
 ### C. Store and accounts
-- **C0. Unsigned saves (code, 2026-12-24).** `currency.json` is done: an unsigned file is accepted only
-  until the account has a signed save on the device, and a refused file is kept as
-  `currency.rejected-<time>.json`. Open: `unlocks`, `costumes`, `chests`, `progress`, `quests` and
-  `streak` have no signature at all. The key ships in the app, so signing only stops casual editing.
+- **C0. Signed saves (code, 2026-12-24).** All nine save files are signed (`SignedSave.cs`). An unsigned
+  file is accepted until the account has a signed save on the device; a refused or unreadable file is
+  kept as `<name>.rejected-<time>.json`. The key ships in the app, so signing only stops casual editing.
+- **C0b. A first start without a network** cannot pass the sign-in gate: there is no saved identity
+  yet. Later offline starts work. Decide whether the first start needs an offline guest. (code)
 - **C1. Closed test (12 testers x 14 days).** Not started: the Play app exists but has no release on
   any track (Play API, 2026-12-23). The owner decided on 2026-12-23 to start it. What is left:
   `docs/store/closed-test-checklist.md`; the app icon is in since 2026-12-23. In-game account deletion exists
