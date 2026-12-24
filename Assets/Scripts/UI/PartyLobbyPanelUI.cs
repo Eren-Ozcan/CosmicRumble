@@ -468,7 +468,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         if (fm == null || !fm.IsAvailable)
         {
             MakeText(_inviteListContent.gameObject, "none", Loc.T("Friends system is currently unavailable."),
-                15, new Vector2(0.5f, 0.5f), new Vector2(600, 40), TextSec);
+                22, new Vector2(0.5f, 0.5f), new Vector2(800, 40), TextSec);
             return;
         }
 
@@ -491,7 +491,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
 
         if (!any)
             MakeText(_inviteListContent.gameObject, "none", Loc.T("No online friends right now."),
-                15, new Vector2(0.5f, 0.5f), new Vector2(600, 40), TextSec);
+                22, new Vector2(0.5f, 0.5f), new Vector2(800, 40), TextSec);
     }
 
     void BuildInviteRow(string memberId, string shownName)
@@ -515,8 +515,8 @@ public class PartyLobbyPanelUI : MonoBehaviour
         dotRt.sizeDelta = new Vector2(14, 14);
         dotRt.anchoredPosition = new Vector2(24, 0);
 
-        var nameTxt = MakeText(row, "Name", shownName, 18,
-            new Vector2(0f, 0.5f), new Vector2(280, 26), Color.white);
+        var nameTxt = MakeText(row, "Name", shownName, 24,
+            new Vector2(0f, 0.5f), new Vector2(280, 34), Color.white);
         nameTxt.alignment = TextAlignmentOptions.Left;
         nameTxt.rectTransform.anchoredPosition = new Vector2(200, 0);
 
@@ -652,7 +652,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
         MakeButton(_ffaStepperRoot, "btn_ffa_plus", "+", ModeIdle, new Vector2(0.82f, 0.5f), new Vector2(76, 76), OnFfaPlus);
         _ffaStepperRoot.SetActive(false);
 
-        _modeSummaryText = MakeText(_modeSelectRoot, "Summary", "", 17,
+        _modeSummaryText = MakeText(_modeSelectRoot, "Summary", "", 22,
             new Vector2(0.5f, 0.32f), new Vector2(900, 34), TextSec);
 
         MakeButton(_modeSelectRoot, "btn_create", Loc.T("CREATE PARTY"), AccGold,
@@ -679,7 +679,7 @@ public class PartyLobbyPanelUI : MonoBehaviour
             BuildSlot(anchor);
         }
 
-        _rosterStatusText = MakeText(_rosterRoot, "Status", "", 17,
+        _rosterStatusText = MakeText(_rosterRoot, "Status", "", 22,
             new Vector2(0.5f, 0.27f), new Vector2(1000, 34), AccGold);
 
         _inviteBtn = MakeButton(_rosterRoot, "btn_invite_friends", Loc.T("INVITE FRIENDS"), AccBlue,
