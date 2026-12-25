@@ -20,7 +20,8 @@ wins. Every item says how it was established: **(code)** was read in the code on
   phone. (code and image)
 - **A3. Placeholder art.** The 16 avatars, the ten weapon slots, the seven side-menu icons and the
   thrown bomb have pictures since 2026-12-24 (one style, generated in the owner's Flow project;
-  `Assets/Resources/UI/Icons`, `Assets/Art/Sprites/UI/Avatars`). The owner has not approved them yet.
+  `Assets/Resources/UI/Icons`, `Assets/Art/Sprites/UI/Avatars`). The owner chose the final avatars and approved the
+  icons on 2026-12-24.
   Left: the 50 Play Games achievement icons are generated discs (backlog, item 6).
 - **A4. The tutorial teaches the bent shot: done 2026-12-23.** After the move and
   jump cards, the "pick a weapon and aim" card waits for the player. The first drag that shows the
@@ -80,12 +81,10 @@ wins. Every item says how it was established: **(code)** was read in the code on
 ### E. Economy and data (recommendations)
 - **E1. Gem sinks are thin:** 130 gems of costumes plus a repeatable 25-gem chest. The $0.99 pack
   (100 gems) covers most of it, and nothing justifies the large packs yet.
-- **E2. IAP receipt validation is written but switched off:** `IAP_RECEIPT_VALIDATION` is not in the
-  scripting defines (`ProjectSettings.asset:779` has only `GPGS_INSTALLED`) and no
-  `GooglePlayTangle` has been generated. Turn it on before real money flows.
-  **Code done 2026-12-10** (Android-only validator, product and purchase-state check, a build gate
-  that fails an Android build with the define but no usable key, a self-test). What is left needs the
-  Play Console owner: `docs/store/iap-receipt-validation.md`. (owner)
+- **E2. IAP receipt validation is on, but not proven with a real purchase:** the licence key was read
+  from Play Console and `GooglePlayTangle` generated on 2026-12-25; Android builds now carry
+  `IAP_RECEIPT_VALIDATION`. Still to do: step 6 of `docs/store/iap-receipt-validation.md` (test
+  purchase through the closed track) before real money flows.
 - **E3. Retention events: code done 2026-12-23, never seen arriving; the dashboard step is open.**
   `AnalyticsManager.cs` now sends three more events. Unity drops an event whose schema is missing,
   so create these in the Unity Dashboard (Analytics > Event Manager, production environment) before
