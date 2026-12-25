@@ -271,14 +271,15 @@ public class DestructiblePlanet : MonoBehaviour
                 float dxLocal = (tx - pivot.x) / ppu;
                 float centerSqr = dxLocal * dxLocal + dySqr;
                 int   blastSqr  = (tx - px) * (tx - px) + y * y;
-                if (blastSqr > radPx * radPx)
+                bool  outside   = blastSqr > radPx * radPx;
+                bool  inCore    = centerSqr < coreSqr;
+                if (outside || inCore)
                 {
-                    _rim.Paint(pixels, idx, Mathf.Sqrt(blastSqr) - radPx);
-                    continue;
-                }
-                if (centerSqr < coreSqr)
-                {
-                    _rim.Paint(pixels, idx, (minDestructionRadius - Mathf.Sqrt(centerSqr)) * ppu);
+                    // The core is never dug, so a hole can only start at the core's own edge:
+                    // measuring to the blast circle alone drew crater lines across solid ground.
+                    float toHole = outside ? Mathf.Sqrt(blastSqr) - radPx : 0f;
+                    if (inCore) toHole = Mathf.Max(toHole, (minDestructionRadius - Mathf.Sqrt(centerSqr)) * ppu);
+                    _rim.Paint(pixels, idx, toHole);
                     continue;
                 }
 
