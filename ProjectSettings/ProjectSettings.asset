@@ -807,7 +807,7 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: GPGS_INSTALLED
+    Android: GPGS_INSTALLED;IAP_RECEIPT_VALIDATION
     Standalone: 
   additionalCompilerArguments: {}
   platformArchitecture: {}

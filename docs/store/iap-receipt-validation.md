@@ -1,8 +1,8 @@
 # CosmicRumble — turning on IAP receipt validation
 
-Written 2026-12-10. The code is done; the steps below need the Play Console owner, because they
-start from the app's licence key, which only the Console shows. Until they are done, gem purchases
-are granted **without** checking the receipt, and every Android build logs a warning saying so.
+Written 2026-12-10. **Steps 1 to 4 were done on 2026-12-25:** the key comes from the Cosmic Rumble app
+in the studio account, and Android builds now check every receipt. **Step 6, the purchase on a device,
+is still open.** Steps 1 to 4 stay here in case the key ever has to be replaced.
 
 ## What the code does
 
