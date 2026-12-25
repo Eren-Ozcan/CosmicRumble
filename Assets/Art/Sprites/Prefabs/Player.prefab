@@ -393,7 +393,7 @@ MonoBehaviour:
   activationKey: 50
   cooldownTime: 5
   firePoint: {fileID: 4154729560540491929}
-  pelletPrefab: {fileID: 3892696180545929677, guid: 0d1f824112bd37d48bf3d3a9f4a4a6f4, type: 3}
+  pelletPrefab: {fileID: 3892696180545929677, guid: b42e46cae00f843459833a6722131bb1, type: 3}
   maxDragDistance: 3
   powerMultiplier: 5
   ignoreOwnerDuration: 0.5
