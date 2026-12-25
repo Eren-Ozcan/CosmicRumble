@@ -362,6 +362,7 @@ public class CharacterAbilities : NetworkBehaviour
     public int GetGrenadesRemaining()   => netAmmo.Value.grenades;
     public int GetShieldsRemaining()    => netAmmo.Value.shields;
 
+    /// <summary>Uses left in a slot; -1 = unlimited, shown as "∞" like the pistol.</summary>
     public int GetSkillRemaining(int slotIndex)
     {
         switch (slotIndex)
@@ -372,10 +373,10 @@ public class CharacterAbilities : NetworkBehaviour
             case 3: return netAmmo.Value.grenades;
             case 4: return netAmmo.Value.superJumps;
             case 5: return netAmmo.Value.shields;
-            case 6: return 1; // Teleport (sınırsız)
-            case 7: return 1; // Bat/Hammer (sınırsız)
-            case 8: return 1; // Black Hole (sınırsız)
-            case 9: return 1; // Bomb (sınırsız)
+            case 6: return -1; // Teleport (sınırsız)
+            case 7: return -1; // Bat/Hammer (sınırsız)
+            case 8: return -1; // Black Hole (sınırsız)
+            case 9: return -1; // Bomb (sınırsız)
             default: return 0;
         }
     }
