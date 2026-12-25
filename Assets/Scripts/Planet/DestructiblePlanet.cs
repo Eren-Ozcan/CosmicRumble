@@ -283,8 +283,8 @@ public class DestructiblePlanet : MonoBehaviour
                     continue;
                 }
 
-                pixels[idx] = CraterRim.Hole;
-                nonCorePixelsRemaining--;
+                float depth = Mathf.Min(radPx - Mathf.Sqrt(blastSqr), (Mathf.Sqrt(centerSqr) - minDestructionRadius) * ppu);
+                if (_rim.Dig(pixels, idx, depth)) nonCorePixelsRemaining--;
             }
         }
 
