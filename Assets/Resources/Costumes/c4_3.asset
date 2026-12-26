@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Elite
   characterId: 4
   previewSprite: {fileID: 21300000, guid: f2661e2e785a4fad9ae16999df6085c5, type: 3}
-  matchSprite: {fileID: 21300000, guid: e0fb12d9b22ba354c992f6d62ee8a375, type: 3}
+  matchSprite: {fileID: 21300000, guid: 51de4c1a7ad44db783bc664f48286117, type: 3}
   costumeType: 0
   rarity: 3
   theme: 9
