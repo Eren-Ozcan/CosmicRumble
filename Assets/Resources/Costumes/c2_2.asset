@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Advanced
   characterId: 2
   previewSprite: {fileID: 21300000, guid: 721db168f2e0480dbf2540c2ee320a94, type: 3}
-  matchSprite: {fileID: 21300000, guid: df35760001e381a42992cc82aa77f0d4, type: 3}
+  matchSprite: {fileID: 21300000, guid: c66ac834c5f742be9f31fd4a197d5182, type: 3}
   costumeType: 0
   rarity: 1
   theme: 9
