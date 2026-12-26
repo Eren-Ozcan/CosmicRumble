@@ -13,11 +13,11 @@ wins. Every item says how it was established: **(code)** was read in the code on
   Triple Orbit (`Assets/Scripts/Map/MapCatalog.cs`). The bot match has a map picker, online matches
   get a random map that the server sends to the clients. Still open: play-test the balance (VISION
   marks map variety as a test), an online match with two devices. (code)
-- **A2. Costume tiers look the same in a match.** The equipped character is drawn in a match since
-  2026-12-23 (Nova, Ember, Tika, Grav, Vell; `Assets/Art/Sprites/Characters/InMatch/`) and the 15
-  wardrobe portraits show the same cast, but the three tiers of a character share one match sprite:
-  10 tier sprites are missing. Not tried yet: walking, aiming with a weapon, an online match, a
-  phone. (code and image)
+- **A2. Costume tiers: one match sprite and the portraits are missing.** The equipped character is
+  drawn in a match since 2026-12-23 (`Assets/Art/Sprites/Characters/InMatch/`). Since 2026-12-26 the
+  Advanced and Elite tiers have their own outfit, except Vell Elite (c5_3), which still wears the
+  Standard one. The three wardrobe portraits of a character still show the Standard outfit. Not
+  tried yet: an online match, a phone. (image)
 - **A3. Placeholder art.** The 16 avatars, the ten weapon slots, the seven side-menu icons and the
   thrown bomb have pictures since 2026-12-24 (one style, generated in the owner's Flow project;
   `Assets/Resources/UI/Icons`, `Assets/Art/Sprites/UI/Avatars`). The owner chose the final avatars and approved the
@@ -75,8 +75,8 @@ wins. Every item says how it was established: **(code)** was read in the code on
 - **D3. Chest odds: done 2026-12-10,** an ODDS button in the shop opens a panel fed by
   `ChestConfig.cs`. **Decided 2026-12-23** (owner): the odds stay until the closed test
   has produced data.
-- **D4. Paid costumes change nothing in a match** (c2_3: 50 gems, c4_3: 80 gems): the tiers share one
-  sprite until the tier art exists (A2). Fix before real money flows.
+- **D4. Paid costumes (c2_3: 50 gems, c4_3: 80 gems)** change the outfit in a match since 2026-12-26,
+  but the wardrobe portrait does not show that outfit yet (A2). Fix before real money flows.
 
 ### E. Economy and data (recommendations)
 - **E1. Gem sinks are thin:** 130 gems of costumes plus a repeatable 25-gem chest. The $0.99 pack
