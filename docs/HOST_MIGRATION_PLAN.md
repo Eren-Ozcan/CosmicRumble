@@ -224,3 +224,7 @@ false win.
 
 Still to test on real devices: HM-09 (in-flight projectile), HM-10 with actual craters, HM-17 at
 mobile latency, and the 4+ player cases.
+
+HM-10 is covered without a network since 2026-12-26: `HostMigrationSnapshotSelfTest` sends 24 craters
+through the snapshot and digs them into an untouched planet. Picture, collider and the count of ground
+left equal the original, and a second replay changes nothing. The live run with devices is still open.
