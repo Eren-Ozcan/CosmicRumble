@@ -55,6 +55,9 @@ namespace CosmicRumble.EditorTools
             failures += Check(log, "wrong version is rejected",        WrongVersionIsRejected);
             failures += Check(log, "8-player snapshot fits the lobby", EightPlayerSnapshotFits);
 
+            failures += Check(log, "replayed craters equal the originals", ReplayedCratersAreIdentical);
+            failures += Check(log, "a second replay changes nothing",      SecondReplayChangesNothing);
+
             log.Append(failures == 0 ? "ALL PASSED" : $"{failures} FAILED");
             report = log.ToString();
             return failures;
@@ -142,6 +145,42 @@ namespace CosmicRumble.EditorTools
                 : $"8-player snapshot is {size} bytes, over the {k_MaxSnapshotBytes} byte budget";
         }
 
+        // HM-10 without the network: the machine that lost its scene digs the snapshot's history into
+        // an untouched planet, and has to end up with the same ground as the machines that saw it live.
+        static string ReplayedCratersAreIdentical()
+        {
+            var history = CraterHistory();
+            var carried = new HostMigrationSnapshot { Explosions = history };
+            var arrived = HostMigrationDataHandler.Deserialize(HostMigrationDataHandler.Serialize(carried));
+            if (arrived == null) return "the snapshot did not arrive";
+
+            var live = BuildPlanet("live"); var replayed = BuildPlanet("replayed"); var untouched = BuildPlanet("untouched");
+            try
+            {
+                foreach (var e in history)            live.ApplyExplosionNow(e.Pos, e.Radius, 25f);
+                foreach (var e in arrived.Explosions) replayed.ApplyExplosionNow(e.Pos, e.Radius, 0f, isReplay: true);
+                if (Difference(live, untouched) == null) return "the craters changed nothing, so the comparison proves nothing";
+                return Difference(live, replayed);
+            }
+            finally { Remove(live, replayed, untouched); }
+        }
+
+        // A client that comes back can receive the history twice: from the broadcast to everybody and
+        // from the one sent to it alone.
+        static string SecondReplayChangesNothing()
+        {
+            var history = CraterHistory();
+            var once = BuildPlanet("once"); var twice = BuildPlanet("twice");
+            try
+            {
+                foreach (var e in history) once.ApplyExplosionNow(e.Pos, e.Radius, 0f, isReplay: true);
+                for (int pass = 0; pass < 2; pass++)
+                    foreach (var e in history) twice.ApplyExplosionNow(e.Pos, e.Radius, 0f, isReplay: true);
+                return Difference(once, twice);
+            }
+            finally { Remove(once, twice); }
+        }
+
         // ── Yardımcılar ───────────────────────────────────────────────────────────────
 
         /// <summary>Her alanı birbirinden ayırt edilebilir kılan sentetik snapshot — alanların
@@ -199,6 +238,67 @@ namespace CosmicRumble.EditorTools
             }
 
             return snapshot;
+        }
+
+        const string k_PlanetArt = "Assets/Art/Sprites/Planet/planet_with_hole_1280.png";
+        const System.Reflection.BindingFlags k_Hidden =
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+        /// <summary>Craters all around the planet, close enough together to overlap, in the sizes the
+        /// weapons make; two of them reach the core.</summary>
+        static List<PlanetExplosionRecord> CraterHistory()
+        {
+            var list = new List<PlanetExplosionRecord>();
+            for (int i = 0; i < 24; i++)
+            {
+                float angle = i * 0.7f, distance = i % 11 == 0 ? 0.6f : 3.2f + (i % 5) * 0.35f;
+                list.Add(new PlanetExplosionRecord(0,
+                    new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance, 0.3f + (i % 4) * 0.35f));
+            }
+            return list;
+        }
+
+        static DestructiblePlanet BuildPlanet(string name)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(k_PlanetArt);
+            if (sprite == null) throw new InvalidOperationException("no planet picture at " + k_PlanetArt);
+            var go = new GameObject("HMTest_" + name) { hideFlags = HideFlags.HideAndDontSave };
+            go.AddComponent<SpriteRenderer>().sprite = sprite;
+            go.AddComponent<PolygonCollider2D>();
+            var planet = go.AddComponent<DestructiblePlanet>();
+            planet.minDestructionRadius = 0.9f;
+            planet.Prepare();
+            return planet;
+        }
+
+        static void Remove(params DestructiblePlanet[] planets)
+        {
+            foreach (var p in planets) UnityEngine.Object.DestroyImmediate(p.gameObject);
+        }
+
+        /// <summary>Null when picture, collider and the count of the ground that is left all agree.</summary>
+        static string Difference(DestructiblePlanet a, DestructiblePlanet b)
+        {
+            var type = typeof(DestructiblePlanet);
+            var pixels = type.GetField("pixels", k_Hidden); var left = type.GetField("nonCorePixelsRemaining", k_Hidden);
+            var pa = (Color32[])pixels.GetValue(a); var pb = (Color32[])pixels.GetValue(b);
+            int wrong = 0;
+            for (int i = 0; i < pa.Length; i++)
+                if (pa[i].r != pb[i].r || pa[i].g != pb[i].g || pa[i].b != pb[i].b || pa[i].a != pb[i].a) wrong++;
+            if (wrong > 0) return wrong + " pixels differ";
+
+            if (!left.GetValue(a).Equals(left.GetValue(b)))
+                return $"ground left {left.GetValue(a)} != {left.GetValue(b)}";
+
+            var ca = a.GetComponent<PolygonCollider2D>(); var cb = b.GetComponent<PolygonCollider2D>();
+            if (ca.pathCount != cb.pathCount) return $"collider paths {ca.pathCount} != {cb.pathCount}";
+            for (int p = 0; p < ca.pathCount; p++)
+            {
+                var la = ca.GetPath(p); var lb = cb.GetPath(p);
+                if (la.Length != lb.Length) return $"collider path {p} has {la.Length} points, not {lb.Length}";
+                for (int i = 0; i < la.Length; i++) if (la[i] != lb[i]) return $"collider path {p} differs at point {i}";
+            }
+            return null;
         }
 
         /// <summary>Sürüm reddi testi bilerek bir uyarı bastırır; konsolda hata gibi görünmesin
